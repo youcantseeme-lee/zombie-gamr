@@ -542,7 +542,12 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     wait: 7000, direct: 9500, all: 14000,  // 等牵线服务器、等直接连上、加入总共最多几毫秒
     gap: 33, beat: 1000, soft: 2500, dead: 6000,   // 自己的状态最快隔多久送、多久重送全部、多久没声音算不稳、算断了
     links: 8, people: 12, rate: 250, buf: 49152 }; // 最多几条线、几个人、每条线每秒几封、塞住多少就先不送
-  const now = () => performance.now(), later = (f, ms) => setTimeout(f, ms);
+  const now = () => performance.now(), jobs = new Set();
+  // 自己的计时器：平常用浏览器的；分页切走时浏览器的会变很慢，由 82_net.js 的后台小程序叫 pump()，到时间的先做
+  const stopJob = k => { if (k && jobs.delete(k)) (k.gap ? clearInterval : clearTimeout)(k.t); };
+  const later = (f, ms = 0) => { const k = { at: now() + ms, go() { if (jobs.has(k)) { stopJob(k); f(); } } }; k.t = setTimeout(k.go, ms); jobs.add(k); return k; };
+  const every = (f, gap) => { const k = { at: now() + gap, gap, go() { if (jobs.has(k)) { k.at = now() + gap; f(); } } }; k.t = setInterval(k.go, gap); jobs.add(k); return k; };
+  const pump = () => { const t = now(); for (const k of [...jobs]) if (t >= k.at) k.go(); };
   const word = n => { let s = ""; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); };
   const plain = o => !!o && typeof o === "object" && !Array.isArray(o);
   const bytes = s => { let n = 0; for (const c of s) { const k = c.codePointAt(0); n += k < 128 ? 1 : k < 2048 ? 2 : k < 65536 ? 3 : 4; } return n; };
@@ -552,17 +557,17 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
   // ---------- 跟牵线服务器讲话 ----------  end("taken" 代号有人用 / "no_server" 连不到 / "limit_reached" 太多人)
   function signal(id, token, on) {
     const S = { open: false, over: false }; let ws = null, stuck = 0;
-    const timer = later(() => S.end("no_server"), C.wait), beat = setInterval(() => {
+    const timer = later(() => S.end("no_server"), C.wait), beat = every(() => {
       if (!S.open) return; stuck = ws.bufferedAmount > 0 ? stuck + 1 : 0; if (stuck > 2) S.end("no_server"); else S.raw({ type: "HEARTBEAT" });   // 送不出去：其实已经断了
     }, 5000);
     S.raw = o => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) {} };
     S.send = (type, dst, payload) => S.raw({ type, dst, payload });
-    S.end = why => { if (S.over) return; S.over = true; S.open = false; clearTimeout(timer); clearInterval(beat); try { if (ws) { ws.onmessage = ws.onclose = ws.onerror = null; ws.close(); } } catch (e) {} if (why) on.end(why); };
+    S.end = why => { if (S.over) return; S.over = true; S.open = false; stopJob(timer); stopJob(beat); try { if (ws) { ws.onmessage = ws.onclose = ws.onerror = null; ws.close(); } } catch (e) {} if (why) on.end(why); };
     try { ws = new WebSocket(`${C.server}?key=${C.key}&id=${id}&token=${token}&version=1.5.5`); } catch (e) { later(() => S.end("no_server"), 0); return S; }
     ws.onclose = ws.onerror = () => S.end("no_server");
     ws.onmessage = e => {
       const m = parse(e.data, C.sig); if (!m || S.over) return;
-      if (m.type === "OPEN") { if (!S.open) { S.open = true; clearTimeout(timer); on.open(); } }
+      if (m.type === "OPEN") { if (!S.open) { S.open = true; stopJob(timer); on.open(); } }
       else if (m.type === "ID-TAKEN") S.end("taken");
       else if (m.type === "ERROR" || m.type === "INVALID-KEY") { if (!S.open) S.end(/limit/i.test(String(plain(m.payload) && m.payload.msg)) ? "limit_reached" : "no_server"); }
       else if (S.open && typeof m.src === "string") on.msg(m);
@@ -579,7 +584,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 
     // ----- 找到大家 -----
     function find() {   // 先试着登记房间的代号：成功 = 我来转送；有人用了 = 连到他
-      if (closed || up || root || finding) return; finding = true; clearTimeout(retryT); if (sig) sig.end();
+      if (closed || up || root || finding) return; finding = true; stopJob(retryT); if (sig) sig.end();
       sig = signal(hub, token, { open() { finding = false; root = true; tries = 0; ready(); news(); }, msg: asHub,
         end(w) { const old = root; root = false; finding = false; if (w === "taken") dial(); else again(w, old ? 300 : 0); } });
     }
@@ -591,9 +596,9 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     function again(w, ms) {   // 再找一次，越试越慢
       if (closed) return; if (w) why = w;
       if (join && (w === "no_direct" || w === "limit_reached" || w === "no_server" && tries >= 1)) { quit(w); return; }
-      clearTimeout(retryT); retryT = later(find, ms || Math.min(5000, 400 * 2 ** tries) + Math.random() * 500); tries++; news();
+      stopJob(retryT); retryT = later(find, ms || Math.min(5000, 400 * 2 ** tries) + Math.random() * 500); tries++; news();
     }
-    function ready() { if (!join) return; const j = join; join = null; clearTimeout(readyT); clearTimeout(limit); j.ok(room); }
+    function ready() { if (!join) return; const j = join; join = null; stopJob(readyT); stopJob(limit); j.ok(room); }
     function quit(w) { const j = join; join = null; stop(); if (j) j.no(fail(w)); }
     const limit = later(() => { if (join) quit(why === "no_direct" || up ? "no_direct" : why); }, C.all);
 
@@ -641,14 +646,14 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     }
     function wire(l, dc) {
       l.dc = dc; const go = () => {
-        if (l.live || l.over || closed) return; l.live = true; l.at = now(); clearTimeout(l.timer); full(l);
+        if (l.live || l.over || closed) return; l.live = true; l.at = now(); stopJob(l.timer); full(l);
         if (l === up) { tries = 0; readyT = later(ready, C.soft); const s = l.say; later(() => { if (up === l && l.live && sig === s) s.end(); }, 4000); }   // 连上了就不用再占着牵线服务器
         news();
       };
       dc.onopen = go; dc.onclose = () => drop(l, "cut"); dc.onmessage = e => { if (!l.live) go(); got(l, e.data); }; if (dc.readyState === "open") go();
     }
     function drop(l, w) {
-      if (l.over) return; l.over = true; l.live = false; links.delete(l); clearTimeout(l.timer); shut(l);
+      if (l.over) return; l.over = true; l.live = false; links.delete(l); stopJob(l.timer); shut(l);
       const t = w === "bye" ? 800 : 0; if (t) later(() => forget(l), t); else forget(l);   // 说了再见的：让大家先看到他最后的状态
       if (closed) return;
       if (l === up) { up = null; if (w === "gone") why = "no_direct"; if (sig) sig.end(); again(join ? w === "gone" ? "" : "no_direct" : "", join ? 0 : 200 + Math.random() * 600); }
@@ -664,7 +669,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     const list = l => `,"l":${JSON.stringify([...people].filter(([, p]) => p.via !== l).map(([id]) => id))}`;
     function full(l) { put(l, mine()); for (const [id, p] of people) if (p.via !== l) put(l, his(id, p)); put(l, list(l)); }
     function lists() { for (const l of links) put(l, list(l)); }
-    function flush() { clearTimeout(sendT); sendT = 0; sentAt = now(); for (const l of links) put(l, mine()); }
+    function flush() { stopJob(sendT); sendT = 0; sentAt = now(); for (const l of links) put(l, mine()); }
     function got(l, text) {
       const t = now(); if (t - l.nAt > 1000) { l.nAt = t; l.n = 0; } if (++l.n > C.rate) return;
       const m = parse(text, C.msg); if (!m || typeof m.f !== "string" || !/^[a-z0-9]{12}$/.test(m.f) || m.f === me || !Number.isInteger(m.q)) return;
@@ -672,7 +677,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       l.at = t; if (Array.isArray(m.p)) one(l, m.p, m.q);
       if (Array.isArray(m.l) && m.l.length <= C.people && m.q > l.listQ) {     // 名单里没有的人 = 走了
         l.listQ = m.q; let any = false; for (const [id, p] of people) if (p.via === l && id !== l.id && p.q < m.q && !m.l.includes(id)) { people.delete(id); any = true; }
-        if (any) { lists(); tell(); } if (l === up && join) { clearTimeout(readyT); readyT = later(ready, 80); }
+        if (any) { lists(); tell(); } if (l === up && join) { stopJob(readyT); readyT = later(ready, 80); }
       }
       if (m.bye === 1) drop(l, "bye");
     }
@@ -690,7 +695,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       return root && on.length < 2 && (typeof navigator === "undefined" || navigator.onLine !== false);   // 两个人以上同时没声音：多半是我自己断了
     }
     function news() { const v = live(); if (v === was) return; was = v; for (const f of [...conns]) try { f(v); } catch (e) {} }
-    const tick = setInterval(() => {
+    const tick = every(() => {
       const t = now(), slept = t - last > 20000; last = t;
       for (const l of [...links]) if (l.live) { if (t - l.at > C.dead && !slept) drop(l, "silent"); else full(l); }
       if (slept && root) { root = false; sig.end(); find(); }      // 电脑睡醒：代号可能已经被收走了
@@ -699,9 +704,9 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     const back = () => { if (!closed && !up && !root && !finding) { tries = 0; find(); } };
     if (window.addEventListener) window.addEventListener("online", back);
     function stop() {
-      if (closed) return; closed = true; clearInterval(tick); for (const x of [sendT, tellT, retryT, readyT, limit]) clearTimeout(x); if (window.removeEventListener) window.removeEventListener("online", back);
+      if (closed) return; closed = true; stopJob(tick); for (const x of [sendT, tellT, retryT, readyT, limit]) stopJob(x); if (window.removeEventListener) window.removeEventListener("online", back);
       for (const l of links) for (let i = 0; i < 3; i++) put(l, mine() + ',"bye":1');
-      const s = sig, all = [...links]; links.clear(); subs.clear(); conns.clear(); if (s) s.end(); later(() => { for (const l of all) { l.over = true; clearTimeout(l.timer); shut(l); } }, 250);   // 等再见送出去
+      const s = sig, all = [...links]; links.clear(); subs.clear(); conns.clear(); if (s) s.end(); later(() => { for (const l of all) { l.over = true; stopJob(l.timer); shut(l); } }, 250);   // 等再见送出去
     }
 
     const room = { name,
@@ -712,7 +717,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       },
       peers: () => [{ peer: me, by: null, isMe: true, sameTab: true, kind: "viewer", guest: false, presence: state, updatedAt: Date.now() }, ...[...people.values()].map(p => p.view)],
       onPeers(f) { subs.add(f); tell(); return () => { subs.delete(f); }; },
-      connected: live,
+      connected: live, pump,
       onConnection(f) { conns.add(f); return () => { conns.delete(f); }; },
       async leave() { stop(); }
     };
@@ -720,7 +725,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
   }
 
   const can = typeof RTCPeerConnection === "function" && typeof WebSocket === "function";
-  window.claude = { use: async what => what === "room" && can ? { join: async name => { if (typeof name !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 40) throw fail("invalid_argument"); return open(name); } } : null };
+  window.claude = { use: async what => what === "room" && can ? { pump, join: async name => { if (typeof name !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 40) throw fail("invalid_argument"); return open(name); } } : null };
   const solo = "一个人玩不受影响。";
   window.WEB = { why: {
     not_permitted: "这个浏览器不能多人玩，换 Chrome、Edge 或 Safari 试试。" + solo,
@@ -4616,9 +4621,25 @@ const NET = {
   _room: null, _tok: null, _r: null, _busy: null, _change: null, _state: {},
 
   now() { return performance.now(); },
+  // 分页切走超过一分钟，浏览器会把网页的计时器放慢到一分钟一次，大家就断线了。
+  // 后台小程序（Worker）的计时器不会被放慢：切走时由它每 40 毫秒叫醒一次。开不了就照旧用普通计时器
+  _pump: { w: null, at: -1e9, bad: false },
+  pumped() { return NET.now() - NET._pump.at < 400; },
+  _wake() {
+    const P = NET._pump, on = !!NET._tok && typeof document !== "undefined" && !!document.hidden; if (P.bad || !P.w && !on || typeof Worker !== "function") return;
+    try {
+      if (!P.w) { P.w = new Worker(URL.createObjectURL(new Blob(["let t=0;onmessage=e=>{clearInterval(t);t=e.data?setInterval(()=>postMessage(0),e.data):0}"]))); P.w.onerror = () => { P.bad = true; }; P.w.onmessage = NET._beat; }
+      P.w.postMessage(on ? 40 : 0);
+    } catch (e) { P.bad = true; }
+  },
+  _beat() {
+    const tok = NET._tok; if (!tok || !document.hidden) return; NET._pump.at = NET.now();
+    try { const r = NET._r || NET._room; if (r && r.pump) r.pump(); } catch (e) {}
+    if (tok.timer) NET._look(tok); if (NET._tok === tok && SYNC.role !== "solo") SYNC._tick();
+  },
   _set(s) { if (NET.status !== s) { NET.status = s; if (NET._change) NET._change(); } },
   async start(change) {
-    NET._change = change; let room = null;
+    NET._change = change; let room = null; if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", NET._wake);
     try { room = await (window.claude && window.claude.use && window.claude.use("room")); } catch (e) {}
     NET._room = room && typeof room.join === "function" ? room : null;
     if (!NET._tok) NET._set(NET._room ? "ready" : "off");
@@ -4628,7 +4649,7 @@ const NET = {
     if (!NET._room) return NET.status === "wait" ? "多人功能还在连接，等一下再试" : NET.WHY.not_permitted;
     if (NET._tok) NET.close();
     const tok = NET._tok = { code, on, lost: 0, tries: 0, offs: [], timer: 0 };
-    NET._state = state; NET._set("joining");
+    NET._state = state; NET._set("joining"); NET._wake();
     try { await NET._busy; } catch (e) {}      // 上一次还没退完就等一下
     if (NET._tok !== tok) return "取消了";
     const bad = await NET._enter(tok);
@@ -4665,7 +4686,7 @@ const NET = {
   _drop(tok) { for (const f of tok.offs) try { if (f) f(); } catch (e) {} tok.offs = []; },
   _end(tok) {
     if (NET._tok !== tok) return;
-    NET._tok = null; clearInterval(tok.timer); NET._drop(tok);
+    NET._tok = null; clearInterval(tok.timer); NET._drop(tok); NET._wake();
     const r = NET._r; NET._r = null; NET._state = {};
     if (r) NET._busy = new Promise(ok => setTimeout(ok, 250)).then(() => r.leave()).catch(() => {});   // 等「再见」送出去才退
     NET._set(NET._room ? "ready" : "off");
@@ -4992,6 +5013,7 @@ const SYNC = {
   _player(s, seat) { return { seat, name: s.name, char: s.char, guns: JSON.parse(JSON.stringify(s.guns)), wallet: s.wallet }; },
   _bye() { return { r: "x", v: WIRE.ver(), t: SYNC._tok }; },
   _hidden() { return typeof document !== "undefined" && !!document.hidden; },
+  _slow() { return SYNC._hidden() && !NET.pumped(); },   // 切走了，又没有后台小程序叫醒：一秒才算一次
   _turn(g, p) { if (GAME.turn) GAME.turn(g, p); else { g.p = p; if (p.mods) g.mods = p.mods; } },
   _stat() {      // 状态有变才通知界面
     const G = SYNC._G; let s = NET.status;
@@ -5001,7 +5023,7 @@ const SYNC = {
   },
   _run() { clearInterval(SYNC._timer); SYNC._last = NET.now(); SYNC._timer = setInterval(SYNC._tick, 50); },
   _tick() {      // 画面停住时（分页切走、大厅里）用计时器顶着
-    if (NET.now() - SYNC._last < 220 && SYNC.g) return;
+    if (NET.now() - SYNC._last < (SYNC._hidden() && NET.pumped() ? 32 : 220) && SYNC.g) return;
     SYNC.frame(0, null); const g = SYNC.g;
     if (g && SYNC._hidden() && typeof APP !== "undefined" && APP.g === g && APP.cv) APP.events();
   },
@@ -5131,7 +5153,7 @@ const SYNC = {
     const H = SYNC._H, now = NET.now(), g = SYNC.g; if (!force && now - H.sentAt < (g ? SYNC._c.every - 4 : SYNC._c.idle)) return; H.sentAt = now;
     H.ev = H.ev.filter(e => H.T - e.T < SYNC._c.evKeep);
     H.q = (H.q + 1) % 2 ** 24;
-    NET.put({ s: WIRE.host(g, { q: H.q, T: H.T, n: H.n, hide: SYNC._hidden(), sum: H.sum, seats: H.seats.map(s => s || {}), ev: H.ev }, NET.room("s") - 60) });
+    NET.put({ s: WIRE.host(g, { q: H.q, T: H.T, n: H.n, hide: SYNC._slow(), sum: H.sum, seats: H.seats.map(s => s || {}), ev: H.ev }, NET.room("s") - 60) });
   },
 
   // ==================== 加入的人 ====================
@@ -5382,7 +5404,7 @@ const SYNC = {
   _guestSend(force) {
     const G = SYNC._G, g = SYNC.g, now = NET.now(), play = g && !g.over; if (!force && now - G.sentAt < (play ? SYNC._c.every - 4 : SYNC._c.idle)) return; G.sentAt = now;
     const p = g ? g.ps.find(o => o.n === SYNC.me) : { x: 0, y: 0, a: 0, gun: 0 };
-    G.sq = (G.sq + 1) % 2 ** 24; NET.put({ s: WIRE.guest({ q: G.sq, n: G.n < 0 ? 0 : G.n, ep: Math.max(0, G.ep), ...G.out, gun: p.gun, x: p.x, y: p.y, a: p.a, go: G.mv.go, way: G.mv.way, fire: p.hold, wallOn: G.held.wall, hide: SYNC._hidden() }) });
+    G.sq = (G.sq + 1) % 2 ** 24; NET.put({ s: WIRE.guest({ q: G.sq, n: G.n < 0 ? 0 : G.n, ep: Math.max(0, G.ep), ...G.out, gun: p.gun, x: p.x, y: p.y, a: p.a, go: G.mv.go, way: G.mv.way, fire: p.hold, wallOn: G.held.wall, hide: SYNC._slow() }) });
   }
 };
 </script>
@@ -6207,12 +6229,12 @@ const LOBBY = {
       if (why === "late") { why = "等太久了，再试一次"; s.leave(); }
     } catch (e) { why = "连不上，再试一次"; }
     clearTimeout(T); LOBBY.busy = false; LOBBY._to = "";
-    LOBBY._tell(why || ""); if (!why) { UI._id("lobCode").value = ""; LOBBY._sendGame(); }
+    LOBBY._tell(why || ""); if (!why) { LOBBY._aim(""); LOBBY._sendGame(); }
     LOBBY.change();
   },
   _can() { const s = LOBBY.net(); return !!s && (s.status === "ready" || s.status === "on" || s.status === "lost"); },
   leave() { LOBBY._bank(); LOBBY.net().leave(); LOBBY._out(""); },
-  _out(why) { APP.g = null; LOBBY._me = ""; LOBBY.picked = null; APP.go("lobby"); LOBBY._tell(why); },
+  _out(why) { APP.g = null; LOBBY._me = ""; LOBBY.picked = null; LOBBY._aim(""); APP.go("lobby"); LOBBY._tell(why); },
   // 这局还没完就走：打僵尸的金币先进自己的存档
   _bank() {
     const g = APP.g; if (!g || APP.paid) return; const mid = !g.over; if (mid) g.win = false; APP.bank();
@@ -6225,7 +6247,11 @@ const LOBBY = {
     LOBBY._to = ""; DRAW.reset(); SOUND.unlock(); APP.g = g; APP.paid = false; LOBBY.before = 0; LOBBY._new = true; LOBBY.picked = null;
     DRAW.setMap(g.map); LIGHT.setMap(g.map); APP.camera(1); APP.go("play");
   },
-  _end(why) { LOBBY._bank(); LOBBY._out(why || "房间没了"); },
+  _end(why) {
+    LOBBY._bank(); const back = /断线/.test(why || "") && !/没了/.test(why) && LOBBY.code; LOBBY._out(back ? "断线了。按「加入」可以回到刚才的房间" : why || "房间没了"); if (back) LOBBY._aim(LOBBY.code);
+  },
+  // 号码已经填好了：让「加入」变成最显眼的按钮。空的 = 变回原来
+  _aim(code) { UI._id("lobCode").value = code; UI._id("lobIn").classList.toggle("go", !!code); UI._id("lobNew").classList.toggle("go", !code); },
   _say(text) { const g = APP.g; if (g && ["play", "pause", "cards"].includes(APP.mode)) UI._toast(String(text), g); else LOBBY._tell(String(text)); },
   change() {
     const s = LOBBY.net(); if (LOBBY.on && s.code) LOBBY.code = String(s.code);
@@ -6424,7 +6450,7 @@ const SAVECODE = {
   };
   const invited = () => {
     const m = /^#(\d{4})$/.exec(location.hash); if (!m || LOBBY.on || LOBBY.busy || !["menu", "lobby"].includes(APP.mode)) return;
-    if (APP.mode !== "lobby") APP.go("lobby"); UI._id("lobCode").value = m[1]; LOBBY._tell("朋友请你一起玩，按「加入」"); LOBBY.fresh(); UI._id("lobIn").focus?.();
+    if (APP.mode !== "lobby") APP.go("lobby"); LOBBY._aim(m[1]); LOBBY._tell("朋友请你一起玩，按「加入」"); LOBBY.fresh(); UI._id("lobIn").focus?.();
   };
   window.addEventListener("hashchange", invited); setTimeout(invited, 0);
 })();
