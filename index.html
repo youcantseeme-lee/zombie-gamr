@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>圆圈僵尸</title>
-<meta name="description" content="俯视角打僵尸小游戏：护送人质到目的地，守住发狂的僵尸，撑到救援车来。一个人玩，或最多 4 个人一起玩。">
+<meta name="description" content="俯视角打僵尸小游戏：找到人质，护送到目的地，守住发狂的僵尸，撑到救援车来。一个人玩，或最多 4 个人一起玩。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap">
 
 <style>
@@ -316,6 +316,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .mate{width:47px;height:24px;background:var(--bar);text-align:center;font-size:14px;line-height:18px;font-variant-numeric:tabular-nums}
 .mate canvas{width:18px;height:18px;margin:3px auto 0}
 .mate i{display:block;height:4px;margin:0 3px;transform-origin:left;background:var(--blue)}
+#mateFind{height:24px;background:var(--bar);padding:0 10px;font-size:14px;line-height:24px}
 .mate.lost{background:var(--gold)}.mate.dead{opacity:.7}.mate.safe{background:var(--good)}
 .mate.lost i,.mate.dead i,.mate.safe i{display:none}
 /* 正中：一条细线，第几波、剩多少时间；大字也是缩进这里 */
@@ -494,7 +495,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       <div id="life" role="img" aria-label="血量"><i id="lifeIn"></i><b id="lifeNum">100</b></div>
       <div id="mates" aria-label="人质"></div>
     </div>
-    <div id="goal"><span id="goalText">去小地图的绿点</span><b id="goalTime" aria-label="这波还有几秒"></b><div id="goalBar"><i id="goalIn"></i></div></div>
+    <div id="goal"><span id="goalText">先找到人质</span><b id="goalTime" aria-label="这波还有几秒"></b><div id="goalBar"><i id="goalIn"></i></div></div>
     <div id="hudRight">
       <span class="coin" aria-label="金币"><i></i><b id="hudCoins">0</b></span>
       <button id="pauseBtn" type="button" aria-label="暂停"></button>
@@ -516,7 +517,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     <div id="menuTop">
       <div id="menuHead">
         <h1>圆圈僵尸</h1>
-        <p>带人质去目的地（小地图的绿点），把发狂的僵尸全部打完，救援车就来。</p>
+        <p>先找到躲起来的人质，带去小地图的绿点，把发狂的僵尸全部打完，救援车就来。</p>
       </div>
       <!-- 小账号：我的名字和金币 -->
       <div id="me">
@@ -986,14 +987,16 @@ const CONFIG = {
 
   // ---------- 人质和救援车 ----------
   hostages: { count: 4, hp: 100, size: 11, speed: 205, follow: 60, lose: 420, color: "#7fd4ea" }, // follow 跟着你时离多远, lose 离你超过多远就停下等
+  // 找人质：on 改成 false 就回到人质一开始就在身边。touch 碰到多近算找到, hear 多近听得到呼救（地图自己有写 hear 就用地图的）, more 听到过一次后范围乘几, calls 隔几秒叫一次, walk 找人时僵尸出来的间隔乘几（越大越少）
+  search: { on: true, touch: 70, hear: 800, more: 1.5, calls: 3.2, walk: 1.8 },
   car: { speed: 260 },
   door: { hp: 160, noise: 700, wake: 230 },   // 门多耐打；打破门时多远的僵尸会听到；睡着的僵尸离多近会醒
   loot: { coins: 15 },                         // 死路里一堆金币有几个
 
   // ---------- 3 张地图 ----------
   maps: [
-    { id: "plaza",    name: "空旷广场", desc: "大停车场，绕着矮墙走", W: 3900, H: 2800 },
-    { id: "city",     name: "废弃城市", desc: "穿街走巷，有死胡同",         W: 4200, H: 3000 },
+    { id: "plaza",    name: "空旷广场", desc: "大停车场，绕着矮墙走", W: 3900, H: 2800, hear: 1100 },
+    { id: "city",     name: "废弃城市", desc: "穿街走巷，有死胡同",         W: 4200, H: 3000, hear: 1000 },
     { id: "basement", name: "地下室",   desc: "一间一间房打过去",         W: 3900, H: 2800 }
   ],
 
@@ -1114,7 +1117,7 @@ const GAME = {
   },
   // 存档读回来（JSON）后叫一次，叫几次都可以：g.p 重新指回 g.ps 里的人，旧版的局少了什么就补上
   wake(g) {
-    const m = g.map, W = [["events", []], ["walls", []], ["turrets", []], ["boomQ", []], ["taken", {}], ["cards", null], ["pick", null], ["me", 0], ["spent", 0], ["wallet", 0], ["extra", { wall: false, skill: false, buy: false, gap: 0 }]];
+    const m = g.map, W = [["events", []], ["walls", []], ["turrets", []], ["boomQ", []], ["taken", {}], ["cards", null], ["pick", null], ["me", 0], ["found", true], ["spent", 0], ["wallet", 0], ["extra", { wall: false, skill: false, buy: false, gap: 0 }]];
     for (const [k, v] of W) if (g[k] === undefined) g[k] = v;
     for (const k of ["doors", "loot", "nests", "route"]) m[k] = m[k] || [];
     m.doorAt = m.doorAt || new Array(m.solid.length).fill(0); m.base = m.base || null;
@@ -1381,11 +1384,12 @@ const MAPS = {
   },
   // 摆法合格吗：拿一个两格宽(100)的方块从起点滑出去，要能盖满所有空格（= 没有窄缝，也没有走不到的地方）；再用三格宽(150)的方块试，要到得了目的地（= 有主路）
   _fits(m) {
-    const S = m.solid, C = m.cols, n = S.length, a = MAPS._cell(m, m.start.x, m.start.y), b = MAPS._cell(m, m.goal.x, m.goal.y), st = [];
+    const S = m.solid, C = m.cols, n = S.length, a = MAPS._cell(m, m.start.x, m.start.y), st = [];
     const slide = ok => { const seen = new Uint8Array(n); if (!ok(a)) return seen; seen[a] = 1; st.length = 0; st.push(a); while (st.length) { const c = st.pop(); for (const d of [-1, 1, -C, C]) if (!seen[c + d] && ok(c + d)) { seen[c + d] = 1; st.push(c + d); } } return seen; };
     const two = slide(i => !(S[i] || S[i + 1] || S[i + C] || S[i + C + 1]));
     for (let i = C; i < n - C; i++) if (!S[i] && !two[i] && !two[i - 1] && !two[i - C] && !two[i - C - 1]) return false;
-    return !!slide(i => !(S[i] || S[i - 1] || S[i + 1] || S[i - C] || S[i + C] || S[i - C - 1] || S[i - C + 1] || S[i + C - 1] || S[i + C + 1]))[b];
+    const wide = slide(i => !(S[i] || S[i - 1] || S[i + 1] || S[i - C] || S[i + C] || S[i - C - 1] || S[i - C + 1] || S[i + C - 1] || S[i + C + 1]));
+    return MAPS.face(m).ends.every(e => wide[MAPS._cell(m, e.goal.x, e.goal.y)]);
   },
   // 起点走到目的地经过的格子和路长
   _walk(m) {
@@ -1398,12 +1402,12 @@ const MAPS = {
   // 不能放东西的格子：起点、目的地加一圈、停车点、车开的路
   _keep(m) {
     const near = (a, b, x, y) => { const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1, t = clamp(((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / L2, 0, 1); return Math.hypot(a.x + (b.x - a.x) * t - x, a.y + (b.y - a.y) * t - y); };
-    const hold = [...m.doors, ...(m.base ? m.base.gates : [])], spot = [...m.loot, ...m.nests], R = m.route;
-    const T = m.tile, out = new Uint8Array(m.solid.length), gap = (px, py, x, y) => Math.hypot(Math.max(x - px, 0, px - x - T), Math.max(y - py, 0, py - y - T)), [A, B] = m.carPath;
+    const V = MAPS.face(m), hold = [...m.doors, ...(V.base ? V.base.gates : [])], spot = [...m.loot, ...m.nests], R = V.route;   // 三个地点一视同仁
+    const T = m.tile, out = new Uint8Array(m.solid.length), gap = (px, py, x, y) => Math.hypot(Math.max(x - px, 0, px - x - T), Math.max(y - py, 0, py - y - T));
     for (let j = 0; j < m.rows; j++) for (let i = 0; i < m.cols; i++) {
       const x = i * T, y = j * T;
-      if (gap(m.start.x, m.start.y, x, y) < 125 || gap(m.goal.x, m.goal.y, x, y) < 235 || gap(m.car.x, m.car.y, x, y) < 130 ||
-        (x < Math.max(A.x, B.x) + 80 && x + T > Math.min(A.x, B.x) - 80 && y < Math.max(A.y, B.y) + 80 && y + T > Math.min(A.y, B.y) - 80) ||
+      if (gap(m.start.x, m.start.y, x, y) < 125 || V.ends.some(({ goal, car, carPath: [A, B] }) => gap(goal.x, goal.y, x, y) < 235 || gap(car.x, car.y, x, y) < 130 ||
+        (x < Math.max(A.x, B.x) + 80 && x + T > Math.min(A.x, B.x) - 80 && y < Math.max(A.y, B.y) + 80 && y + T > Math.min(A.y, B.y) - 80)) ||
         hold.some(h => x < h.x + h.w + 110 && x + T > h.x - 110 && y < h.y + h.h + 110 && y + T > h.y - 110) || spot.some(o => gap(o.x, o.y, x, y) < 60) ||
         R.some((q, k) => k && near(R[k - 1], q, x + T / 2, y + T / 2) < 110)) out[j * m.cols + i] = 1;   // 主路、门、宝物旁边也不放
     }
@@ -1411,7 +1415,7 @@ const MAPS = {
   },
   // 随机摆一次。kind 每格的种类, obj 每格是第几件东西（两辆车靠在一起也不会被当成一辆）
   _dress(m, kind, obj, X, rnd, few) {
-    const S = m.solid, C = m.cols, keep = MAPS._keep(m), pick = a => a[Math.floor(rnd() * a.length)], some = a => few ? 0 : a[0] + Math.floor(rnd() * (a[1] - a[0] + 1)); let id = 0, made = 0;
+    const S = m.solid, C = m.cols, keep = MAPS._keep(m), pick = a => a[Math.floor(rnd() * a.length)], some = a => few ? 0 : a[0] + Math.floor(rnd() * (a[1] - a[0] + 1)), more = m.sites ? 5 : 1; let id = 0, made = 0;   // more：三个地点都盖好时空位比较少，多试几次
     const put = parts => {   // parts = [{k, cells}]，全部放得下才放
       const all = parts.flatMap(p => p.cells); for (const i of all) if (!(i >= 0 && i < S.length) || S[i] || keep[i]) return false;
       for (const i of all) S[i] = 1;
@@ -1431,13 +1435,13 @@ const MAPS = {
       if (ok) c--;
     }
     // 2. 沿着墙边放一长条，街就变窄巷子
-    for (let c = some(X.side), t = 0; c > 0 && t < 200; t++) {
+    for (let c = some(X.side), t = 0; c > 0 && t < more * 200; t++) {
       const i = Math.floor(rnd() * S.length), up = rnd() < .5, d = up ? C : 1, e = (up ? 1 : C) * (rnd() < .5 ? 1 : -1); if (S[i] || !S[i + e]) continue;
       const n = 3 + Math.floor(rnd() * 4), cells = []; for (let k = 0; k < n && !S[i + d * k] && S[i + d * k + e] && run(i + d * k, -e) < 5; k++) cells.push(i + d * k);
       if (cells.length > 2 && put([{ k: pick(X.along), cells }])) c--;
     }
     // 3. 零散的东西
-    for (let c = few || some(X.put), t = 0; c > 0 && t < 160; t++) {
+    for (let c = few || some(X.put), t = 0; c > 0 && t < more * 160; t++) {
       let [k, w, h, cut] = pick(X.things); if (rnd() < .5) [w, h] = [h, w];
       const i = Math.floor(rnd() * S.length), cells = [], cx = rnd() < .5 ? 0 : w - 1, cy = rnd() < .5 ? 0 : h - 1, big = cut && w * h > 4 ? 2 : 1; if (i % C + w >= C) continue;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!cut || Math.abs(x - cx) >= (w > 2 ? big : 1) || Math.abs(y - cy) >= (h > 2 ? big : 1)) cells.push(i + y * C + x);
@@ -1453,7 +1457,19 @@ const MAPS = {
   _end(L, seed, bare, pick) {
     const E = L.ends; if (!E || !E.length) return bare ? { ...L, gate: null } : L;
     const e = E[pick === undefined ? (seed >>> 3) % E.length : pick]; if (bare) return { ...E[0], ...L, dig: L.dig, solid: L.solid || [], doors: L.doors, loot: [], nests: [], gate: null };
-    const o = { ...L, ...e }; for (const k of ["dig", "solid", "doors", "loot", "nests"]) if (L[k] || e[k]) o[k] = [...(L[k] || []), ...(e[k] || [])]; return o;
+    // 找人质（CONFIG.search.on）：三个地点全部盖好，路也全部通，只差抽中哪一个，所以事先看不出来。
+    // 布局里写 same: { dig, solid, doors, loot, nests, len }，用它代替每个 ends 自己多加的；ends 里的 same = 这时候要换掉的位置
+    const S = CONFIG.search && CONFIG.search.on && L.same, o = { ...L, ...e, ...(S ? { ...e.same, len: S.len || L.len, sites: E.map(q => ({ ...q, ...q.same })) } : {}) }, x = S || e;
+    for (const k of ["dig", "solid", "doors", "loot", "nests"]) if (L[k] || x[k]) o[k] = [...(L[k] || []), ...(x[k] || [])]; return o;
+  },
+  // 不透露撤退地点的样子：画地面、画小地图、摆零碎时用它代替 m。route 三条主路连成一笔（走到底再走回来）, base.gates 三个地点的门口, ends 三个地点, gates 三个大门
+  // 没有 m.sites（规则关掉、旧存档）时就只有抽中的那一个，跟以前一样
+  _faces: new WeakMap(),
+  face(m) {
+    let v = MAPS._faces.get(m); if (v) return v; const S = m.sites; v = Object.create(m);
+    v.ends = S || [{ goal: m.goal, car: m.car, gate: m.gate, carPath: m.carPath }]; v.gates = v.ends.map(e => e.gate).filter(g => g);
+    if (S) { v.route = S.flatMap((e, i) => i < S.length - 1 ? [...e.route, ...e.route.slice(0, -1).reverse()] : e.route); v.base = { gates: S.flatMap(e => e.gates) }; }
+    MAPS._faces.set(m, v); return v;
   },
   // seed 不给就每局不同；同一个 seed 摆法一样。bare = 只要固定的骨架（选图画面的小图用）
   build(id, seed = Math.floor(Math.random() * 2147483647), bare = false, pick) {
@@ -1463,7 +1479,7 @@ const MAPS = {
     for (const a of L.dig || []) fill(a, "");
     for (const a of L.solid) fill(a, a[4]);
     for (let i = 0; i < n; i++) if (i < cols || i >= n - cols || i % cols === 0 || i % cols === cols - 1) kind[i] = "edge";
-    if (L.gate) fill(L.gate, "gate");
+    for (const e of L.sites || [L]) if (e.gate) fill(e.gate, "gate");
     for (const a of L.doors || []) fill(a, "");
     const box = a => ({ x: a[0] * T, y: a[1] * T, w: a[2] * T, h: a[3] * T }), mid = a => ({ x: (a[0] + .5) * T, y: (a[1] + .5) * T });
     const m = { id, seed, W: cols * T, H: rows * T, tile: T, cols, rows,
@@ -1475,6 +1491,7 @@ const MAPS = {
       route: (L.route || []).map(mid), base: L.base ? { gates: L.base.gates.map(box) } : null,
       doors: (L.doors || []).map(a => ({ ...box(a), hp: CONFIG.door.hp, max: CONFIG.door.hp, main: a[4] === "main", open: false, hitT: 0 })), doorAt: new Array(n).fill(0),
       loot: (L.loot || []).map(a => ({ ...mid(a), kind: a[2], got: false })), nests: (L.nests || []).map(a => ({ ...mid(a), n: a[2] })) };
+    if (L.sites) { m.sites = L.sites.map(e => ({ goal: { x: e.goal[0], y: e.goal[1], r: 150 }, car: { x: e.car[0], y: e.car[1] }, gate: box(e.gate), gates: e.base.gates.map(box), carPath: [{ x: e.from[0], y: e.from[1] }, { x: e.car[0], y: e.car[1] }], route: e.route.map(mid) })); }
     let K = kind, obj = null;
     if (!bare) {
       const S0 = m.solid, rnd = MAPS._rnd(seed), X = MAPS._mix[id];
@@ -1485,7 +1502,23 @@ const MAPS = {
     } else MAPS._spots(m);
     m.walls = MAPS._rects(K, cols, rows, obj);
     m.doors.forEach((d, i) => { for (const c of MAPS._doorCells(m, d)) { m.solid[c] = 1; m.doorAt[c] = i + 1; } });   // 关着的门跟墙一样挡
+    if (!bare) MAPS._hide(m, L.dens || [], seed);
     return m;
+  },
+  // ---------- 人质躲在哪里 ----------
+  // 从布局的 dens（房间、死路、石头旁边）抽一个：离起点至少主路的 _den.start 成（直线 _den.near），整段路最多是主路的 _den.total 倍，离抽中的撤退地点至少 _den.goal，离睡着的僵尸窝至少 _den.nest，四个人都站得下。
+  // 用另外一条乱数，不影响地图本来的样子。m.den 中心, m.hide 每个人质一个位置（以后可以分散）
+  _den: { start: 0.5, near: 700, goal: 1120, total: 2.2, nest: 195, loot: 70, r: 38, body: 20 },
+  _hide(m, cells, seed) {
+    const T = m.tile, D = MAPS._den, rnd = MAPS._rnd(seed ^ 0x3c6ef372), N = Math.max(1, CONFIG.hostages.count), thru = m.solid.map((v, i) => v && !m.doorAt[i] ? 1 : 0), M = { ...m, solid: thru }, near = MAPS._nearOf(M);
+    const flow = a => { const f = { d: new Int32Array(thru.length), next: new Int32Array(thru.length) }; MAPS._flow(M, near, f, [MAPS._cell(m, a.x, a.y)], false); return p => f.d[MAPS._cell(m, p.x, p.y)] * 5; }, A = flow(m.start), B = flow(m.goal), all = A(m.goal);
+    const stand = p => { const a0 = rnd() * 6.283; for (let k = 0; k < 12; k++) { const out = []; for (let i = 0; i < N; i++) { const a = a0 + k * Math.PI / 24 + i / N * Math.PI * 2, x = Math.round(p.x + Math.cos(a) * D.r), y = Math.round(p.y + Math.sin(a) * D.r); if (MAPS.blocked(m, x, y, D.body) || !MAPS.see(m, p.x, p.y, x, y)) break; out.push({ x, y }); } if (out.length === N) return out; } return null; };
+    const fits = (p, k, far) => !m.solid[MAPS._cell(m, p.x, p.y)] && A(p) < 1e8 && A(p) >= all * D.start * k && B(p) >= D.goal * k && A(p) + B(p) <= all * far && dist(p, m.start) >= D.near * k && !m.nests.some(o => dist(o, p) < D.nest) && !m.loot.some(o => dist(o, p) < D.loot) && !(m.sites || []).some(e => dist(e.goal, p) < 450);
+    const list = cells.map(a => ({ x: (a[0] + .5) * T, y: (a[1] + .5) * T }));
+    for (const [L, k, far] of [[list, 1, D.total], [list, 1, D.total * 1.4], [null, 1, D.total], [null, .6, 9], [null, 0, 99]]) {   // 都不行（几乎不会）才放宽，再不行就随便一个空地
+      const ok = (L || MAPS._open(m)).filter(p => fits(p, k, far)); while (ok.length) { const p = ok.splice(Math.floor(rnd() * ok.length), 1)[0], h = stand(p); if (h) { m.den = p; m.hide = h; return; } }
+    }
+    m.den = { x: m.start.x, y: m.start.y }; m.hide = Array.from({ length: N }, () => ({ ...m.den }));
   },
   // ---------- 门 ----------
   _doorCells(m, d) { const T = m.tile, out = []; for (let y = d.y / T; y < (d.y + d.h) / T; y++) for (let x = d.x / T; x < (d.x + d.w) / T; x++) out.push(y * m.cols + x); return out; },
@@ -1654,7 +1687,7 @@ const MAPS = {
     if (f && (!live || Math.abs(g.t - f.t) < MAPS._every - 1e-6)) return f;
     if (!f) { const n = m.cols * m.rows; f = c.f[to] = { t: 0, d: new Int32Array(n), next: new Int32Array(n) }; }
     const src = live ? GAME.men(g).filter(p => !p.down) : [m[to]];
-    if (to === "prey") for (const h of g.hostages) if (!h.dead && !h.safe) src.push(h);
+    if (to === "prey") for (const h of SEARCH.out(g)) if (!h.dead && !h.safe) src.push(h);
     f.t = g.t; MAPS._flow(m, c.near, f, src.map(s => { const k = MAPS._cell(m, s.x, s.y); if (!m.solid[k]) return k; const q = MAPS.free(m, s.x, s.y, 10); return MAPS._cell(m, q.x, q.y); }), barr, live ? m.solid : c.thru);
     return f;
   },
@@ -1668,11 +1701,11 @@ const MAPS = {
       const d = Math.hypot(o.x - x, o.y - y);
       if (d < bd && (d < 75 ? MAPS.ray(m, x, y, o.x, o.y, barr) >= 1 : MAPS._clear(m, x, y, o.x, o.y, barr))) { bd = d; tx = o.x; ty = o.y; }
     };
-    if (to === "goal" || to === "car") look(m[to]); else for (const p of GAME.men(g)) if (!p.down) look(p);
-    if (to === "prey") for (const h of g.hostages) if (!h.dead && !h.safe) look(h);
+    if (m[to]) look(m[to]); else for (const p of GAME.men(g)) if (!p.down) look(p);
+    if (to === "prey") for (const h of SEARCH.out(g)) if (!h.dead && !h.safe) look(h);
     if (bd / 5 > f.d[c0] + 40) {   // 看不到，或绕路有近很多的：照路线走
       let k = f.next[c0];
-      if (k < 0) { if (bd > 1e8) { const o = to === "goal" || to === "car" ? m[to] : GAME.near(g, { x, y }); tx = o.x; ty = o.y; if (to === "prey") for (const h of g.hostages) if (!h.dead && !h.safe && Math.hypot(h.x - x, h.y - y) < Math.hypot(tx - x, ty - y)) { tx = h.x; ty = h.y; } } }
+      if (k < 0) { if (bd > 1e8) { const o = m[to] ? m[to] : GAME.near(g, { x, y }); tx = o.x; ty = o.y; if (to === "prey") for (const h of SEARCH.out(g)) if (!h.dead && !h.safe && Math.hypot(h.x - x, h.y - y) < Math.hypot(tx - x, ty - y)) { tx = h.x; ty = h.y; } } }
       else {
         tx = (k % m.cols + .5) * T; ty = (Math.floor(k / m.cols) + .5) * T;
         for (let i = 0; i < 6 && !(barr && m.barr[k]); i++) {   // 往前多看几格，能直走就直走，路线比较顺
@@ -1702,8 +1735,8 @@ const MAPS = {
   spawnPoint(g, r) {
     const m = g.map, c = MAPS._get(m), f = MAPS._route(g, "prey"), C = m.cols, T = m.tile;
     const base = m.base && g.stage !== "escort" ? m.base.gates.length : 0, gate = base ? MAPS._gateOf(m, f) : null, kinds = base || 2;
-    const aim = base ? null : MAPS._route(g, "goal").d, me = aim ? Math.min(...GAME.men(g).filter(p => !p.down).map(p => aim[MAPS._cell(m, p.x, p.y)])) : 0;   // 走在最前面的那个人
-    const men = GAME.men(g).slice(); for (const h of g.hostages) if (!h.dead && !h.safe) men.push(h);
+    const aim = base || SEARCH.hidden(g) ? null : MAPS._route(g, "goal").d, me = aim ? Math.min(...GAME.men(g).filter(p => !p.down).map(p => aim[MAPS._cell(m, p.x, p.y)])) : 0;   // 走在最前面的那个人
+    const men = GAME.men(g).slice(); for (const h of SEARCH.out(g)) if (!h.dead && !h.safe) men.push(h);
     const pick = [], num = [], back = [], bs = [];   // 每一种方向：抽中的点, 有几个可选, 太远但最近的点, 它多远
     for (let i = 0; i < kinds; i++) { pick.push(null); num.push(0); back.push(null); bs.push(MAPS._far); }
     const lim = ((byId(CONFIG.maps, m.id)?.spawnFar || MAPS._minSpawn) + MAPS._jit * 1.5) ** 2, top = MAPS._far, near = MAPS._maxSpawn, turn = MAPS._behind, fd = f.d, B = m.barr, L = c.open, nm = men.length, sqrt = Math.sqrt, rnd = Math.random;
@@ -1712,7 +1745,7 @@ const MAPS = {
       if (far > top || B[k]) continue;
       let d = 1e12; for (let i = 0; i < nm; i++) { const o = men[i], u = o.x - x, v = o.y - y, w = u * u + v * v; if (w < d) d = w; }
       if (d < lim) continue;
-      const i = base ? gate[k] : aim[k] - me > fd[k] * turn ? 1 : 0; if (i < 0) continue;
+      const i = base ? gate[k] : aim && aim[k] - me > fd[k] * turn ? 1 : 0; if (i < 0) continue;
       d = sqrt(d); const way = d > far ? d : far;
       if (way <= near) { if (rnd() * ++num[i] < 1) pick[i] = p; }
       else if (way < bs[i]) { bs[i] = way; back[i] = p; }
@@ -1802,6 +1835,16 @@ MAPS._lay.plaza = {
       loot: [[62,26,"coins"],[74,30,"medkit"],[62,8,"coins"],[74,6,"coins"]], nests: [[59,28,2],[59,10,2]]
     }
   ]
+};
+// 人质可能躲的地方：院子、死路、货车后面、右边空地的角落
+MAPS._lay.plaza.dens = [[14,16],[22,4],[43,5],[31,19],[26,21],[33,27],[20,52],[20,42],[10,43],[42,48],[30,53],[26,47],[74,12],[74,32],[74,44],[48,20],[48,49],[68,19]];
+// 三个收费站全部盖好（找到人质以前看不出是哪一个）
+MAPS._lay.plaza.same = {
+  doors: [[24,10,1,3,"main"], [23,35,1,3,"main"], [45,9,1,3,"main"], [45,27,1,3,"main"], [45,41,1,3,"main"]],
+  solid: [...[4, 22, 40].flatMap(y => [[52,y+1,1,4,"wall"], [52,y+8,1,4,"wall"], [65,y+1,1,4,"wall"], [65,y+8,1,4,"wall"],
+      ...(y < 40 ? [[52,y,14,1,"wall"], [52,y+12,5,1,"wall"], [60,y+12,6,1,"wall"]] : [[52,y,5,1,"wall"], [60,y,6,1,"wall"], [52,y+12,14,1,"wall"]])]),
+    [46,15,6,2,"truck"], [66,16,6,1,"fence"], [46,33,6,2,"truck"], [66,34,6,1,"fence"], [46,39,6,2,"truck"], [66,40,6,1,"fence"], [38,33,3,2,"truck"]],
+  loot: [[74,6,"medkit"],[48,4,"coins"],[48,52,"medkit"],[74,29,"coins"],[74,49,"coins"]], nests: [[60,20,2],[60,37,2]], len: [2600, 6000]
 };
 // 随机的零散东西：地图大了，放多一点（有主路的地图不用 cut）
 MAPS._mix.plaza = { ...MAPS._mix.plaza, put: [12, 18] };
@@ -1912,6 +1955,13 @@ MAPS._lay.city = {
     }
   ]
 };
+// 人质可能躲的地方：房间里、死巷子底
+MAPS._lay.city.dens = [[33,5],[32,10],[66,10],[57,32],[66,39],[29,53],[32,44],[77,49],[78,14],[13,9],[23,21],[77,24],[77,41],[50,42],[13,17],[5,3]];
+// 三个院子本来就都有围墙；找到人质以前，三条路都通（同样的门、没有石堆）
+MAPS._lay.city.same = {
+  doors: [[43,19,1,4,"main"], [36,17,4,1,"main"], [42,44,1,3,"main"]], solid: [],
+  loot: [[78,21,"coins"],[77,35,"coins"],[65,37,"medkit"]], nests: [[77,18,2],[77,45,2]], len: [2600, 6000]
+};
 MAPS._mix.city = { ...MAPS._mix.city, side: [1, 3], put: [6, 10] };   // 街道本来就窄，零散东西放少一点
 </script>
 <script>
@@ -1986,6 +2036,13 @@ MAPS._lay.basement = {
       loot: [[61,29,"coins"],[61,10,"coins"]], nests: [[58,27,2]]
     }
   ]
+};
+// 人质可能躲的地方：储藏室、死走廊、东边的小房间
+MAPS._lay.basement.dens = [[5,34],[15,35],[18,46],[21,43],[43,21],[38,21],[41,6],[45,51],[44,48],[70,4],[67,3],[71,31],[71,45],[71,21],[65,38],[53,39]];
+// 三个车库的路和门都一样（找到人质以前看不出是哪一个）
+MAPS._lay.basement.same = {
+  doors: [[23,29,3,1,"main"], [31,18,1,3,"main"], [40,44,3,1,"main"], [48,38,1,3,"main"], [39,11,3,1,"main"]], solid: [],   // 门离车库远一点：没打开时，那一边的仓库里还是有僵尸可以来
+  loot: [[71,13,"coins"],[69,38,"coins"]], nests: [[71,17,2],[71,35,2]], len: [2600, 6000]
 };
 MAPS._mix.basement = { ...MAPS._mix.basement, side: [2, 4], put: [12, 18] };   // 地图变大，零散东西也多几个
 </script>
@@ -2106,6 +2163,19 @@ MAPS._lay.hospital.ends = MAPS._sites([
       loot: [[70,41,"coins"]], nests: [[58,42,2]] }
   }
 ]);
+// 人质可能躲的地方：每一间病房、诊室
+MAPS._lay.hospital.dens = [[61,7],[49,7],[33,6],[21,6],[5,7],[57,18],[33,19],[17,18],[4,18],[30,31],[23,40],[58,31],[65,30],[9,53],[24,53],[54,53],[71,53],[12,43]];
+// 三个据点全部盖好、路全部通（东走廊上面照旧用药柜封住，不然离起点太近）
+MAPS._lay.hospital.same = {
+  dig: [[25,22,3,1], [39,56,3,1], [72,22,3,1], [9,28,16,11], [16,27,3,1], [15,39,3,1], [14,46,3,1], [1,31,3,3], [26,27,3,1], [45,22,3,1], [57,35,16,11], [51,37,5,1], [53,33,3,1], [56,39,1,3], [73,39,1,3], [78,39,1,3]],
+  solid: [[74,27,4,1,"cabinet"],
+    [33,30,1,2,"bedh"], [48,30,1,2,"bedh"], [33,39,1,2,"bedf"], [48,39,1,2,"bedf"], [33,34,1,2,"desk"],                                          // 急诊大厅
+    [8,41,1,3,"rock"], [25,27,1,13,"rock"], [9,39,6,1,"rock"], [18,39,7,1,"rock"], [9,28,2,1,"cabinet"], [23,28,2,1,"cabinet"], [24,37,1,2,"bedf"], [9,37,1,2,"bedf"], [24,32,1,2,"desk"],   // 西边
+    [28,37,1,2,"bedh"], [31,37,1,2,"bedh"], [31,44,1,2,"bedf"], [21,45,2,1,"cabinet"], [30,28,2,1,"cabinet"], [9,45,3,1,"cabinet"],
+    [56,34,1,5,"rock"], [56,42,1,5,"rock"], [57,34,17,1,"rock"], [73,35,1,4,"rock"], [57,35,1,2,"bedh"], [60,35,1,2,"bedh"], [71,35,2,1,"cabinet"], [57,44,1,2,"bedf"], [60,45,2,1,"cabinet"], [72,44,1,2,"bedf"], [51,44,1,2,"bedf"], [55,44,1,2,"bedf"]],   // 东南
+  doors: [[52,10,1,4,"main"], [25,14,3,1,"main"], [25,22,3,1,"main"], [45,14,3,1,"main"], [72,22,3,1,"main"], [60,23,1,4,"main"], [44,23,1,4,"main"]],
+  loot: [[28,33,"medkit"], [22,43,"coins"], [29,43,"coins"], [52,43,"medkit"], [70,30,"coins"], [18,43,"coins"]], nests: [[28,40,2]], len: [2400, 6000]
+};
 </script>
 <script>
 /* ==================== 森林营地（引导式大地图）====================
@@ -2204,6 +2274,18 @@ MAPS._lay.forest.ends = MAPS._sites([
       loot: [[59,7,"coins"],[64,7,"medkit"],[58,11,"coins"],[70,9,"coins"],[76,14,"medkit"],[74,7,"coins"]], nests: [[61,9,2],[73,12,3]] }
   }
 ]);
+// 人质可能躲的地方：木棚、猎人空地、林子里的死路
+MAPS._lay.forest.dens = [[45,50],[46,46],[55,41],[53,17],[18,30],[24,26],[33,27],[8,29],[4,20],[5,13],[4,8],[9,50],[5,35],[14,39],[18,35],[74,18],[59,2],[30,4]];
+// 三个营地全部盖好、路全部通（起点左边、旧营地北边和东边照旧用倒下的树堵住，不然离起点太近）
+MAPS._lay.forest.same = {
+  dig: [[45,35,1,2], [46,40,3,4], [21,42,14,11], [35,46,4,3], [24,32,3,10], [1,46,20,3], [53,9,7,3], [60,9,1,3], [61,5,14,11], [75,9,1,3], [76,1,3,19], [58,1,18,3], [66,16,3,1], [62,17,14,3]],
+  solid: [[50,48,1,3,"trunk"], [62,21,3,1,"trunk"], [71,28,1,3,"trunk"],
+    [15,11,16,1,"log"], [15,12,1,4,"log"], [15,19,1,4,"log"], [30,12,1,4,"log"], [30,19,1,4,"log"], [15,23,6,1,"log"], [24,23,7,1,"log"], [16,12,3,2,"cabin"], [28,12,2,1,"crate"], [28,22,2,1,"crate"], [16,22,2,1,"crate"],
+    [20,41,4,1,"log"], [27,41,9,1,"log"], [20,42,1,4,"log"], [20,49,1,4,"log"], [35,42,1,4,"log"], [35,49,1,4,"log"], [20,53,16,1,"log"], [21,42,3,2,"tent"], [33,42,2,1,"crate"], [32,51,3,2,"tent"], [21,52,2,1,"crate"],
+    [60,4,16,1,"log"], [60,5,1,4,"log"], [60,12,1,5,"log"], [75,5,1,4,"log"], [75,12,1,5,"log"], [61,16,5,1,"log"], [69,16,6,1,"log"], [61,5,3,2,"cabin"], [73,5,2,1,"crate"], [73,15,2,1,"crate"], [61,14,2,2,"tent"]],
+  doors: [[40,8,1,4,"main"], [45,36,4,1,"main"], [55,9,1,3,"main"]],
+  loot: [[74,25,"medkit"],[30,27,"coins"],[59,6,"coins"],[77,4,"coins"]], nests: [[42,47,2],[74,23,2],[21,28,2]], len: [2600, 6000]
+};
 </script>
 <script>
 /* ==================== 大草原（最空旷的大地图）====================
@@ -2237,6 +2319,7 @@ MAPS._lay.grass = {
     { // 北：风车农庄。车从上面开进来
       goal: [2525, 625], car: [2525, 425], gate: [49, 0, 3, 1], from: [2525, -900],
       route: [[4,50],[10,46],[19,41],[27,33],[35,27],[44,24],[50,21],[50,12]],
+      same: { goal: [2425, 625], car: [2425, 425], gate: [47, 0, 3, 1], from: [2425, -900], route: [[4,50],[10,46],[19,41],[27,33],[35,27],[44,24],[48,21],[48,12]], base: { gates: [[47,17,3,1], [47,5,3,1], [55,10,1,3]] } },
       base: { gates: [[49,17,3,1], [49,5,3,1], [57,10,1,3]] },
       solid: [[43,5,6,1,"stone"], [52,5,6,1,"stone"], [43,6,1,11,"stone"], [57,6,1,4,"stone"], [57,13,1,4,"stone"], [43,17,6,1,"stone"], [52,17,6,1,"stone"],
         [44,6,2,2,"barn"], [44,15,2,2,"hay"], [55,15,2,2,"hay"], [55,6,2,1,"crate"], [65,13,2,2,"boulder"], [68,43,3,2,"barn"], [63,41,2,2,"hay"]],
@@ -2245,6 +2328,7 @@ MAPS._lay.grass = {
     { // 东：石墙牧场。车从右边开进来
       goal: [3225, 825], car: [3425, 825], gate: [79, 15, 1, 3], from: [4900, 825],
       route: [[4,50],[10,46],[19,41],[28,35],[37,32],[47,27],[54,21],[57,16],[64,16]],
+      same: { goal: [3425, 825], car: [3625, 825], route: [[4,50],[10,46],[19,41],[28,35],[37,32],[47,27],[54,21],[59,16],[68,16]], base: { gates: [[62,15,1,3], [67,22,3,1], [75,15,1,3]] } },
       base: { gates: [[58,15,1,3], [63,22,3,1], [71,15,1,3]] },
       solid: [[58,10,14,1,"stone"], [58,11,1,4,"stone"], [58,18,1,4,"stone"], [71,11,1,4,"stone"], [71,18,1,4,"stone"], [58,22,5,1,"stone"], [66,22,6,1,"stone"],
         [59,11,3,1,"barn"], [59,20,2,2,"hay"], [69,20,2,2,"hay"], [69,11,2,1,"crate"], [48,9,2,2,"boulder"], [68,43,3,2,"barn"], [63,41,2,2,"hay"]],
@@ -2259,6 +2343,15 @@ MAPS._lay.grass = {
       loot: [[51,8,"coins"],[69,14,"coins"]], nests: [[47,6,2],[70,16,2]]
     }
   ]
+};
+// 人质可能躲的地方：石头阵、旧谷仓、牛棚、土丘和树后面
+MAPS._lay.grass.dens = [[31,19],[7,10],[39,12],[33,6],[41,39],[41,33],[56,33],[15,24],[27,54],[40,50],[50,36],[59,37],[77,35],[59,30],[24,4],[35,2],[17,31],[55,53],[58,4]];
+// 三个据点全部盖好（北边往左挪两格、东边往右挪四格，中间才走得过去）
+MAPS._lay.grass.same = {
+  solid: [[41,5,6,1,"stone"], [50,5,6,1,"stone"], [41,6,1,11,"stone"], [55,6,1,4,"stone"], [55,13,1,4,"stone"], [41,17,6,1,"stone"], [50,17,6,1,"stone"], [42,6,2,2,"barn"], [42,15,2,2,"hay"], [53,15,2,2,"hay"], [53,6,2,1,"crate"],
+    [62,10,14,1,"stone"], [62,11,1,4,"stone"], [62,18,1,4,"stone"], [75,11,1,4,"stone"], [75,18,1,4,"stone"], [62,22,5,1,"stone"], [70,22,6,1,"stone"], [63,11,3,1,"barn"], [63,20,2,2,"hay"], [73,20,2,2,"hay"], [73,11,2,1,"crate"],
+    [61,37,6,1,"stone"], [70,37,6,1,"stone"], [61,38,1,3,"stone"], [61,44,1,5,"stone"], [75,38,1,11,"stone"], [61,49,6,1,"stone"], [70,49,6,1,"stone"], [72,38,3,2,"barn"], [62,47,2,2,"hay"], [73,47,2,2,"hay"], [62,38,2,1,"crate"]],
+  loot: [[59,7,"coins"],[77,52,"coins"]], nests: [[20,14,2],[57,46,2]]
 };
 // 每局随机摆的：草堆、断掉的木栏、石头、树、小土丘。很散，不会排成墙
 MAPS._mix.grass = { cut: [0, 0], side: [0, 0], put: [22, 30], line: [["hay"], ["rail"], ["rail"]], along: ["bush"],
@@ -2285,12 +2378,12 @@ const DOORS = {
   },
   // 你前面 reach 以内、还关着的主门是第几扇，没有就 -1
   ahead(g, reach = 500) {
-    const D = g.map.doors || [], p = g.p; let best = -1, bd = 1e9;
+    const D = g.map.doors || [], p = g.p, hid = SEARCH.hidden(g); let best = -1, bd = 1e9;   // 还没找到人质：四面八方的主门都算，不看往哪边
     for (let i = 0; i < D.length; i++) {
       const d = D[i]; if (d.open || !d.main) continue;
       const q = DOORS.gap(d, p.x, p.y); if (q >= reach || q >= bd) continue;
       const way = MAPS.far(g, "goal", p.x, p.y) - MAPS.far(g, "goal", d.x + d.w / 2, d.y + d.h / 2);   // 沿路还要走多远才到门：隔着墙的别处的门不算
-      if (way > -100 && way < reach * 1.5) { best = i; bd = q; }
+      if (hid || way > -100 && way < reach * 1.5) { best = i; bd = q; }
     }
     return best;
   },
@@ -2299,7 +2392,7 @@ const DOORS = {
   init(g) {
     const m = g.map, S = DOORS._k.spread, all = MAPS.far(g, "goal", m.start.x, m.start.y) || 1;
     for (const o of m.nests || []) {
-      const top = 1.5 + clamp(1 - MAPS.far(g, "goal", o.x, o.y) / all, 0, 1);   // 越靠近目的地，种类越多一点
+      const top = 1.5 + clamp(SEARCH.hidden(g) ? dist(o, m.start) / m.W / .8 : 1 - MAPS.far(g, "goal", o.x, o.y) / all, 0, 1);   // 越靠近目的地，种类越多一点；还没找到人质就看离起点多远，不漏出目的地
       for (let i = 0; i < o.n && g.zs.length < CONFIG.maxZombies / 2; i++) {
         const kind = ROUNDS._pick(top), r = byId(CONFIG.zombies, kind).size, a = (i + Math.random() * 0.6) / o.n * 6.283, l = S[0] + Math.random() * (S[1] - S[0]);
         let x = o.x + Math.cos(a) * l, y = o.y + Math.sin(a) * l;
@@ -2318,7 +2411,7 @@ const DOORS = {
       if (!z.asleep || z.hp <= 0) continue;
       let see = false;
       for (const p of GAME.men(g)) if (!see && !p.down) see = DOORS._spots(m, z, p);
-      for (const h of g.hostages) if (!see && !h.dead && !h.safe) see = DOORS._spots(m, z, h);
+      for (const h of SEARCH.out(g)) if (!see && !h.dead && !h.safe) see = DOORS._spots(m, z, h);
       if (see) DOORS.wake(g, z);
     }
   },
@@ -2399,6 +2492,7 @@ const PEOPLE = {
       const an = Math.PI * 2 * (i + 0.5) / H.count, q = MAPS.free(g.map, s.x + Math.cos(an) * 46, s.y + Math.sin(an) * 46, H.size);
       g.hostages.push({ id: i, x: q.x, y: q.y, a: 0, r: H.size, hp: H.hp, max: H.hp, dead: false, safe: false, wait: false, hitT: 0, inv: 0, go: false, stuck: 0 });
     }
+    SEARCH.init(g);
   },
 
   _body(c, x, y) { return { char: c.id, x, y, a: 0, r: CONFIG.player.size, hp: c.hp, max: c.hp, safe: 0, skillCd: 0, moving: false }; },
@@ -2419,7 +2513,8 @@ const PEOPLE = {
     GAME.each(g, inp, (p, i) => PEOPLE._player(g, i, dt));
     if (g.co) PEOPLE._rescue(g, dt);
     if (g.car && !g.car.there) PEOPLE._car(g, dt);
-    for (const h of g.hostages) if (!h.dead && !h.safe) PEOPLE._hostage(g, h, dt);
+    if (SEARCH.hidden(g)) SEARCH.look(g);   // 还没找到：站着不动
+    else for (const h of g.hostages) if (!h.dead && !h.safe) PEOPLE._hostage(g, h, dt);
   },
 
   // 现在一秒走多远（角色、升级、跑鞋卡、手上的枪）；房主和加入的人都用这个，才会一样
@@ -2490,6 +2585,11 @@ const PEOPLE = {
   // 人质跟谁：看得到的里面最近的；都看不到就最近的
   _lead(g, h) {
     if (!g.co) return g.p;
+    const own = g.ps.find(p => p.n === h.who);   // 认定一个人就跟住：他倒下、走了、十秒没动、离太远，才换别人（不然路过的队友会把人质带走）
+    if (own && !own.down && !(own.idle > 10) && dist(h, own) < CONFIG.hostages.lose) return own;
+    const p = PEOPLE._pick(g, h); h.who = p ? p.n : undefined; return p;
+  },
+  _pick(g, h) {
     for (const all of [false, true]) {   // 先不算走开了的人（十秒没动）：不然人质会一直陪他站着，没人带得走
       let b = null, bd = 1e9;
       for (const p of g.ps) { if (p.down || !all && p.idle > 10) continue; const d = dist(h, p); if (d < (all ? bd : Math.min(bd, CONFIG.hostages.lose)) && MAPS.see(g.map, h.x, h.y, p.x, p.y)) { bd = d; b = p; } }
@@ -2621,7 +2721,7 @@ const PEOPLE = {
     else if (p.hp <= 0) GAME.finish(g, false, "player");
   },
   hurtHostage(g, h, dmg) {
-    if (g.over || h.dead || h.safe || h.inv > 0 || !(dmg > 0)) return;
+    if (g.over || SEARCH.hidden(g) || h.dead || h.safe || h.inv > 0 || !(dmg > 0)) return;
     h.hp = Math.max(0, h.hp - PEOPLE._armor(HOSTGEAR.armor(g), dmg)); h.inv = PEOPLE._c.hostSafe; h.hitT = 0.2;
     GAME.emit(g, "hostageHurt", { x: h.x, y: h.y });
     if (h.hp > 0) return;
@@ -3817,7 +3917,7 @@ const ZOMBIES = {
   step(g, dt) {
     const prey = this._prey; prey.length = 0;
     for (const p of GAME.men(g)) if (!p.down) prey.push(p);
-    for (const h of g.hostages) if (!h.dead && !h.safe) prey.push(h);
+    for (const h of SEARCH.out(g)) if (!h.dead && !h.safe) prey.push(h);
     this._apart(g);
     const n = g.zs.length;                    // 途中新叫出来的，下一步才动
     for (let i = 0; i < n && !g.over; i++) if (g.zs[i].hp > 0) this._one(g, g.zs[i], i, dt);
@@ -4110,16 +4210,20 @@ const ROUNDS = {
 
   // ---------- 一、护送：慢慢来几只，全部人走进目的地就换防守 ----------
   escort(g, dt) {
-    const R = g.round, m = g.map;
+    const R = g.round, m = g.map, hid = SEARCH.hidden(g);
+    if (hid) SEARCH.still(g, dt);
+    else {
     // go 主路走了几成（0–1，只会变大），still 几秒没有往前走
     if (!R.all) R.all = Math.max(1, MAPS.far(g, "goal", m.start.x, m.start.y) - m.goal.r);
-    const go = clamp(1 - (Math.min(...GAME.men(g).filter(p => !p.down).map(p => MAPS.far(g, "goal", p.x, p.y))) - m.goal.r) / R.all, 0, 1);
+    const go = clamp(1 - (Math.min(...(R.host ? g.hostages.filter(h => !h.dead) : GAME.men(g).filter(p => !p.down)).map(p => MAPS.far(g, "goal", p.x, p.y))) - m.goal.r) / R.all, 0, 1);   // R.host：找到以后看人质走了多远
     if (go > (R.go || 0) + 0.01) { R.go = go; R.still = 0; } else { R.go = R.go || 0; R.still = (R.still || 0) + dt; }
+    }
     R.next -= dt;
     if (R.next <= 0) {
-      R.next += ROUNDS.level(g).walk / ROUNDS.moreWalk(g) * clamp(1 + (R.still - ROUNDS._still) / ROUNDS._still, 1, ROUNDS._lazy);
+      R.next += ROUNDS.level(g).walk * (hid ? CONFIG.search.walk : 1) / ROUNDS.moreWalk(g) * clamp(1 + (R.still - ROUNDS._still) / ROUNDS._still, 1, ROUNDS._lazy);
       ROUNDS._spawn(g, ROUNDS._pick(1 + (ROUNDS._escortTop - 1) * R.go));
     }
+    if (hid) return;                                             // 没找到人质，撤离点没有作用
     let live = 0;
     for (const h of g.hostages) if (!h.dead) { live++; if (dist(h, m.goal) > m.goal.r) return; }
     if (live && GAME.men(g).some(p => !p.down && dist(p, m.goal) <= m.goal.r)) ROUNDS.startDefend(g);
@@ -4249,7 +4353,7 @@ const ROUNDS = {
   // ---------- 补血包 ----------
   // 你和身边的人质回血；没有人受伤就回 false
   _heal(g) {
-    const who = [g.p, ...g.hostages.filter(h => !h.dead && !h.safe && dist(h, g.p) <= ROUNDS._near)].filter(o => o.hp < o.max);
+    const who = [g.p, ...SEARCH.out(g).filter(h => !h.dead && !h.safe && dist(h, g.p) <= ROUNDS._near)].filter(o => o.hp < o.max);
     for (const o of who) o.hp = Math.min(o.max, o.hp + CONFIG.medkit.heal);
     return who.length > 0;
   },
@@ -4332,6 +4436,54 @@ const CLEAR = {
 };
 </script>
 <script>
+// 找人质：一开始人质藏在地图上某处（g.map.den 中心, g.map.hide 每个人质的位置），有人碰到才跟着走、才有撤离点。
+// g.found：false = 还没找到；true = 找到了（规则关掉时一开始就是 true）。阶段还是 "escort"。
+const SEARCH = {
+  hidden(g) { return !!g && g.found === false; },          // 还没找到：撤离点、绿点、人质头像都先不要给人看
+  out(g) { return SEARCH.hidden(g) ? SEARCH._none : g.hostages; },   // 外面走动的人质：还没找到就没有（僵尸不追、咬不到、不回血、爆炸伤不到）
+  _none: [], _new: 300,                                    // 走到离走过的地方这么远，才算有往前找
+
+  init(g) {
+    g.found = !CONFIG.search.on; if (g.found) return;
+    const at = SEARCH.place(g.map); g.hostages.forEach((h, i) => { const o = at[i % at.length], q = MAPS.free(g.map, o.x, o.y, h.r); h.x = q.x; h.y = q.y; h.a = i * Math.PI / 2; });
+  },
+  // 四个人质站哪里：地图给的 hide；没有就自己找一格，离起点和撤离点都远、走得到
+  place(m) {
+    if (m.hide && m.hide.length) return m.hide;
+    const g = { map: m, t: 0, co: false, p: m.start, hostages: [] }, far = o => Math.min(dist(o, m.start), dist(o, m.goal));
+    const L = MAPS._get(m).open.filter(o => MAPS.far(g, "goal", o.x, o.y) < 1e6).sort((a, b) => far(b) - far(a)), c = L[Math.floor(Math.random() * L.length * 0.1)] || m.start, a = [];
+    for (let i = 0; i < 4; i++) { const w = Math.PI * (i + 0.5) / 2; a.push(MAPS.free(m, c.x + Math.cos(w) * 24, c.y + Math.sin(w) * 24, CONFIG.hostages.size)); }
+    m.den = m.den || { x: c.x, y: c.y }; return m.hide = a;
+  },
+  // 有没有人碰到：没倒下、够近、中间没有墙和关着的门
+  look(g) {
+    let who = null, at = null, d = CONFIG.search.touch + 1e-6;
+    for (const p of GAME.men(g)) if (!p.down) for (const h of g.hostages) { const q = dist(p, h); if (!h.dead && q <= d && MAPS.see(g.map, p.x, p.y, h.x, h.y)) { d = q; who = p; at = h; } }
+    if (who) SEARCH.find(g, who, at);
+  },
+  find(g, p, h) {
+    if (!SEARCH.hidden(g)) return;
+    g.found = true; g.foundBy = p.n || 0;
+    const R = g.round, ds = g.hostages.filter(o => !o.dead).map(o => MAPS.far(g, "goal", o.x, o.y));
+    R.host = true; R.all = Math.max(1, Math.min(...ds) - g.map.goal.r); R.go = 0; R.still = 0; R.been = null;   // 剩下的路从人质这里重新算
+    GAME.emit(g, "found", { who: g.foundBy, x: h.x, y: h.y });
+  },
+  // 找人时：走到没去过的地方才算有动；一直站着或在同一块绕，僵尸就越来越少来（跟护送站着不走一样）
+  still(g, dt) {
+    const R = g.round, B = R.been || (R.been = []); let fresh = false;
+    for (const p of GAME.men(g)) if (!p.down && !B.some(o => dist(o, p) < SEARCH._new)) { B.push({ x: Math.round(p.x), y: Math.round(p.y) }); fresh = true; }
+    R.go = 0; R.still = fresh ? 0 : (R.still || 0) + dt;
+  },
+  hear: g => (byId(CONFIG.maps, g.map.id)?.hear || CONFIG.search.hear) * (g.heard ? CONFIG.search.more : 1),   // 这张图多近听得到呼救；听到过一次后听得更远（绕路时线索不会断）
+  // 离人质多近：听得到时回 { k: 0..1 越近越大, d 距离, a 方向 }，听不到或已找到回 null。只给声音和画面用
+  near(g, p) {
+    if (!SEARCH.hidden(g) || !p) return null; let h = null, d = 1e9;
+    for (const o of g.hostages) { const q = dist(o, p); if (!o.dead && q < d) { d = q; h = o; } }
+    const R = SEARCH.hear(g); if (h && d < R) g.heard = true; return h && d < R ? { k: 1 - d / R, d, a: Math.atan2(h.y - p.y, h.x - p.x) } : null;
+  }
+};
+</script>
+<script>
 /* ==================== 额外的东西：三选一强化卡、路障、炮台 ==================== */
 const EXTRAS = {
   // 自己的小数字
@@ -4400,7 +4552,7 @@ const EXTRAS = {
     g.cards = g.p.cards = null; g.taken[id] = (g.taken[id] || 0) + 1;
     if (c.mod) { g.mods[c.mod] = Math.round((g.mods[c.mod] + c.add) * 1000) / 1000; if (c.mod === "armor") g.mods.armor = Math.min(0.6, g.mods.armor); }
     if (c.heal && g.p.down) PEOPLE.up(g, g.p);                    // 倒下时选急救：自己先起来
-    if (c.heal) for (const o of [g.p, ...g.hostages]) if (!o.dead && !o.safe || o === g.p) o.hp = Math.min(o.max, o.hp + o.max * c.heal);
+    if (c.heal) for (const o of [g.p, ...SEARCH.out(g)]) if (!o.dead && !o.safe || o === g.p) o.hp = Math.min(o.max, o.hp + o.max * c.heal);
     if (c.turret) EXTRAS.place(g, "turret", { free: true });
     GAME.emit(g, "card", { id });
     return true;
@@ -4444,7 +4596,7 @@ const EXTRAS = {
     if (wall) {
       const i = Math.floor(y / m.tile) * m.cols + Math.floor(x / m.tile);
       if (m.solid[i] || m.barr[i]) return W.spot;
-      if (dist(m.car, { x, y }) < 60) return W.spot;                // 留给救援车停
+      if (MAPS.face(m).ends.some(e => dist(e.car, { x, y }) < 60)) return W.spot;   // 留给救援车停（三个地点都不给放，不然会漏出是哪一个）
       for (const t of g.turrets) if (EXTRAS._touch(x, y, h, t.x, t.y, s)) return W.spot;
     } else {
       if (MAPS.blocked(m, x, y, s) || EXTRAS.wallAt(g, x, y, s)) return W.spot;
@@ -4573,7 +4725,7 @@ const ITEMS = {
     return true;
   },
   // 急救包能帮到谁：自己和身边受伤的人质
-  hurt(g, p) { return [p, ...g.hostages.filter(h => !h.dead && !h.safe && dist(h, p) <= ROUNDS._near)].filter(o => o.hp < o.max - 0.5); },
+  hurt(g, p) { return [p, ...SEARCH.out(g).filter(h => !h.dead && !h.safe && dist(h, p) <= ROUNDS._near)].filter(o => o.hp < o.max - 0.5); },
   // 往瞄准的方向丢，会落在哪：墙和关着的门挡住，路障丢得过去
   spot(g, p, far) {
     const want = far > 0 ? Math.min(far, ITEMS._FAR) : ITEMS._PHONE, c = Math.cos(p.a), s = Math.sin(p.a);
@@ -4732,7 +4884,7 @@ const ABIL = {
   },
   step(g, dt) {   // 医生身边的人质慢慢回血；两个医生也只算一份
     const M = CONFIG.abil.medic, L = GAME.men(g).filter(p => p.char === "medic" && !p.down); if (!L.length) return;
-    for (const h of g.hostages) if (!h.dead && !h.safe && h.hp < h.max && L.some(p => dist(p, h) <= M.near)) h.hp = Math.min(h.max, h.hp + M.heal * dt);
+    for (const h of SEARCH.out(g)) if (!h.dead && !h.safe && h.hp < h.max && L.some(p => dist(p, h) <= M.near)) h.hp = Math.min(h.max, h.hp + M.heal * dt);
   },
   // 医生放的血包：自己或身边的人质受伤才捡得走（规则跟平常的急救包一样）
   _kits(g, L, dt) {
@@ -4819,15 +4971,7 @@ const DRAW = {
     items(D._low);
     // 起点：淡淡的四个角
     D._corners(c, m.start.x, m.start.y, 70, 22, 5, "rgba(246,234,217,.28)");
-    // 目的地：绿圈和刻度
-    const o = m.goal; if (on({ x0: o.x - 170, y0: o.y - 170, x1: o.x + 170, y1: o.y + 170 })) {
-      c.fillStyle = "rgba(143,207,95,.13)"; c.beginPath(); c.arc(o.x, o.y, o.r, 0, 7); c.fill();
-      c.strokeStyle = "#8fcf5f"; c.lineWidth = 7; c.stroke();
-      c.lineWidth = 3; c.setLineDash([16, 12]); c.beginPath(); c.arc(o.x, o.y, o.r - 16, 0, 7); c.stroke(); c.setLineDash([]);
-    }
-    // 救援车的停车格
-    D._corners(c, m.car.x, m.car.y, 74, 26, 5, "rgba(143,207,95,.75)");
-    if (m.base) for (const q of m.base.gates) D._sill(c, q);
+    if (FIND.show) FIND.mark(c, m);   // 目的地的绿圈、停车格、据点门槛；还没找到人质就不画（79_draw_find.js）
     // 墙：先影子，再墙面，最后亮边
     c.fillStyle = "rgba(12,7,10,.42)";
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (solid(i, j)) {
@@ -5197,9 +5341,10 @@ const DRAW = {
     if (dt > 0 && D._bits.length < 200) for (const w of D._smoky) if (Math.random() < dt * 1.6 && on(w.x + w.w / 2, w.y + w.h / 2, 60)) D._bit(w.x + w.w * (.3 + Math.random() * .4), w.y + w.h * (.3 + Math.random() * .3), 8 + Math.random() * 14, -26 - Math.random() * 16, 1.3, 9, Math.random() < .5 ? "#5c5056" : "#463c42", 3);   // 烧坏的车冒方块烟
     // 地上的字，和目的地一圈会动的提示
     const o = m.goal; cx.textAlign = "center"; cx.textBaseline = "middle";
-    if (on(o.x, o.y, o.r)) {
-      cx.fillStyle = "#8fcf5f"; cx.font = "54px " + D._FONT; cx.fillText("目的地", o.x, o.y);
-      if (g.stage === "escort") { const k = D._t * 0.7 % 1; cx.globalAlpha = (1 - k) * 0.7; cx.strokeStyle = "#8fcf5f"; cx.lineWidth = 5; cx.beginPath(); cx.arc(o.x, o.y, o.r * (0.45 + 0.55 * k), 0, 7); cx.stroke(); cx.globalAlpha = 1; }
+    const fk = FIND.look(g); if (fk > 0 && !FIND.show) { cx.globalAlpha = fk; FIND.mark(cx, m); cx.globalAlpha = 1; }   // 刚找到人质：慢慢亮起来
+    if (fk > 0 && on(o.x, o.y, o.r)) {
+      cx.globalAlpha = fk; cx.fillStyle = "#8fcf5f"; cx.font = "54px " + D._FONT; cx.fillText("目的地", o.x, o.y); cx.globalAlpha = 1;
+      if (g.stage === "escort") { const k = D._t * 0.7 % 1; cx.globalAlpha = (1 - k) * 0.7 * fk; cx.strokeStyle = "#8fcf5f"; cx.lineWidth = 5; cx.beginPath(); cx.arc(o.x, o.y, o.r * (0.45 + 0.55 * k), 0, 7); cx.stroke(); cx.globalAlpha = 1; }
     }
     if (on(m.start.x, m.start.y, 90)) { cx.fillStyle = "rgba(246,234,217,.22)"; cx.font = "34px " + D._FONT; cx.fillText("起点", m.start.x, m.start.y); }
 
@@ -5224,7 +5369,7 @@ const DRAW = {
     for (let i = 0; i < list.length; i += 2) { cx.globalAlpha = list[i + 1]; D._body(cx, list[i], D._t); }
     for (let i = 0; i < list.length; i += 2) { cx.globalAlpha = list[i + 1] * (list[i].alpha ?? 1); D._bar(cx, list[i]); if (list[i].asleep) D._zz(cx, list[i], D._t); }
     cx.globalAlpha = 1;
-    for (const h of g.hostages) if (!h.dead && !h.safe && on(h.x, h.y, 30)) { D._hostage(cx, h, dt); HOSTGEAR.mark(cx, g, h); }
+    for (const h of g.hostages) if (!h.dead && !h.safe && on(h.x, h.y, 30)) { const l = FIND.lit(g, h); if (l < D._DIM) continue; cx.globalAlpha = Math.min(1, l * 1.25); D._hostage(cx, h, dt); HOSTGEAR.mark(cx, g, h); cx.globalAlpha = 1; }
     // 队友先画，你画在最上面
     for (const p of D._mates(g)) if (on(p.x, p.y, 60)) { const o = D._seat[p.n]; D._player(cx, p, !!o && o.gun > 0, p.safe > 0 || !!o && o.hurt > 0, D.seat(p.n)); }
     D._player(cx, g.p, D._gun > 0, g.p.safe > 0, D._team(g) ? D.seat(g.p.n) : null);
@@ -5461,7 +5606,7 @@ const DRAW = {
     // 门受伤后才有血条
     for (const d of m.doors || []) if (!d.open && d.hp < d.max) { const x = d.x + d.w / 2, y = d.y - 10; if (Math.abs(x - p.x) > 700 || Math.abs(y - p.y) > 500) continue; cx.fillStyle = D._INK; cx.fillRect(x - 32, y - 2, 64, 10); cx.fillStyle = "#ffb469"; cx.fillRect(x - 30, y, 60 * clamp(d.hp / d.max, 0, 1), 6); }
     // 人质血条和「等」
-    for (const h of g.hostages) {
+    const hid = SEARCH.hidden(g); if (!hid) for (const h of g.hostages) {
       if (h.dead || h.safe) continue; const y = h.y - h.r - 14, k = clamp(h.hp / h.max, 0, 1);
       cx.fillStyle = D._INK; cx.fillRect(h.x - 17, y - 1.5, 34, 8); cx.fillStyle = h.hitT > 0 ? "#fff" : k < 0.35 ? "#ff6a5c" : "#7fd4ea"; cx.fillRect(h.x - 15.5, y, 31 * k, 5);
       if (h.wait) { cx.fillStyle = "#f6ead9"; cx.fillRect(h.x - 13, y - 31, 26, 24); cx.beginPath(); cx.moveTo(h.x - 5, y - 8); cx.lineTo(h.x + 5, y - 8); cx.lineTo(h.x, y - 2); cx.fill(); cx.fillStyle = D._INK; cx.font = "18px " + D._FONT; cx.fillText("等", h.x, y - 18); }
@@ -5498,7 +5643,7 @@ const DRAW = {
     if (!g.over) {
       if (g.car && !g.car.there) D._point(cx, g, view, g.car, "车", "#f6f1ea");
       else if (g.stage === "board") D._point(cx, g, view, g.car || m.car, "车", "#8fcf5f", true);
-      const far = D._far || (D._far = []); far.length = 0; for (const h of g.hostages) if (h.wait && !h.dead && !h.safe) far.push(h);
+      const far = D._far || (D._far = []); far.length = 0; for (const h of g.hostages) if (h.wait && !h.dead && !h.safe && !hid) far.push(h);
       for (let i = 0; i < far.length; i++) { let same = false; for (let j = 0; j < i; j++) if (dist(far[i], far[j]) < 160) same = true; if (!same) D._point(cx, g, view, far[i], "人质", "#7fd4ea"); }
       for (const q of D._mates(g)) q.down ? D._point(cx, g, view, q, view.w < 500 ? "救我" : D.nick(q, g.ps) + " 救我", D.seat(q.n)) : D._point(cx, g, view, q, D.nick(q, g.ps), D.seat(q.n), false, 0, true);   // 画面外的队友
       CLEAR.arrows(cx, g, view);
@@ -5922,7 +6067,7 @@ const LIGHT = {
   _on: [],              // 这一帧有哪几个队友的灯
 
   _map: null, _walls: [], _near: [], _nx: NaN, _ny: NaN, _shut: -1, _g: null, _px: NaN, _py: NaN, _a: null, _dep: null, _pts: [], _cos: null, _sin: null,
-  _src: [], _srcT: NaN, _lampK: 1 /* 这张图的灯照多远要乘多少，CONFIG.maps 里的 lamp */, _dirty: true, _fx: [], _clock: 0, _c: null, _drawn: "", _thumbOld: true,
+  _src: [], _srcT: NaN, _lampK: 1 /* 这张图的灯照多远要乘多少，CONFIG.maps 里的 lamp */, _dirty: true, _fx: [], _clock: 0, _c: null, _drawn: "", _thumbOld: true, _hid: false /* 还没找到人质：小地图不画据点门口 */,
 
   setMap(map) {   // 新的一局：忘掉去过的地方
     const L = LIGHT; L._map = map; L._shut = -1; L._lampK = (byId(CONFIG.maps, map.id) || {}).lamp || 1; L._doors(map);
@@ -5932,7 +6077,7 @@ const LIGHT = {
   // 关着的门和大门也当成墙。有门打破就重算光线和小地图底图
   _doors(map) {
     const L = LIGHT, D = map.doors || []; let n = 0; for (const d of D) if (!d.open) n++; if (n === L._shut) return;
-    L._shut = n; L._walls = map.walls.concat(map.gate || [], D.filter(d => !d.open)); L._nx = L._px = NaN; for (const n in L._eyes) L._eyes[n]._nx = L._eyes[n]._px = NaN; L._dirty = true; if (L._c) { L._base(map); L._drawn = ""; }
+    L._shut = n; L._walls = map.walls.concat(MAPS.face(map).gates, D.filter(d => !d.open)); L._nx = L._px = NaN; for (const n in L._eyes) L._eyes[n]._nx = L._eyes[n]._px = NaN; L._dirty = true; if (L._c) { L._base(map); L._drawn = ""; }
   },
   event(e, g) {
     const L = LIGHT; if (e.k === "doorBroke" && g && g.map === L._map) L._doors(g.map); if (!CONFIG.light.on) return;
@@ -6004,8 +6149,8 @@ const LIGHT = {
     L._dirty = false; L._srcT = g.t; L._mates(g);
     const s = L._src; s.length = 0;
     const o = g.map.goal, bright = g.stage !== "escort";
-    if (o) s.push({ x: o.x, y: o.y, r: bright ? C.goal : C.goal * 0.5, k: bright ? 1 : 0.35 });
-    for (const h of g.hostages) if (!h.dead && !h.safe) s.push({ x: h.x, y: h.y, r: C.hostage, k: 0.9 });
+    const fk = FIND.look(g); if (o && fk) s.push({ x: o.x, y: o.y, r: bright ? C.goal : C.goal * 0.5, k: (bright ? 1 : 0.35) * fk });   // 没找到人质以前，据点和人质都不发光
+    if (fk) for (const h of g.hostages) if (!h.dead && !h.safe) s.push({ x: h.x, y: h.y, r: C.hostage, k: 0.9 * fk });
     for (const t of g.turrets) s.push({ x: t.x, y: t.y, r: C.turret, k: 0.9 });
     for (const f of g.fires || []) s.push({ x: f.x, y: f.y, r: 230, k: 0.9 });
     if (g.car) s.push({ x: g.car.x, y: g.car.y, r: C.car, k: 1 });
@@ -6050,9 +6195,10 @@ const LIGHT = {
     const L = LIGHT, k = L._mini, c = L._c, b = c.base.getContext("2d"), box = (w, min) => { const x = w.x / k, y = w.y / k, a = w.w / k, h = w.h / k, p = Math.max(0, min - Math.min(a, h)) / 2; b.fillRect(x - (a < h ? p : 0), y - (a < h ? 0 : p), a + (a < h ? p * 2 : 0), h + (a < h ? 0 : p * 2)); };
     b.fillStyle = "#4b3b45"; b.fillRect(0, 0, c.base.width, c.base.height);
     b.fillStyle = "#a8929f"; for (const w of map.walls) b.fillRect(w.x / k, w.y / k, w.w / k, w.h / k);
-    b.fillStyle = "#8fcf5f"; if (map.base) for (const w of map.base.gates) box(w, 5);
+    b.fillStyle = "#8fcf5f"; if (map.base && !L._hid) for (const w of map.base.gates) box(w, 5);   // 据点门口：找到人质才画抽中的那一个
     for (const d of map.doors || []) if (!d.open) { b.fillStyle = d.main ? "#ff9a3c" : "#d9a878"; box(d, 7); }
-    if (map.gate) { b.fillStyle = "#c9a85a"; box(map.gate, 5); }   // 大门用黄色
+    b.fillStyle = "#a8929f"; for (const w of MAPS.face(map).gates) box(w, 0);   // 三个大门平常看起来就是墙；找到人质后抽中的那个变黄色
+    if (map.gate && !L._hid) { b.fillStyle = "#c9a85a"; box(map.gate, 5); }
     L._thumbOld = true;
   },
   // 下面三个都自己把世界坐标换成画布坐标：s = 缩小几倍, ox/oy = 画布左上角在世界哪里（不靠 setTransform，测试用的画布才画得对）
@@ -6081,8 +6227,9 @@ const LIGHT = {
     }
   },
 
+  _find(g) { const L = LIGHT, h = SEARCH.hidden(g); if (h !== L._hid) { L._hid = h; if (L._c && L._map === g.map) { L._base(g.map); L._drawn = ""; } } },   // 找到人质那一刻小地图底图重画
   frame(cx, g, view, dt) {
-    const L = LIGHT, C = CONFIG.light; if (!C.on) return;
+    const L = LIGHT, C = CONFIG.light; L._find(g); if (!C.on) return;
     if (g.map !== L._map) L.setMap(g.map); L._doors(g.map); L._rays(g); L._lights(g); if (!L._c) L._make(g.map);
     const c = L._c, k = L._cell, m = L._mini;
     // 1. 记住去过的地方（有移动或转身才画）
@@ -6122,7 +6269,7 @@ const LIGHT = {
   // 小地图：只画去过的地方，目的地永远标出来，不画僵尸
   minimap(cx, g, view) {
     if (!CONFIG.features.minimap) return;
-    const L = LIGHT, M = g.map; if (M !== L._map) L.setMap(M); if (!L._c) L._make(M);
+    const L = LIGHT, M = g.map; if (M !== L._map) L.setMap(M); L._find(g); if (!L._c) L._make(M);
     const c = L._c, touch = typeof INPUT !== "undefined" && INPUT.isTouch;
     const { w, h, x, y } = L.box(M, view), s = w / M.W;
     if (L._thumbOld) {
@@ -6133,11 +6280,15 @@ const LIGHT = {
     cx.fillStyle = "#cdbcb0"; cx.fillRect(x - 2, y - 2, w + 4, h + 4); cx.fillStyle = "#120c10"; cx.fillRect(x, y, w, h);
     cx.drawImage(c.show, x, y, w, h);
     cx.beginPath(); cx.rect(x, y, w, h); cx.clip();
-    const u = touch ? 0.8 : 1, o = M.goal;
-    cx.strokeStyle = cx.fillStyle = "#8fcf5f"; cx.lineWidth = 2; cx.beginPath(); cx.arc(x + o.x * s, y + o.y * s, Math.max(5, o.r * s), 0, 7); cx.stroke();
-    cx.fillRect(x + o.x * s - 2, y + o.y * s - 2, 4, 4);
+    const u = touch ? 0.8 : 1, o = M.goal, fk = FIND.look(g);
+    if (fk) { cx.globalAlpha = fk;
+    const X = x + o.x * s, Y = y + o.y * s, gr = Math.max(touch ? 6 : 7, o.r * s), ring = (r, w, col) => { cx.lineWidth = w; cx.strokeStyle = col; cx.beginPath(); cx.arc(X, Y, r, 0, 7); cx.stroke(); };
+    cx.fillStyle = "rgba(18,12,16,.6)"; cx.beginPath(); cx.arc(X, Y, gr + 2, 0, 7); cx.fill(); ring(gr, 2.5, "#8fcf5f"); cx.fillStyle = "#8fcf5f"; cx.beginPath(); cx.arc(X, Y, 3, 0, 7); cx.fill();
+    const fast = FIND._g === g && FIND.age < FIND._PING, q = fast ? FIND.age % 1 : g.stage === "escort" ? g.t % 2.5 / 1.5 : 1;   // 刚出现时闪几下，之后护送时偶尔闪一下
+    if (q < 1) { cx.globalAlpha = 1 - q; ring(gr + (fast ? 20 : 12) * q, 2, "#8fcf5f"); }
+    cx.globalAlpha = 1; }
     if (g.car) { cx.fillStyle = "#e5382f"; cx.fillRect(x + g.car.x * s - 5 * u, y + g.car.y * s - 3.5 * u, 10 * u, 7 * u); cx.fillStyle = "#f6ead9"; cx.fillRect(x + g.car.x * s - 3 * u, y + g.car.y * s - 1.5 * u, 6 * u, 3 * u); }
-    cx.fillStyle = "#7fd4ea"; for (const q of g.hostages) if (!q.dead && !q.safe) cx.fillRect(x + q.x * s - 2 * u, y + q.y * s - 2 * u, 4 * u, 4 * u);
+    cx.fillStyle = "#7fd4ea"; if (fk) for (const q of g.hostages) if (!q.dead && !q.safe) cx.fillRect(x + q.x * s - 2 * u, y + q.y * s - 2 * u, 4 * u, 4 * u);
     for (const p of DRAW._mates(g)) {   // 队友：座位颜色的小箭头；倒下的变成一闪一闪的叉
       const X = x + p.x * s, Y = y + p.y * s; cx.fillStyle = DRAW.seat(p.n); cx.strokeStyle = "#231b20"; cx.lineWidth = 1;
       if (p.down) { if (Math.floor(g.t * 3) % 2) continue; for (const [w, col] of [[5 * u, "#231b20"], [3 * u, DRAW.seat(p.n)]]) { cx.lineWidth = w; cx.strokeStyle = col; cx.beginPath(); for (const j of [-1, 1]) { cx.moveTo(X - 5 * u, Y - 5 * u * j); cx.lineTo(X + 5 * u, Y + 5 * u * j); } cx.stroke(); } continue; }
@@ -6154,21 +6305,24 @@ const LIGHT = {
 DRAW._LOOK.hospital = { floor: "#364040", dark: "#303939", line: "#7fa39d", top: "#76878a", face: "#4a5a5e", edge: "#d5e4de", out: "#121718" };
 // 地面：走廊是灰绿地砖，病房偏紫
 DRAW._hospital = (c, m, L, b, solid) => {
+  m = MAPS.face(m);   // 三个可能的撤退地点都画得一样
   const T = m.tile, B = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }, on = (x, y, w, h) => x < b.X + b.A && x + w > b.X && y < b.Y + b.B && y + h > b.Y;
   for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) B(i * T, j * T, T, T, (i + j) % 2 ? L.floor : L.dark);
-  const Y = MAPS._lay.hospital, E = Y.ends.find(e => e.goal[0] === m.goal.x && e.goal[1] === m.goal.y) || Y.ends[0];   // 这一局抽到的撤退地点（存档里的旧局就是第一个）
-  for (const a of [...Y.dig, ...E.dig]) {   // 一块一块照布局画
+  const Y = MAPS._lay.hospital, E = Y.ends.find(e => e.goal[0] === m.goal.x && e.goal[1] === m.goal.y) || Y.ends[0], dig = m.sites ? Y.same.dig : E.dig, cr = m.sites ? Y.ends.flatMap(e => e.cross) : E.cross;   // 这一局抽到的撤退地点（存档里的旧局就是第一个）
+  for (const a of [...Y.dig, ...dig]) {   // 一块一块照布局画
     const [x, y, w, h] = a.map(v => v * T); if (!on(x, y, w, h)) continue; const s = Math.min(a[2], a[3]), l = Math.max(a[2], a[3]);
-    if (s > 9 && E.dig.includes(a)) for (let j = Math.max(a[1], b.j0); j < Math.min(a[1] + a[3], b.j1); j++) for (let i = Math.max(a[0], b.i0); i < Math.min(a[0] + a[2], b.i1); i++) B(i * T, j * T, T, T, (i + j) % 2 ? L.floor : L.dark);   // 几间病房打通成据点：地板重新铺，不留原来的线
+    if (s > 9 && dig.includes(a)) for (let j = Math.max(a[1], b.j0); j < Math.min(a[1] + a[3], b.j1); j++) for (let i = Math.max(a[0], b.i0); i < Math.min(a[0] + a[2], b.i1); i++) B(i * T, j * T, T, T, (i + j) % 2 ? L.floor : L.dark);   // 几间病房打通成据点：地板重新铺，不留原来的线
     if (s === 1) B(x + (w > h ? 0 : 12), y + (w > h ? 12 : 0), w > h ? w : 26, w > h ? 26 : h, "rgba(213,228,222,.16)");   // 房门口的门槛
     else if (l >= 20) { c.strokeStyle = "rgba(127,163,157,.38)"; c.lineWidth = 5; c.strokeRect(x + 24, y + 24, w - 48, h - 48); }   // 长走廊两边的细线
     else if (s >= 4) { B(x, y, w, h, "rgba(92,62,86,.3)"); c.strokeStyle = "rgba(213,228,222,.08)"; c.lineWidth = 4; c.strokeRect(x + 10, y + 10, w - 20, h - 20); }   // 病房
   }
   const cross = (x, y, s) => { if (!on(x - s, y - s, s * 2, s * 2)) return; B(x - s, y - s, s * 2, s * 2, "rgba(213,228,222,.2)"); B(x - s * .25, y - s * .72, s * .5, s * 1.44, "rgba(190,62,56,.6)"); B(x - s * .72, y - s * .25, s * 1.44, s * .5, "rgba(190,62,56,.6)"); };
-  for (const [x, y] of E.cross) cross(x * T, y * T, 38);   // 据点和救护车道的红十字
-  const [P, Q] = m.carPath, D = (m.base && m.base.gates || []).find(d => P.x === Q.x ? Q.x > d.x && Q.x < d.x + d.w && (d.y - Q.y) * (P.y - Q.y) > 0 : Q.y > d.y && Q.y < d.y + d.h && (d.x - Q.x) * (P.x - Q.x) > 0);   // 车从哪个门口进来
+  for (const [x, y] of cr) cross(x * T, y * T, 38);   // 据点和救护车道的红十字
+  for (const { carPath: [P, Q] } of m.ends) {
+  const D = (m.base && m.base.gates || []).find(d => P.x === Q.x ? Q.x > d.x && Q.x < d.x + d.w && (d.y - Q.y) * (P.y - Q.y) > 0 : Q.y > d.y && Q.y < d.y + d.h && (d.x - Q.x) * (P.x - Q.x) > 0);   // 车从哪个门口进来
   if (D && P.x === Q.x) { const a = P.y > Q.y ? D.y + D.h : 0, z = P.y > Q.y ? m.H - T : D.y; for (let y = a + 8; y < z; y += 40) for (const x of [D.x + 6, D.x + D.w - 14]) if (on(x, y, 8, 24)) B(x, y, 8, 24, "rgba(225,190,90,.45)"); }   // 救护车道两边的黄线
   else if (D) { const a = P.x > Q.x ? D.x + D.w : 0, z = P.x > Q.x ? m.W : D.x; for (let x = a + 8; x < z; x += 40) for (const y of [D.y + 6, D.y + D.h - 14]) if (on(x, y, 24, 8)) B(x, y, 24, 8, "rgba(225,190,90,.45)"); }
+  }
   for (const o of DRAW._lampsOf(m)) if (on(o.x - 60, o.y - 60, 120, 120)) for (const k of [-46, 36]) o.up ? B(o.x + k, o.y - 34, 10, 68, "rgba(236,245,230,.2)") : B(o.x - 34, o.y + k, 68, 10, "rgba(236,245,230,.2)");   // 灯管照在地上的影子
 };
 // 地上的零碎：纸、药片、轮子印、水迹
@@ -6210,17 +6364,24 @@ Object.assign(DRAW._THINGS, {
 // 主路上的灯：沿着主路每 _lampGap 一盏，据点三个门口各一盏。只有主路有灯，所以黑黑的也知道往哪里走
 DRAW._lampGap = 400; DRAW._lampMap = new WeakMap();
 DRAW._lampsOf = m => {
-  if (m.id !== "hospital") return []; let out = DRAW._lampMap.get(m); if (out) return out; DRAW._lampMap.set(m, out = []); const R = m.route || []; let left = 260;
-  for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], len = dist(a, b); let d = left; for (; d < len; d += DRAW._lampGap) { const x = a.x + (b.x - a.x) * d / len, y = a.y + (b.y - a.y) * d / len; if (dist({ x, y }, m.goal) > 330) out.push({ x, y, up: Math.abs(b.y - a.y) > Math.abs(b.x - a.x) }); } left = d - len; }
+  if (m.id !== "hospital") return []; let out = DRAW._lampMap.get(m); if (out) return out; DRAW._lampMap.set(m, out = []); m = MAPS.face(m); const R = m.route || []; let left = 260;
+  for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], len = dist(a, b); let d = left; for (; d < len; d += DRAW._lampGap) { const x = a.x + (b.x - a.x) * d / len, y = a.y + (b.y - a.y) * d / len; if (m.ends.every(e => dist({ x, y }, e.goal) > 330) && (!m.sites || out.every(o => dist({ x, y }, o) > 300))) out.push({ x, y, up: Math.abs(b.y - a.y) > Math.abs(b.x - a.x) }); } left = d - len; }
   for (const q of m.base ? m.base.gates : []) out.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, up: q.h < q.w });
   return out;
 };
 // 第 i 盏灯现在多亮：7 秒和 11 秒两个慢慢的起伏加起来，最多差正负 0.04，不会突然变，更不会闪烁（怕对光敏感的人不舒服）
+// 会亮的灯：找到人质以后，只亮去抽中那个据点的主路和它的门口（灯管三条路都有，看不出是哪一条）
+DRAW._litMap = new WeakMap();
+DRAW._litOf = m => {
+  const all = DRAW._lampsOf(m); if (!m.sites) return all; let out = DRAW._litMap.get(m); if (out) return out;
+  const R = m.route, on = o => R.some((b, i) => { if (!i) return false; const a = R[i - 1], u = b.x - a.x, v = b.y - a.y, t = clamp(((o.x - a.x) * u + (o.y - a.y) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a.x + u * t - o.x, a.y + v * t - o.y) < 60; });
+  DRAW._litMap.set(m, out = all.filter(o => on(o) || m.base.gates.some(q => Math.hypot(q.x + q.w / 2 - o.x, q.y + q.h / 2 - o.y) < 5))); return out;
+};
 DRAW._lampK = (t, i) => .42 + (DRAW._quiet() ? 0 : .028 * Math.sin(t * Math.PI * 2 / 7 + i * 1.7) + .012 * Math.sin(t * Math.PI * 2 / 11 + i * 2.9));
 // 把这些灯加进灯光的清单（LIGHT 一帧整理一次，整理完才加）
 LIGHT._lights = (old => g => {
-  const again = LIGHT._dirty || LIGHT._srcT !== g.t; old(g); if (!again) return;
-  DRAW._lampsOf(g.map).forEach((o, i) => { if (Math.abs(o.x - g.p.x) < 1100 && Math.abs(o.y - g.p.y) < 900) LIGHT._src.push({ x: o.x, y: o.y, r: 190, k: DRAW._lampK(g.t, i) }); });
+  const again = LIGHT._dirty || LIGHT._srcT !== g.t; old(g); const fk = FIND.look(g); if (!again || !fk) return;   // 灯会带路到据点，找到人质才亮
+  DRAW._litOf(g.map).forEach((o, i) => { if (Math.abs(o.x - g.p.x) < 1100 && Math.abs(o.y - g.p.y) < 900) LIGHT._src.push({ x: o.x, y: o.y, r: 190, k: DRAW._lampK(g.t, i) * fk }); });
 })(LIGHT._lights);
 </script>
 <script>
@@ -6229,18 +6390,19 @@ LIGHT._lights = (old => g => {
 DRAW._LOOK.forest = { floor: "#30342a", dark: "#292d24", line: "#7a6650", top: "#22301f", face: "#3a2a22", edge: "#77925c", out: "#10140e" };
 // 地面：草地，主路沿 route 铺泥土，救援车那条有两道车轮印
 DRAW._forest = (c, m, L, b, solid) => {
+  m = MAPS.face(m);   // 三个可能的撤退地点都画得一样
   const H = DRAW._hash, q = 25, R = m.route || [], x0 = Math.max(0, Math.floor(b.X / q)), y0 = Math.max(0, Math.floor(b.Y / q)), x1 = Math.min(m.W, b.X + b.A) / q, y1 = Math.min(m.H, b.Y + b.B) / q;
   const near = (x, y) => {   // 离主路多远
     let n = 1e9; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], u = e.x - a.x, v = e.y - a.y, t = clamp(((x - a.x) * u + (y - a.y) * v) / (u * u + v * v || 1), 0, 1); n = Math.min(n, Math.hypot(a.x + u * t - x, a.y + v * t - y)); } return n;
   };
-  const [A, B] = m.carPath, cx0 = A.x < B.x ? 0 : B.x - 40, cx1 = A.x < B.x ? B.x + 40 : m.W;   // 车道从哪里画到哪里
+  const W = m.ends.map(({ carPath: [A, B] }) => ({ A, B, cx0: A.x < B.x ? 0 : B.x - 40, cx1: A.x < B.x ? B.x + 40 : m.W }));   // 车道从哪里画到哪里
   for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
     if (solid(i >> 1, j >> 1)) continue;
-    const x = i * q, y = j * q, h = H(i, j, 7), d = near(x + 12, y + 12) + H(i, j, 8) * 22, car = Math.abs(y + 12 - A.y) < 62 + h * 14 && x > cx0 - 20 && x < cx1 + 20 && A.y === B.y;
+    const x = i * q, y = j * q, h = H(i, j, 7), d = near(x + 12, y + 12) + H(i, j, 8) * 22, car = W.some(({ A, B, cx0, cx1 }) => Math.abs(y + 12 - A.y) < 62 + h * 14 && x > cx0 - 20 && x < cx1 + 20 && A.y === B.y);
     c.fillStyle = d < 66 ? (h < .3 ? "#66533f" : "#5d4b39") : d < 88 || car ? "#483d30" : h < .3 ? L.dark : h > .86 ? "#383e2f" : L.floor; c.fillRect(x, y, q, q);
     if (d > 90 && h > .55 && h < .72) { c.fillStyle = "#4c5a38"; const gx = x + H(i, j, 9) * 14, gy = y + 6; c.fillRect(gx, gy, 3, 9); c.fillRect(gx + 5, gy - 3, 3, 12); c.fillRect(gx + 10, gy + 2, 3, 7); }   // 草
   }
-  if (A.y === B.y) { c.fillStyle = "rgba(20,14,12,.35)"; for (const o of [-34, 22]) for (let x = cx0; x < cx1; x += 22) c.fillRect(x, A.y + o, 14, 12); }
+  for (const { A, B, cx0, cx1 } of W) if (A.y === B.y) { c.fillStyle = "rgba(20,14,12,.35)"; for (const o of [-34, 22]) for (let x = cx0; x < cx1; x += 22) c.fillRect(x, A.y + o, 14, 12); }
 };
 // 一颗树：三层尖角星形，越上面越亮
 DRAW._pine = (c, x, y, r, a, cols) => {
@@ -6265,7 +6427,7 @@ DRAW._litter_forest = (m, rnd, low) => {
   put(n * 2, (c, r) => { for (let k = 0; k < 6; k++) { c.save(); c.translate(r() * 60, r() * 46); c.rotate(r() * 3); B(c, 0, 0, 8, 5, ["rgba(150,100,55,.5)", "rgba(120,80,50,.5)", "rgba(150,130,70,.4)"][Math.floor(r() * 3)]); c.restore(); } });
   put(n * .8, (c, r) => { c.rotate(r() * 6.3); DRAW._line(c, "rgba(24,17,14,.6)", 4, [0, 0, 24, 5, 46, 0]); DRAW._line(c, "rgba(24,17,14,.6)", 3, [24, 5, 34, 17]); });
   put(n * .4, (c, r) => { for (let k = 0; k < 3; k++) { const x = k * 13 + r() * 4, y = r() * 14; B(c, x + 3, y + 5, 4, 7, "#a99c86"); B(c, x, y, 10, 6, "#8c4a3c"); B(c, x + 2, y + 1, 3, 2, "#d5c3a5"); } });
-  for (const [x, y] of [[3250, 1375], [2125, 2325], [1325, 2325]]) if (Math.hypot(m.goal.x - x, m.goal.y - y) > 250) low(x, y, 50, c => {   // 营火：一圈石头、几根木头、一点余火
+  for (const [x, y] of [[3250, 1375], [2125, 2325], [1325, 2325]]) if (MAPS.face(m).ends.every(e => Math.hypot(e.goal.x - x, e.goal.y - y) > 250)) low(x, y, 50, c => {   // 营火：一圈石头、几根木头、一点余火
     c.translate(x, y); B(c, -24, -22, 48, 44, "rgba(15,10,9,.45)"); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; B(c, Math.cos(a) * 27 - 6, Math.sin(a) * 25 - 5, 13, 11, "#1b1614"); B(c, Math.cos(a) * 27 - 4, Math.sin(a) * 25 - 4, 9, 7, k % 2 ? "#7a746c" : "#645e58"); }
     DRAW._line(c, "#4a3427", 7, [-15, -9, 15, 10]); DRAW._line(c, "#5d4231", 7, [-14, 11, 14, -10]); B(c, -7, -6, 13, 12, "#a8482a"); B(c, -4, -4, 8, 8, "#e08a3c"); B(c, -1, -2, 3, 4, "#ffd98a");
   });
@@ -6320,12 +6482,12 @@ DRAW._TALL = { n: 16, r: [2.6, 5.2], near: 130, far: 230, dim: .16 };   // 几�
 DRAW._tallOf = new WeakMap();
 // 每一格是不是高草丛。避开起点、据点、主路和停车的地方
 DRAW._tall = m => {
-  let G = DRAW._tallOf.get(m); if (G) return G; G = new Uint8Array(m.solid.length); DRAW._tallOf.set(m, G);
+  let G = DRAW._tallOf.get(m); if (G) return G; G = new Uint8Array(m.solid.length); DRAW._tallOf.set(m, G); m = MAPS.face(m);
   const T = m.tile, K = DRAW._TALL, rnd = MAPS._rnd((m.seed || 0) ^ 0x5a17), R = m.route || [];
   const road = (x, y) => R.some((q, i) => { if (!i) return false; const a = R[i - 1], u = q.x - a.x, v = q.y - a.y, t = clamp(((x - a.x) * u + (y - a.y) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a.x + u * t - x, a.y + v * t - y) < 105; });
   for (let n = 0, t = 0; n < K.n && t < 200; t++) {
     const x = (3 + rnd() * (m.cols - 6)) * T, y = (3 + rnd() * (m.rows - 6)) * T, a = (K.r[0] + rnd() * (K.r[1] - K.r[0])) * T, b = a * (.55 + rnd() * .4), wob = rnd() * 6.3;
-    if (Math.hypot(x - m.start.x, y - m.start.y) < 420 + a || Math.hypot(x - m.goal.x, y - m.goal.y) < 480 + a) continue; n++;
+    if (Math.hypot(x - m.start.x, y - m.start.y) < 420 + a || m.ends.some(e => Math.hypot(x - e.goal.x, y - e.goal.y) < 480 + a)) continue; n++;
     for (let j = Math.floor((y - a) / T); j <= (y + a) / T; j++) for (let i = Math.floor((x - a) / T); i <= (x + a) / T; i++) {
       if (i < 1 || j < 1 || i >= m.cols - 1 || j >= m.rows - 1) continue; const u = (i + .5) * T - x, v = (j + .5) * T - y, k = 1 + .18 * Math.sin(Math.atan2(v, u) * 3 + wob), c = j * m.cols + i;
       if ((u / a) ** 2 + (v / b) ** 2 < k * k && (!m.solid[c] || (m.doorAt && m.doorAt[c])) && !road((i + .5) * T, (j + .5) * T)) G[c] = 1;
@@ -6342,18 +6504,18 @@ DRAW._veil = (g, z) => {
 };
 // 地面：短草，一条两道车轮印的牛车路，高草丛一根根比较亮的长草
 DRAW._grass = (c, m, L, b, solid) => {
-  const H = DRAW._hash, q = 25, R = m.route || [], G = DRAW._tall(m), C = m.cols, x0 = Math.max(0, Math.floor(b.X / q)), y0 = Math.max(0, Math.floor(b.Y / q)), x1 = Math.min(m.W, b.X + b.A) / q, y1 = Math.min(m.H, b.Y + b.B) / q;
+  const H = DRAW._hash, q = 25, V = MAPS.face(m), R = V.route || [], G = DRAW._tall(m), C = m.cols, x0 = Math.max(0, Math.floor(b.X / q)), y0 = Math.max(0, Math.floor(b.Y / q)), x1 = Math.min(m.W, b.X + b.A) / q, y1 = Math.min(m.H, b.Y + b.B) / q;
   const S = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], p = 120; if (Math.max(a.x, e.x) > b.X - p && Math.min(a.x, e.x) < b.X + b.A + p && Math.max(a.y, e.y) > b.Y - p && Math.min(a.y, e.y) < b.Y + b.B + p) S.push([a.x, a.y, e.x - a.x, e.y - a.y]); }
   const near = (x, y) => { let n = 1e9; for (const [ax, ay, u, v] of S) { const t = clamp(((x - ax) * u + (y - ay) * v) / (u * u + v * v || 1), 0, 1); n = Math.min(n, Math.hypot(ax + u * t - x, ay + v * t - y)); } return n; };
-  const [A, B] = m.carPath, ax0 = Math.min(A.x, B.x), ax1 = Math.max(A.x, B.x), ay0 = Math.min(A.y, B.y), ay1 = Math.max(A.y, B.y);
+  const W = V.ends.map(({ carPath: [A, B] }) => ({ A, B, ax0: Math.min(A.x, B.x), ax1: Math.max(A.x, B.x), ay0: Math.min(A.y, B.y), ay1: Math.max(A.y, B.y) }));   // 三条车道
   for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
     if (solid(i >> 1, j >> 1)) continue;
-    const x = i * q, y = j * q, h = H(i, j, 7), d = near(x + 12, y + 12) + H(i, j, 8) * 18, w = 58 + h * 14, car = x + 12 > ax0 - w && x + 12 < ax1 + w && y + 12 > ay0 - w && y + 12 < ay1 + w, big = H(i >> 3, j >> 3, 31);
+    const x = i * q, y = j * q, h = H(i, j, 7), d = near(x + 12, y + 12) + H(i, j, 8) * 18, w = 58 + h * 14, car = W.some(o => x + 12 > o.ax0 - w && x + 12 < o.ax1 + w && y + 12 > o.ay0 - w && y + 12 < o.ay1 + w), big = H(i >> 3, j >> 3, 31);
     c.fillStyle = d < 58 ? (h < .3 ? "#6b5d41" : "#62553b") : d < 80 || car ? "#51492f" : h < .3 ? L.dark : big < .3 ? "#454a2d" : big > .8 ? "#4a4a2c" : L.floor; c.fillRect(x, y, q, q);
     if (d > 84 && !car && !G[(j >> 1) * C + (i >> 1)] && h > .5 && h < .7) { c.fillStyle = h < .6 ? "#5f6a39" : "#6d6d3c"; const gx = x + H(i, j, 9) * 14, gy = y + 8; c.fillRect(gx, gy, 3, 8); c.fillRect(gx + 5, gy - 3, 3, 11); c.fillRect(gx + 10, gy + 2, 3, 6); }   // 短草
   }
   c.lineCap = "butt"; c.lineJoin = "round"; if (S.length) for (const o of [-24, 24]) { const pts = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], u = e.x - a.x, v = e.y - a.y, l = Math.hypot(u, v) || 1; pts.push(a.x - v / l * o, a.y + u / l * o, e.x - v / l * o, e.y + u / l * o); } DRAW._line(c, "rgba(38,30,18,.38)", 11, pts); }   // 车轮印
-  c.fillStyle = "rgba(24,20,12,.32)"; for (const o of [-34, 22]) if (A.x === B.x) { for (let y = Math.max(0, ay0); y < Math.min(m.H, ay1); y += 22) c.fillRect(A.x + o, y, 12, 14); } else for (let x = Math.max(0, ax0); x < Math.min(m.W, ax1); x += 22) c.fillRect(x, A.y + o, 14, 12);
+  c.fillStyle = "rgba(24,20,12,.32)"; for (const { A, B, ax0, ax1, ay0, ay1 } of W) for (const o of [-34, 22]) if (A.x === B.x) { for (let y = Math.max(0, ay0); y < Math.min(m.H, ay1); y += 22) c.fillRect(A.x + o, y, 12, 14); } else for (let x = Math.max(0, ax0); x < Math.min(m.W, ax1); x += 22) c.fillRect(x, A.y + o, 14, 12);
   for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) {   // 高草丛：先一层暗底，再一根根草（边缘的格子会伸出去一点，看起来不像方块）
     if (!G[j * C + i]) continue; const x = i * 50, y = j * 50; c.fillStyle = "rgba(28,32,14,.42)"; c.fillRect(x - 5, y - 4, 60, 58);
     for (let k = 0; k < 17; k++) { const u = H(i, j, 40 + k), v = H(i, j, 60 + k), t = 15 + H(i, j, 80 + k) * 13, gx = x + u * 60 - 6, gy = y + (k + v) / 17 * 56 - 2; c.fillStyle = k % 4 === 0 ? "#a99f55" : k % 3 === 0 ? "#6a7638" : "#87883f"; c.fillRect(gx, gy - t, 3, t); if (k % 4 === 0) { c.fillStyle = "#cbbf72"; c.fillRect(gx - 1, gy - t - 4, 5, 6); } }
@@ -6502,6 +6664,83 @@ for (const d of CONFIG.items) if (["nade", "fire", "kit"].includes(d.id)) GEAR.p
 }
 </script>
 <script>
+/* ==================== 找人质的画面 ====================
+   还没找到（SEARCH.hidden）：撤离点的圈、光、小地图绿点都不画，人质要灯照到才看得见；走近了每隔几秒画面边出现一次「救命」。
+   找到那一刻：撤离点慢慢亮起来，小地图的绿点闪几下。只看 g.found、g.hostages 和事件 found，加入的人也走这里。 */
+const FIND = {
+  _IN: 1.2,      // 撤离点几秒慢慢亮起来
+  _PING: 5,      // 小地图的绿点闪几秒
+  _CALL: 1.7,    // 「救命」留几秒
+  show: true,    // 地面那张图要不要画撤离点（全亮以后才画进去）
+  k: 1, age: 1e9, _g: null, _was: false, _wait: 0, call: null,
+
+  // 撤离点现在多亮：0 = 不能给人看，1 = 照平常
+  look: g => SEARCH.hidden(g) ? 0 : FIND._g === g ? FIND.k : 1,
+
+  tick(g, dt) {   // 每一帧画之前
+    const F = FIND, hid = SEARCH.hidden(g);
+    if (F._g !== g) { F._g = g; F._was = hid; F.k = hid ? 0 : 1; F.age = 1e9; F.call = null; F._wait = 0; }
+    if (hid) { F.k = 0; F.age = 1e9; } else { if (F._was) { F.age = 0; F.call = null; } F.age += dt; F.k = clamp(F.age / F._IN, 0, 1); }
+    F._was = hid; const show = F.k >= 1; if (show !== F.show) { F.show = show; F._redo(g.map); }
+    // 呼救：每隔几秒一次，声音和画面一起
+    F._wait -= dt; if (F.call && (F.call.t += dt) > F._CALL) F.call = null;
+    const n = hid && !g.over ? SEARCH.near(g, g.p) : null; if (!n) return;
+    if (F._wait <= 0 && dt > 0) { F._wait = CONFIG.search.calls; F.call = { t: 0, n }; if (SOUND.call) SOUND.call(n.k, n.a); }
+    if (F.call) F.call.n = n;
+  },
+  // 撤离点附近和车道的地面重新画（只有这几块，其他的不动）
+  _redo(m) {
+    const D = DRAW, Q = D._Q, w = Math.ceil(m.W / Q), L = [m.goal, m.car, ...(m.carPath || [])], a = f => Math.min(...L.map(f)) - 600, b = f => Math.max(...L.map(f)) + 600;
+    const x0 = a(o => o.x), x1 = b(o => o.x), y0 = a(o => o.y), y1 = b(o => o.y);
+    if (D._map === m) for (const t of D._tiles) if (t.k >= 0) { const x = t.k % w * Q, y = Math.floor(t.k / w) * Q; if (x < x1 && x + Q > x0 && y < y1 && y + Q > y0) t.k = -1; }
+  },
+  // 绿圈、停车格、据点门槛
+  mark(c, m) {
+    const o = m.goal; c.fillStyle = "rgba(143,207,95,.13)"; c.beginPath(); c.arc(o.x, o.y, o.r, 0, 7); c.fill();
+    c.strokeStyle = "#8fcf5f"; c.lineWidth = 7; c.stroke();
+    c.lineWidth = 3; c.setLineDash([16, 12]); c.beginPath(); c.arc(o.x, o.y, o.r - 16, 0, 7); c.stroke(); c.setLineDash([]);
+    DRAW._corners(c, m.car.x, m.car.y, 74, 26, 5, "rgba(143,207,95,.75)");
+    if (m.base) for (const q of m.base.gates) DRAW._sill(c, q);
+  },
+  // 人质多看得清：找到以后照平常，还没找到就跟僵尸一样要灯照到
+  lit: (g, h) => SEARCH.hidden(g) ? LIGHT.lit(g, h.x, h.y) * (DRAW._veil ? DRAW._veil(g, h) : 1) : 1,
+
+  // 「救命」：看得到人就在他头上；看不到就在画面边那个方向，三道声波往里面传
+  draw(cx, g, view) {
+    const F = FIND, c = F.call; if (!c || g.over) return null;
+    const D = DRAW, { k, d, a } = c.n, h = { x: g.p.x + Math.cos(a) * d, y: g.p.y + Math.sin(a) * d, r: CONFIG.hostages.size }, S = view.S;
+    const X = (h.x - view.cam.x) * S, Y = (h.y - view.cam.y) * S, px = (g.p.x - view.cam.x) * S, py = (g.p.y - view.cam.y) * S, see = X > 20 && X < view.w - 20 && Y > 60 && Y < view.h - 20 && F.lit(g, h) > .3;
+    const al = Math.min(1, c.t / .25, (F._CALL - c.t) / .5) * (see ? 1 : .55 + .45 * k); if (!(al > 0)) return null;
+    let x = X, y = Y - h.r * S - 22; const u = see ? 1 : .85 + .3 * k;
+    cx.save(); cx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0); cx.globalAlpha = al; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineJoin = "round"; cx.lineCap = "round";
+    if (!see) {
+      const touch = typeof INPUT !== "undefined" && INPUT.isTouch, L = 34, R = view.w - 34, T = Math.min(96, view.h * .2), B = view.h - Math.min(100, view.h * .2), dx = Math.cos(a), dy = Math.sin(a); let q = 1e9;
+      if (dx) q = Math.min(q, ((dx < 0 ? L : R) - px) / dx); if (dy) q = Math.min(q, ((dy < 0 ? T : B) - py) / dy); q = Math.max(0, q); x = clamp(px + dx * q, L, R); y = clamp(py + dy * q, T, B);
+      if (CONFIG.features.minimap) { const b = LIGHT.box(g.map, view); if (x > b.x - 40) { if (touch) y = Math.max(y, b.y + b.h + 34); else y = Math.min(y, b.y - 40); } }
+      if (touch && x > view.w - 150 && y > view.h / 2 - 90 && y < view.h / 2 + 150) x = view.w - 150;   // 让开手机右边的按钮
+      for (const o of D._pts || []) if (Math.abs(o.x - x) < 80 && Math.abs(o.y - y) < 44) y = o.y + (o.y > view.h / 2 ? -50 : 50);   // 让开队友的箭头
+      for (let i = 0; i < 3; i++) {
+        const w = (c.t * 1.3 + i / 3) % 1; cx.globalAlpha = al * Math.sin(Math.PI * w); cx.beginPath(); cx.arc(x, y, (7 + 19 * w) * u, a + Math.PI - .75, a + Math.PI + .75);
+        cx.lineWidth = 7 * u; cx.strokeStyle = D._INK; cx.stroke(); cx.lineWidth = 3.5 * u; cx.strokeStyle = "#7fd4ea"; cx.stroke();
+      }
+      cx.globalAlpha = al; x -= dx * 48 * u; y -= dy * 40 * u;
+    }
+    cx.font = Math.round(19 * u) + "px " + D._FONT; cx.lineWidth = 5; cx.strokeStyle = D._INK; cx.fillStyle = "#d3f1f9"; cx.strokeText("救命", x, y); cx.fillText("救命", x, y); cx.restore();
+    return { x, y, see };
+  }
+};
+{
+  const frame = DRAW.frame, top = DRAW.top, ev = DRAW.event, reset = DRAW.reset;
+  DRAW.reset = function () { reset.call(DRAW); FIND._g = null; };
+  DRAW.frame = function (cx, g, view, dt) { FIND.tick(g, dt); return frame.call(DRAW, cx, g, view, dt); };
+  DRAW.top = function (cx, g, view, dt) { top.call(DRAW, cx, g, view, dt); FIND.draw(cx, g, view); };
+  DRAW.event = function (e, g, ...a) {
+    if (e.k !== "found") return ev.call(DRAW, e, g, ...a);
+    if (e.x === undefined) return; DRAW._ring(e.x, e.y, 14, 150, 0.7, "#7fd4ea", 9); DRAW._ring(e.x, e.y, 8, 90, 0.5, "#f6ead9", 5); DRAW._burst(e.x, e.y, 14, 190, 6, ["#7fd4ea", "#d3f1f9"], 0.6);
+  };
+}
+</script>
+<script>
 /* 裂王的样子：紫色圆圈，中间一条裂缝、两边各一颗核；最小的只有一颗核（打死就没了） */
 DRAW._hydra = {
   mark(cx, z, r) {
@@ -6560,6 +6799,16 @@ DRAW._kind.turFlame = {
 };
 GEAR.pic.turUp = (x, w, h) => { x.save(); x.translate(w / 2 - 6, h / 2); DRAW._turret(x, { x: 0, y: 0, a: 0, t: null, k: 0 }, true, 0); x.restore(); };
 GEAR.pic.turKind = (x, w, h) => { for (const k of [1, 2]) { x.save(); x.translate(w * (k * 0.5 - 0.29), h / 2); x.scale(0.8, 0.8); DRAW._turret(x, { x: 0, y: 0, a: 0, t: null, k }, false, 0); x.restore(); } };
+</script>
+<script>
+/* ==================== 三个可能的撤退地点画得一样（找到人质以前看不出是哪一个）====================
+   地图：20_maps.js 的 same / MAPS.face。这里只补 70_draw.js 里照「抽中的那一个」画的大门：另外两个也画，一直关着。
+   绿圈、停车格、门槛找到人质才画，只画抽中的那一个（79_draw_find.js） */
+DRAW._floor = (old => function (cx, m, x0, y0, x1, y1) {
+  old.apply(this, arguments); if (!m.sites || !m.gate) return; const open = DRAW._open; DRAW._open = 0;
+  for (const e of m.sites) { const G = e.gate; if ((G.x !== m.gate.x || G.y !== m.gate.y) && G.x + G.w + 40 > x0 && G.x - 40 < x1 && G.y + G.h + 40 > y0 && G.y - 40 < y1) DRAW._gate(cx, { gate: G }, {}, 0); }
+  DRAW._open = open;
+})(DRAW._floor);
 </script>
 <script>
 /* ==================== 连锁闪电枪的画面：蓝白子弹、一只跳一只的折线电、从上面劈下来的雷 ==================== */
@@ -7068,7 +7317,7 @@ const WIRE = {
   ver() {
     if (WIRE._ver) return WIRE._ver;
     let s = JSON.stringify([CONFIG, MAPS._lay, MAPS._mix]);
-    for (const m of [GAME, MAPS, DOORS, PEOPLE, GUNS, ZOMBIES, ROUNDS, EXTRAS, GEAR, ITEMS, KIT, AMMO, SPEC, WIRE, SYNC]) for (const k of Object.keys(m).sort()) if (typeof m[k] === "function") s += k + m[k];
+    for (const m of [GAME, MAPS, DOORS, PEOPLE, GUNS, ZOMBIES, ROUNDS, EXTRAS, GEAR, ITEMS, KIT, AMMO, SPEC, SEARCH, WIRE, SYNC]) for (const k of Object.keys(m).sort()) if (typeof m[k] === "function") s += k + m[k];
     for (const id of Object.keys(GUNS._kind || {}).sort()) for (const k in GUNS._kind[id]) s += id + k + GUNS._kind[id][k];
     for (const id of Object.keys(SPEC.on).sort()) for (const k in SPEC.on[id]) s += id + k + SPEC.on[id][k];
     return WIRE._ver = WIRE.hash(s).toString(36);
@@ -7152,7 +7401,7 @@ const WIRE = {
     const w = WIRE.writer(), B = v => w.w(v ? 1 : 0, 1), idx = (list, id) => Math.max(0, list.findIndex(o => o.id === id));
     w.w(I.q, 24); w.w(I.T, 28); w.w(I.n, 8); B(I.hide); B(g); if (!g) return w.end();
     w.w(idx(CONFIG.maps, g.map.id), 5); w.w(idx(CONFIG.levels, g.opt.level), 3); w.w(g.map.seed, 31); w.w(I.sum, 16);
-    w.w(g.t * 60, 22); w.w(WIRE.STAGE.indexOf(g.stage), 2); w.w(g.wave, 6);
+    w.w(g.t * 60, 22); w.w(WIRE.STAGE.indexOf(g.stage), 2); w.w(g.wave, 6); B(g.found !== false); if (g.found !== false) w.w(g.foundBy || 0, 2);   // 找到人质了没有、谁找到的
     const timed = g.carIn !== null && g.carIn !== undefined; B(timed); if (timed) w.w(g.carIn * 30, 13);
     const few = typeof g.left === "number"; B(few); if (few) w.w(Math.min(511, g.left), 9);   // 最后一波还剩几只
     w.w(g.kills, 15); w.w(g.coins, 20);
@@ -7219,7 +7468,7 @@ const WIRE = {
     const pickOf = (list, b) => list[r.in(b, list.length - 1)];
     const M = pickOf(C.maps, 5), L = pickOf(C.levels, 3); if (r.bad) return null;
     const lay = MAPS._lay[M.id], W = lay && lay.size ? lay.size[0] * MAPS._T : M.W, H = lay && lay.size ? lay.size[1] * MAPS._T : M.H, at = () => r.xy(W, H);
-    Object.assign(s, { map: M.id, level: L.id, seed: r.r(31), sum: r.r(16), t: r.r(22) / 60, stage: WIRE.STAGE[r.r(2)], wave: r.r(6), carIn: B() ? r.r(13) / 30 : null, left: B() ? r.r(9) : null, kills: r.r(15), coins: r.r(20), seen: {}, pick: null, over: false, win: false, why: "", pay: null });
+    Object.assign(s, { map: M.id, level: L.id, seed: r.r(31), sum: r.r(16), t: r.r(22) / 60, stage: WIRE.STAGE[r.r(2)], wave: r.r(6), found: B() ? r.r(2) : -1, carIn: B() ? r.r(13) / 30 : null, left: B() ? r.r(9) : null, kills: r.r(15), coins: r.r(20), seen: {}, pick: null, over: false, win: false, why: "", pay: null });
     for (const z of C.zombies) if (B()) s.seen[z.id] = 1;
     if (B()) s.pick = r.r(10) / 30;
     if (B()) { s.over = true; s.win = B(); s.why = WIRE.WHY[r.r(2)]; if (B()) { s.pay = {}; for (const k of ["kills", "hostages", "bonus", "total"]) s.pay[k] = r.r(20); } }
@@ -7420,7 +7669,14 @@ const SYNC = {
   _KEYS: ["wall", "skill", "buy", "nade", "molo", "kit", "ammo"],   // 用计数送的按键
   // 断线太久被请出去、又回到同一局：用掉的道具不会变回来（他自己离开的已经从存档扣了，不用记）
   _keep(s, p) { const K = SYNC._H.kept || {}, t = K[s.tok] ? s.tok : s.name && Object.keys(K).find(t => K[t].name === s.name && !SYNC._H.seats.some(o => o && o.tok === t)), k = t && K[t]; if (t) delete K[t]; if (p && k && k.n === SYNC._H.n && k.was === JSON.stringify(s.items)) { p.items = { ...k.items }; p.used = { ...k.used }; }
-    if (p && k && k.n === SYNC._H.n && k.own === JSON.stringify([s.guns, s.wallet])) { p.spent = k.spent; for (const q of p.guns) { const o = k.guns.find(o => o.id === q.id); if (o) { q.ammo = o.ammo; q.res = o.res; } } } },   // 子弹和花掉的钱也一样,
+    if (p && k && k.n === SYNC._H.n && k.own === JSON.stringify([s.guns, s.wallet])) { p.spent = k.spent; SYNC._back(p, k); for (const q of p.guns) { const o = k.guns.find(o => o.id === q.id); if (o) { q.ammo = o.ammo; q.res = o.res; } } } },   // 子弹和花掉的钱也一样,
+
+  // 回到同一局的人：血、倒下、能力冷却、强化卡、买的炮台都照旧，不然关掉网页重开就等于免费救起
+  _back(p, k) {
+    const g = SYNC.g, o = k.p; if (!o || o.char !== p.char) return; p.taken = o.taken; p.mods = o.mods; p.skillCd = Math.max(0, (o.skillCd || 0) - (g.t - k.t)); if (o.kills >= 0) p.kills = o.kills;
+    if (o.down) { p.x = o.x; p.y = o.y; PEOPLE._fall(g, p); } else p.hp = Math.max(1, Math.min(p.max, o.hp));
+    for (const t of k.tur) if (g.turrets.includes(t) && t.who === -1) t.who = p.n; GAME.back(g);
+  },
 
   // ==================== 房主 ====================
   _fresh(s) { Object.assign(s, { m: null, mAt: 0, ep: ((s.ep || 0) + 1) % 256, ack: 0, base: false, shotAt: 0, edge: { wall: 0, skill: 0, buy: 0, nade: 0, molo: 0, kit: 0, ammo: 0 }, was: {}, off: 0 }); },
@@ -7468,7 +7724,7 @@ const SYNC = {
   _who(s, o) { let k; try { k = JSON.stringify(o.m); } catch (e) {} if (!k || k.length > 400 || k === s.rawM) return false; s.rawM = k; Object.assign(s, SYNC._unpack(o.m)); return true; },
   _kick(i, why) {
     const H = SYNC._H, s = H.seats[i], g = SYNC.g; H.seats[i] = null; H.freed[i] = NET.now();
-    const q = g && g.ps.find(p => p.n === i); if (q) (H.kept = H.kept || {})[s.tok] = { name: s.name, n: H.n, was: JSON.stringify(s.items), items: q.items, used: q.used, own: JSON.stringify([s.guns, s.wallet]), guns: q.guns, spent: q.spent };
+    const q = g && g.ps.find(p => p.n === i); if (q) (H.kept = H.kept || {})[s.tok] = { name: s.name, n: H.n, was: JSON.stringify(s.items), items: q.items, used: q.used, p: { hp: q.hp, max: q.max, down: q.down, rev: 0, skillCd: q.skillCd, taken: q.taken, mods: q.mods, char: q.char, kills: q.kills, x: q.x, y: q.y }, t: g.t, tur: g.turrets.filter(t => t.who === i), own: JSON.stringify([s.guns, s.wallet]), guns: q.guns, spent: q.spent };
     if (g && g.ps.some(p => p.n === i)) SYNC._did(() => GAME.leave(g, i));
     SYNC.on.say((s.name || "玩家 " + (i + 1)) + why);
   },
@@ -7597,7 +7853,7 @@ const SYNC = {
   // 新的一局：用同一个种子把地图盖出来
   _world(s) {
     const map = MAPS.build(s.map, s.seed); if (WIRE.mapSum(map) !== s.sum) return null;
-    const me = s.ps.find(p => p.n === SYNC.me), g = { v: 2, co: true, me: SYNC.me, t: s.t, opt: { map: s.map, level: s.level, char: me.char, guns: me.guns, gear: me.gear, items: me.items, wallet: me.wallet }, map, over: false, win: false, why: "", nextId: 1, stage: "escort", stageT: 0, carIn: null, wave: 0, kills: 0, killsBy: {}, coins: 0, wallet: 0, spent: 0, spent0: me.spent, pay: null,   // spent0：离开前花的，已经从存档扣过了
+    const me = s.ps.find(p => p.n === SYNC.me), g = { v: 2, co: true, me: SYNC.me, t: s.t, opt: { map: s.map, level: s.level, char: me.char, guns: me.guns, gear: me.gear, items: me.items, wallet: me.wallet }, map, over: false, win: false, why: "", nextId: 1, found: s.found >= 0, foundBy: Math.max(0, s.found), stage: "escort", stageT: 0, carIn: null, wave: 0, kills: 0, killsBy: {}, coins: 0, wallet: 0, spent: 0, spent0: me.spent, pay: null,   // spent0：离开前花的，已经从存档扣过了
       mods: SYNC._mods({}), cards: null, taken: {}, walls: [], pick: null, p: null, ps: [], hostages: [], turrets: [], zs: [], bullets: [], acids: [], medkits: [], car: null, round: { seen: {}, q: [] }, extra: {}, boomQ: [], events: [] };
     for (const p of s.ps) g.ps.push(SYNC._body(p));
     g.hostages = s.hostages.map((h, i) => ({ id: i, x: h.x, y: h.y, a: h.a, r: CONFIG.hostages.size, hp: h.hp / 100 * CONFIG.hostages.hp, max: CONFIG.hostages.hp, dead: h.dead, safe: h.safe, wait: h.wait, hitT: 0, inv: 0, go: h.go, stuck: 0 }));
@@ -7680,6 +7936,7 @@ const SYNC = {
     // 流程
     g.coins = s.coins; g.kills = s.kills; g.round.seen = { ...g.round.seen }; const fresh = Object.keys(s.seen).filter(k => !g.round.seen[k]); g.round.seen = s.seen;
     if (g.carIn === null || s.carIn === null || Math.abs(g.carIn - s.carIn) > 0.25) g.carIn = s.carIn; g.left = s.left;
+    if (s.found >= 0 && g.found === false) { g.found = true; g.foundBy = s.found; const f = s.ps.find(p => p.n === s.found) || s.ps[0], h = s.hostages.filter(h => !h.dead).sort((a, b) => dist(a, f) - dist(b, f))[0] || f; SYNC._emit(g, "found", { who: s.found, x: h.x, y: h.y }); }   // 看状态的变化，掉包也不会漏或重复
     if (s.stage !== g.stage) { g.stage = s.stage; g.stageT = 0; if (s.stage !== "done") SYNC._emit(g, "stage", { stage: s.stage }); }
     if (s.wave !== g.wave) { g.wave = s.wave; if (s.wave) E("wave", { n: s.wave, total: byId(CONFIG.levels, s.level).waves, fresh }); }
     g.pick = s.pick === null ? null : { left: s.pick };
@@ -8140,6 +8397,17 @@ SOUND._LIST.shard = { v: .4, gap: .3, t: .6, s: [["B", 1, .14, 523]], notes: [[0
 }
 </script>
 <script>
+/* 找人质的声音：call 远远一声软软的「喂～」（低、闷、会往上飘一点），found 找到人质 */
+SOUND._LIST.call = { v: .30, gap: 1, hi: 1, many: 2, t: .75, s: [["W", 1, .12, 262, 330, { a: .07, hold: .2, lp: 620, vib: 5, tau: .16 }], ["T", .45, .12, 262, 330, { a: .07, hold: .2, tau: .16 }]] };
+SOUND._LIST.found = { v: .46, gap: 1, hi: 1, t: .8, s: [["B", 1, .2, 440], ["T", .25, .16, 220, 220, { a: .01 }]], notes: [[0, 1], [.12, 1.25], [.24, 1.5], [.4, 2]] };
+// k 0..1 越近越大声，a 从哪个方向来
+SOUND.call = (k, a) => SOUND.play("call", { vol: .22 + .78 * k, pan: clamp(Math.cos(a) * .75, -.75, .75) });
+{
+  const was = SOUND.event;
+  SOUND.event = function (e, g) { return e.k === "found" ? SOUND.play("found") : was.call(SOUND, e, g); };   // 谁找到的都一样大声
+}
+</script>
+<script>
 /* ==================== 步枪的声音：AK 又低又厚；SCAR 闷而干净；一直按会变小声 ==================== */
 SOUND._LIST.ak = { v: .44, gap: .07, many: 4, tire: .3, t: .2, drive: 1.6, s: [["T", 1, .042, 150, 54, { tau: .02 }], ["N", .5, .026, 820, 260]] };
 SOUND._LIST.scar = { v: .35, gap: .07, many: 4, tire: .3, t: .17, drive: 1.4, s: [["T", 1, .034, 215, 84, { tau: .018 }], ["N", .6, .02, 1250, 420]] };
@@ -8500,7 +8768,8 @@ const UI = {
     const S = UI._id("over"), saved = g.hostages.filter(h => h.safe && !h.dead).length, all = saved === g.hostages.length;
     S.classList.toggle("win", !!g.win); S.classList.toggle("lose", !g.win);
     UI._id("overTitle").textContent = g.win ? (all ? "全员撤离！" : "救出 " + saved + " 人！") : g.why === "hostages" ? "人质都没了" : "你倒下了";
-    UI._id("overInfo").textContent = (g.wave ? "撑到第 " + g.wave + " 波，" : "") + "打倒 " + (g.kills || 0) + " 只僵尸";
+    const none = !g.win && SEARCH.hidden(g) ? "还没找到人质，" : "";
+    UI._id("overInfo").textContent = none + (g.wave ? "撑到第 " + g.wave + " 波，" : "") + "打倒 " + (g.kills || 0) + " 只僵尸";
     const p = g.pay || { kills: 0, hostages: 0, bonus: 0, total: 0 }, box = UI._id("pay"), nums = []; box.textContent = "";
     const add = (name, v, cls) => { const d = UI._el("dd", cls); box.append(UI._el("dt", cls, name), d); nums.push([d, v]); };
     add("打僵尸", p.kills); add("救出人质", p.hostages); add("全员奖励", p.bonus); const spent = UI.app.spent(g); add(LOBBY.before ? "花掉和先拿走的" : "路上花掉", -spent);
@@ -8519,6 +8788,7 @@ const UI = {
   _buildHud() {
     const m = UI._id("mates"); m.textContent = "";
     for (let i = 0; i < CONFIG.hostages.count; i++) { const d = UI._el("div", "mate"), s = UI._el("span"); s.id = "mt" + i; const b = UI._el("i"); b.id = "mb" + i; d.id = "mate" + i; d.append(s, b); m.append(d); }
+    const f = UI._el("div"); f.id = "mateFind"; f.hidden = true; m.append(f);   // 还没找到人质时代替上面几格
     const t = UI._id("tools"); t.textContent = "";   // 每样：键、小图、价钱（或免费）、几座
     for (const [id, pic] of [["toolQ", "wall"], ["toolE", "free"], ["toolF", "turret"], ["toolV", "ammo"]]) {
       const s = UI._el("span"); s.id = id; for (const [k, tag] of [["k", "span"], ["", "canvas"], ["p", "b"], ["n", "span"]]) { const e = k || tag === "b" ? UI._el(tag) : UI._sign(pic); if (k) e.id = id + k; s.append(e); } t.append(s);
@@ -8542,7 +8812,8 @@ const UI = {
   _newRun(g) {
     UI._last = g; UI._q = []; UI._now = null; UI._toastEnd = UI._newsEnd = 0; UI._id("news").textContent = ""; UI._id("banner").className = ""; UI._hudKey = ""; UI._turTold = false; UI._tankEnd = 0; UI._doorTold = (g.map.doors || []).some(d => d.open);   // 打开过门就不用再教
     UI._flag("toast", "on", false);
-    if (g.t < 1) UI._say("去小地图的绿点", [], UI._set.normal, "", true);
+    if (g.t < 1 && SEARCH.hidden(g)) UI._say("先找到人质", ["靠近会听到呼救"], UI._set.wave, "", true);
+    else if (g.t < 1) UI._say("去小地图的绿点", [], UI._set.normal, "", true);
   },
   hud(g) {
     if (!g || !g.p) return; const p = g.p, T = UI._text;
@@ -8550,9 +8821,10 @@ const UI = {
     // 血
     T("lifeNum", String(Math.max(0, Math.ceil(p.hp)))); UI._bar("lifeIn", p.hp / p.max); UI._flag("life", "low", p.hp < p.max * 0.3);
     // 人质
-    let lost = 0, live = 0, safe = 0;
+    let lost = 0, live = 0, safe = 0; const hid = SEARCH.hidden(g);
+    UI._put("find", hid ? g.hostages.filter(h => !h.dead).length : 0, n => { const f = UI._id("mateFind"); f.hidden = !hid; f.textContent = hid ? "找 " + n + " 个人质" : ""; });
     for (let i = 0; i < CONFIG.hostages.count; i++) {
-      const h = g.hostages[i]; if (!h) { UI._put("m" + i, "none", () => { UI._id("mate" + i).hidden = true; }); continue; }
+      const h = hid ? null : g.hostages[i]; if (!h) { UI._put("m" + i, "none", () => { UI._id("mate" + i).hidden = true; }); continue; }
       const st = h.dead ? "dead" : h.safe ? "safe" : h.wait ? "lost" : "live";
       if (st === "safe") safe++; else if (st !== "dead") { live++; if (st === "lost") lost++; }
       UI._put("m" + i, st, v => {   // 没事写血量，其他用小图示：叉=没了，勾=上车，感叹号=走散
@@ -8566,7 +8838,7 @@ const UI = {
     const L = byId(CONFIG.levels, g.opt.level), fr = g.stage === "frenzy", last = fr && typeof g.left === "number", now = UI._now && g.t < UI._now.end ? UI._now : null;
     UI._flag("goal", "frenzy", fr); UI._flag("goal", "board", g.stage === "board");
     UI._flag("goal", "red", now?.cls === "frenzy"); UI._flag("goal", "good", now?.cls === "good");
-    T("goalText", now && !now.keep ? now.big : last ? "剩 " + g.left + " 只" : fr ? "第 " + Math.max(1, g.wave) + "/" + L.waves + " 波" : g.stage === "board" ? "送人质上车 " + safe + "/" + (safe + live) : lost ? "回去接人质" : (DOORS.ahead(g) >= 0 ? "打破前面的门" : "去小地图的绿点"));
+    T("goalText", now && !now.keep ? now.big : hid ? "先找到人质" : last ? "剩 " + g.left + " 只" : fr ? "第 " + Math.max(1, g.wave) + "/" + L.waves + " 波" : g.stage === "board" ? "送人质上车 " + safe + "/" + (safe + live) : lost ? "回去接人质" : (DOORS.ahead(g) >= 0 ? "打破前面的门" : "去小地图的绿点"));
     if (!UI._doorTold && (g.map.doors || []).some(d => !d.open && DOORS.gap(d, p.x, p.y) < UI._set.doorNear && DOORS.sees(g.map, d, p.x, p.y))) { UI._doorTold = true; UI._say("把门打破", [], UI._set.door); }   // 每局只说一次
     const tp = CONFIG.build.turret.price;   // 新手到了据点还没放过炮台：说一次
     if (fr && g.wave === 1 && !UI._turTold && !SAVE.data.turOk && CONFIG.features.build && !p.down && g.t >= UI._toastEnd && GAME.money(g) >= tp) { UI._turTold = true; UI._toast(UI._c.touch ? "按「买炮台」守门口" : "按 " + INPUT.label("buy") + " 放炮台守门口", g); UI._toastEnd = g.t + UI._set.tur; }
@@ -8624,6 +8896,10 @@ const UI = {
     if (e.k === "stage") {
       if (e.stage === "frenzy") { UI._q = []; if (UI._now) UI._now.end = 0; UI._say("僵尸发狂了！", [], S.frenzy, "frenzy"); }
       if (e.stage === "board") { UI._q = []; if (UI._now) UI._now.end = 0; UI._say("救援车到了！", [], S.frenzy, "good"); }
+    } else if (e.k === "found") {
+      UI._q = []; if (UI._now) UI._now.end = 0; UI._newsEnd = 0; UI._id("news").textContent = "";
+      const p = e.who !== undefined && e.who !== g.p?.n && (g.ps || []).find(q => q.n === e.who), who = p ? DRAW.nick(p, g.ps) : "", wide = UI.app.view.w >= 1000 && !UI._c.touch;   // 队友找到的写名字；窄的画面名字放左下角
+      UI._say((wide ? who : "") + "找到人质了！", who && !wide ? [who + "找到的"] : [], S.normal, "good");
     } else if (e.k === "wave") {
       const fresh = (e.fresh || []).map(id => byId(CONFIG.zombies, id)).filter(z => z && z.id !== "normal").slice(0, 3);
       if (UI._now && UI._now.cls !== "frenzy") UI._now.end = 0;
