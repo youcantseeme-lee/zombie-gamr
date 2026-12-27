@@ -13,7 +13,6 @@
 ## 用到的开源
 
 - 声音：ZzFXMicro，Frank Force，MIT
-- 找路用的排队工具：改自 TinyQueue，Vladimir Agafonkin，ISC
 - 多人牵线：照 PeerJS 的公开格式自己写的，PeerJS 是 MIT
 
 授权文字写在 index.html 里。
