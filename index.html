@@ -1815,6 +1815,7 @@ const PEOPLE = {
 
   _player(g, inp, dt) {
     const p = g.p, c = byId(CONFIG.chars, p.char), mx = inp.mx || 0, my = inp.my || 0, l = Math.hypot(mx, my);
+    const act = l > 0.05 || !!inp.fire || isFinite(inp.aim) && Math.abs(inp.aim - p.a) > 0.02; p.idle = act ? 0 : (p.idle || 0) + dt;   // 多久没碰键盘鼠标
     if (isFinite(inp.aim)) p.a = inp.aim;
     p.safe = Math.max(0, p.safe - dt);
     if (c.regen && p.hp > 0) p.hp = Math.min(p.max, p.hp + c.regen * dt);
@@ -1878,9 +1879,12 @@ const PEOPLE = {
   // 人质跟谁：看得到的里面最近的；都看不到就最近的
   _lead(g, h) {
     if (!g.co) return g.p;
-    let b = null, bd = 1e9;
-    for (const p of g.ps) { if (p.down) continue; const d = dist(h, p); if (d < bd && MAPS.see(g.map, h.x, h.y, p.x, p.y)) { bd = d; b = p; } }
-    return b || GAME.near(g, h);
+    for (const all of [false, true]) {   // 先不算走开了的人（十秒没动）：不然人质会一直陪他站着，没人带得走
+      let b = null, bd = 1e9;
+      for (const p of g.ps) { if (p.down || !all && p.idle > 10) continue; const d = dist(h, p); if (d < (all ? bd : Math.min(bd, CONFIG.hostages.lose)) && MAPS.see(g.map, h.x, h.y, p.x, p.y)) { bd = d; b = p; } }
+      if (b) return b;
+    }
+    return GAME.near(g, h);
   },
 
   // 多人：附近有玩家站进据点了，人质就自己走进去（不然会陪着圈外的人，永远不开始）
@@ -4622,13 +4626,13 @@ const NET = {
 
   now() { return performance.now(); },
   // 分页切走超过一分钟，浏览器会把网页的计时器放慢到一分钟一次，大家就断线了。
-  // 后台小程序（Worker）的计时器不会被放慢：切走时由它每 40 毫秒叫醒一次。开不了就照旧用普通计时器
+  // 后台小程序（Worker）的计时器不会被放慢：切走时由它每 40 毫秒叫醒一次（做完一次才约下一次，电脑慢也不会越积越多）。开不了就照旧用普通计时器
   _pump: { w: null, at: -1e9, bad: false },
   pumped() { return NET.now() - NET._pump.at < 400; },
   _wake() {
     const P = NET._pump, on = !!NET._tok && typeof document !== "undefined" && !!document.hidden; if (P.bad || !P.w && !on || typeof Worker !== "function") return;
     try {
-      if (!P.w) { P.w = new Worker(URL.createObjectURL(new Blob(["let t=0;onmessage=e=>{clearInterval(t);t=e.data?setInterval(()=>postMessage(0),e.data):0}"]))); P.w.onerror = () => { P.bad = true; }; P.w.onmessage = NET._beat; }
+      if (!P.w) { P.w = new Worker(URL.createObjectURL(new Blob(["let t=0;onmessage=e=>{clearTimeout(t);if(e.data)t=setTimeout(()=>postMessage(0),e.data)}"]))); P.w.onerror = () => { P.bad = true; }; P.w.onmessage = NET._beat; }
       P.w.postMessage(on ? 40 : 0);
     } catch (e) { P.bad = true; }
   },
@@ -4636,6 +4640,7 @@ const NET = {
     const tok = NET._tok; if (!tok || !document.hidden) return; NET._pump.at = NET.now();
     try { const r = NET._r || NET._room; if (r && r.pump) r.pump(); } catch (e) {}
     if (tok.timer) NET._look(tok); if (NET._tok === tok && SYNC.role !== "solo") SYNC._tick();
+    NET._wake();
   },
   _set(s) { if (NET.status !== s) { NET.status = s; if (NET._change) NET._change(); } },
   async start(change) {
