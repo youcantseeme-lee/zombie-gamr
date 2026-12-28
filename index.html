@@ -367,7 +367,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .padAbil{border:4px solid!important;border-image:conic-gradient(#8fcf5f calc(var(--k,1)*360deg),#54454d 0) 1!important}
 .padAbil.wait{border-image:conic-gradient(#cdbcb0 calc(var(--k,1)*360deg),#54454d 0) 1!important}
 .padAbil.hot{color:#ffd45e!important;border-image:conic-gradient(#ffd45e calc(var(--k,1)*360deg),#54454d 0) 1!important}
-.charHead{display:flex;align-items:center;gap:16px}.charHead .charSay{width:calc(100% - 68px)}#lobHead .charSay{width:calc(100% - 330px);font-size:13px;line-height:1.2}.charSay{font-size:15px;line-height:1.3}.charSay .say1{color:var(--soft)}
+.charHead{display:flex;align-items:center;gap:16px}.charHead .charSay{width:calc(100% - 176px)}#lobHead .charSay{width:100%}#lobHead{flex-wrap:wrap}@media(min-width:1100px){#lobHead .charSay{display:none}}.cbBtn{font-size:16px;min-height:40px;padding:0 12px;flex:none}.charSay{font-size:15px;line-height:1.3}.charSay .say1{color:var(--soft)}
 #tools .poor{color:#a5949b}#tools .poor canvas{opacity:.45}#tools .poor b{color:#a5949b}
 #toast{background:var(--bar);padding:6px 16px;visibility:hidden}
 #toast.on{visibility:visible}
@@ -479,6 +479,19 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 .specUps{grid-template-columns:minmax(0,620px)}
 .up.specUp{grid-template:"n p" auto "l v" auto/auto 1fr;padding:8px 12px;min-height:64px}
 @media(max-width:560px){.specUps{grid-template-columns:minmax(0,1fr)}.up.specUp{grid-template:"n p" auto "l l" auto "v v" auto/auto 1fr}.up.specUp .v{text-align:left}}
+
+/* ---------- 角色说明（94_char_book.js）---------- */
+#charBook{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bar);outline:0}
+#charBookList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
+.cbOne{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--ground)}.cbOne.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.cbHead{display:flex;align-items:center;gap:10px}.cbHead canvas{width:84px;height:56px;margin-left:-14px}
+.cbHead h3{font:400 28px/1.05 var(--title);margin:0}.cbHead small{display:block;margin-top:4px;font:14px/1.2 "PingFang SC","Microsoft YaHei",sans-serif;color:var(--gold)}
+.cbBars{display:grid;grid-template-columns:34px minmax(0,1fr) 48px;gap:4px 8px;align-items:center;font-size:15px;line-height:1.4}.cbBars>span:first-child,.cbBars>b+span{color:var(--soft);white-space:nowrap}.cbBars b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cbTr{display:flex;height:10px;background:var(--bar)}.cbTr i{display:block;height:100%;background:var(--ink)}.cbTr i.up{background:var(--good)}
+.cbSay{display:grid;gap:10px}.cbSay p{font-size:16px;line-height:1.5}.cbSay p b{display:block;font-size:14px;line-height:1.4;color:var(--gold)}
+.cbUp{grid-column:1/-1;font-size:15px;color:var(--good)}
+@media(max-width:1099px){#charBookList{grid-template-columns:minmax(0,1fr)}.cbOne{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px 24px}.cbOne .cbSay{grid-column:2;grid-row:1/3}.cbOne .cbBars{align-self:start}}
+@media(max-width:640px){.cbOne{grid-template-columns:minmax(0,1fr)}.cbOne .cbSay{grid-column:1;grid-row:auto}}
 /* 只有网页版：邀请链接 */
 #lobShare{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 #lobShare small{color:var(--gold);font-size:16px}
@@ -9615,6 +9628,76 @@ Object.assign(ABIL, {
   const pick = UI._pickFresh, lob = LOBBY.fresh;
   UI._pickFresh = function () { pick.call(UI); ABIL.fresh("optChar"); };
   LOBBY.fresh = function () { lob.call(LOBBY); ABIL.fresh("lobChar"); };
+}
+</script>
+<script>
+/* ==================== 角色说明：选角色画面和多人大厅的「角色说明」按钮，按了五个角色一起看 ====================
+   字在 BOOK._SAY，数字都从 CONFIG 拿（买了角色升级就算进去）。它盖在原来的画面上，不换 APP.mode，所以大厅里准备好的、选好的都不会变；
+   房主开打就自己关掉。关：按「关闭」、按空的地方、Esc。 */
+const BOOK = {
+  open: false, _from: null,
+  // [能力, 怎么玩, 适合谁]。c 角色, A CONFIG.abil, k 现在的数字, key(手机上按钮的字, 电脑的按键) = 「按 E」或「点「路障」」
+  _SAY: {
+    runner: (c, A, k, key) => ["没有要按的能力，走路就是最快的。", "先跑去找人质，再把僵尸引开，让队友好好打。血不多，不要停在僵尸堆里。", "爱到处跑的人"],
+    tank: (c, A, k, key) => [key("路障", "skill") + "，放一个免费路障，每 " + A.tank.cool + " 秒一次。想多放就" + key("路障", "wall", true) + "，一个 " + CONFIG.build.wall.price + " 金币。只有他能放路障。", "站在人质前面挡着，用路障堵住门口。走得慢，要早一点动身。", "喜欢顶在前面的人"],
+    sharp: (c, A, k, key) => [key("火力", "skill") + "开火力全开 " + A.sharp.time + " 秒：伤害变 " + A.sharp.dmg + " 倍，射速快 " + BOOK._pc(A.sharp.rate) + "，不用换弹。结束后等 " + A.sharp.cool + " 秒才能再开。", "平时先打最危险的，一大群或首领来了才开火力全开。子弹贵 " + BOOK._pc(A.sharp.ammo - 1) + "，不要乱开枪，开局手枪的子弹不用钱。", "瞄得准的人"],
+    engi: (c, A, k, key) => { const T = CONFIG.turret; return [key("炮台", "skill") + "，放一座免费炮台，会自己打僵尸，站 " + T.life + " 秒。每 " + T.cooldown + " 秒放一次，最多同时 " + T.max + " 座。", "人质到了撤离点，就把炮台放在僵尸进来的路口，能放就再放。", "喜欢守着打的人"]; },
+    medic: (c, A, k, key) => { const M = A.medic; return ["自己每秒回 " + k.regen + " 血，身边的人质每秒回 " + M.heal + " 血。" + key("血包", "skill") + "放一个血包，捡的人和他身边的人质各回 " + CONFIG.medkit.heal + " 血，每 " + M.cool + " 秒一次，地上最多 " + M.max + " 个。", "跟着人质走，不要离太远。谁的血少了，就把血包放在他旁边。", "喜欢照顾大家的人"]; }
+  },
+  _pc: v => Math.round(v * 100) + "%",
+  _num: v => String(Math.round(v * 10) / 10),
+  // 一个角色现在的数字；base 没升级的
+  stat(c) { const o = { base: {} }; for (const k of ["hp", "speed", "regen"]) { o.base[k] = c[k]; o[k] = +BOOK._num(PEOPLE.stat(c, k, GEAR.lv(SAVE.data, c.id + "." + k))); } o.dmg = o.base.dmg = c.dmg; o.speed = Math.round(o.speed); return o; },
+  // 画面上写的字：{name, bars:[[名字, 现在, 原本, 写什么]], abil, play, who}
+  text(id) {
+    const c = byId(CONFIG.chars, id), k = BOOK.stat(c), touch = INPUT.isTouch || UI._coarse;
+    const key = (btn, act, buy) => touch ? "点" + (buy ? "放路障的按钮" : "「" + btn + "」") : "按 " + (INPUT.keys ? INPUT.label(act, true) : { skill: "E", wall: "Q" }[act]) + (buy || btn === "路障" || btn === "炮台" ? "" : " ");
+    const [abil, play, who] = BOOK._SAY[id] ? BOOK._SAY[id](c, CONFIG.abil, k, key) : ["", c.desc, ""];
+    return { name: c.name, abil: abil + (!c.regen && k.regen ? "升级后自己每秒回 " + k.regen + " 血。" : ""), play, who,
+      bars: [["血量", k.hp, k.base.hp, String(k.hp)], ["速度", k.speed, k.base.speed, String(k.speed)], ["伤害", k.dmg, k.base.dmg, k.dmg + " 倍"]] };
+  },
+  _build() {
+    const B = UI._el("section"), top = UI._el("div", "bar top"), list = UI._el("div", "scroll"), h = UI._el("h2", "", "角色说明"), x = UI._el("button", "", "关闭");
+    B.id = "charBook"; B.hidden = true; B.tabIndex = -1; B.setAttribute("role", "dialog"); B.setAttribute("aria-modal", "true"); h.id = "charBookT"; B.setAttribute("aria-labelledby", h.id);
+    x.type = "button"; x.id = "charBookX"; list.id = "charBookList"; top.append(h, x); B.append(top, list); UI._id("stage").append(B);
+    B.addEventListener("click", e => { if (e.target === x || !e.target.closest(".cbOne,.bar")) BOOK.hide(); });
+    for (const k of ["pointerdown", "mousedown", "touchstart", "touchmove", "wheel"]) B.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    // 开着的时候，按键不要传到后面的画面（不然 Enter 会出发、Esc 会离开大厅）
+    window.addEventListener("keydown", e => { if (!BOOK.open) return; e.stopImmediatePropagation(); if (e.key === "Escape" || e.code === "Escape") { e.preventDefault(); BOOK.hide(); } }, true);
+  },
+  _fill() {
+    const T = CONFIG.chars.map(c => [c, BOOK.text(c.id)]), L = UI._id("charBookList"), top = T[0][1].bars.map((b, i) => Math.max(...T.map(t => t[1].bars[i][1]))); let up = false; L.textContent = "";
+    for (const [c, t] of T) {
+      const one = UI._el("article", "cbOne"), head = UI._el("div", "cbHead"), bars = UI._el("div", "cbBars"), say = UI._el("div", "cbSay"), nm = UI._el("h3", "", t.name);
+      if (SAVE.data.char === c.id) { one.classList.add("on"); nm.append(UI._el("small", "", "现在选着")); }
+      head.append(UI._pic(120, 80, x => DRAW.person(x, c.id, 60, 42, -Math.PI / 2, 26)), nm);
+      t.bars.forEach(([name, now, base, txt], i) => {
+        const tr = UI._el("span", "cbTr"), a = UI._el("i"), b = UI._el("i", "up"); a.style.width = Math.min(now, base) / top[i] * 100 + "%"; b.style.width = Math.max(0, now - base) / top[i] * 100 + "%"; up = up || now > base;
+        tr.append(a, b); bars.append(UI._el("span", "", name), tr, UI._el("b", "", txt));
+      });
+      for (const [k, v] of [["能力", t.abil], ["怎么玩", t.play], ["适合", t.who]]) { const p = UI._el("p"); p.append(UI._el("b", "", k), document.createTextNode(v)); say.append(p); }
+      one.append(head, bars, say); L.append(one);
+    }
+    if (up) L.append(UI._el("p", "cbUp", "绿色那一段是你升级多出来的。"));
+  },
+  show(from) {
+    if (BOOK.open || !["pick", "lobby"].includes(APP.mode)) return; if (!UI._id("charBook")) BOOK._build();
+    BOOK.open = true; BOOK._from = from || null; BOOK._fill(); const B = UI._id("charBook"); B.hidden = false; for (const s of document.querySelectorAll(".screen")) s.inert = true; UI._id("charBookList").scrollTop = 0; UI._id("charBookX").focus({ preventScroll: true });
+  },
+  hide() {
+    if (!BOOK.open) return; BOOK.open = false; UI._id("charBook").hidden = true; for (const s of document.querySelectorAll(".screen")) s.inert = false;
+    const f = BOOK._from; BOOK._from = null; if (f && !f.closest("[hidden]")) f.focus({ preventScroll: true });
+  },
+  // 两个画面的按钮放在标题右边
+  button(box) {
+    if (UI._id(box + "Book")) return; const b = UI._el("button", "cbBtn", "角色说明"); b.type = "button"; b.id = box + "Book"; b.setAttribute("aria-haspopup", "dialog"); b.addEventListener("click", () => BOOK.show(b));
+    UI._id(box + "Say").parentNode.querySelector("h2").after(b);
+  }
+};
+{
+  const fresh = ABIL.fresh, show = UI.show;
+  ABIL.fresh = box => { fresh.call(ABIL, box); BOOK.button(box); };
+  UI.show = function (mode, g) { if (mode !== "pick" && mode !== "lobby") BOOK.hide(); return show.call(UI, mode, g); };
 }
 </script>
 <script>
