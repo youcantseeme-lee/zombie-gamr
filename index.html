@@ -952,7 +952,7 @@ const CONFIG = {
   guns: [
     { id: "pistol",  name: "手枪",   price: 0,   dmg: 22,  rate: 4.5, mag: 12, reload: 1.0, pellets: 1, spread: 0.03,  speed: 800,  range: 700,  pierce: 0, blast: 0,   push: 5,  auto: true },
     { id: "smg",     name: "冲锋枪", price: 150, dmg: 14.3, rate: 12,  mag: 32, reload: 1.4, pellets: 1, spread: 0.09,  speed: 820,  range: 620,  pierce: 2, blast: 0,   push: 3,  auto: true },
-    { id: "shotgun", name: "散弹枪", price: 220, dmg: 15.4, rate: 1.5, mag: 6,  reload: 1.8, pellets: 8, spread: 0.26,  speed: 760,  range: 360,  pierce: 0, blast: 0,   push: 9,  auto: true },
+    { id: "shotgun", name: "散弹枪", price: 220, dmg: 15.4, rate: 1.5, mag: 6,  reload: 1.8, pellets: 15, spread: 0.26,  speed: 760,  range: 360,  pierce: 0, blast: 0,   push: 9,  auto: true },
     { id: "sniper",  name: "狙击枪", price: 320, dmg: 143, rate: 1.1, mag: 5,  reload: 2.0, pellets: 1, spread: 0,     speed: 1700, range: 1500, pierce: 6, blast: 0,   push: 14, auto: true },
     { id: "rocket",  name: "火箭筒", price: 500, dmg: 154, rate: 0.9, mag: 3,  reload: 2.6, pellets: 1, spread: 0.01,  speed: 480,  range: 900,  pierce: 0, blast: 107, push: 20, auto: true }
   ],
@@ -3406,16 +3406,17 @@ CONFIG.atts.scar = [
 </script>
 <script>
 /* ==================== 两把散弹枪 ====================
-   分裂散弹枪：一枪只有 4 颗，打中的那颗再分两颗飞出去（伤害一半，只分一次，不会又打中同一只）。一群强，打单只弱。
+   分裂散弹枪：一枪 10 颗，打中的那颗再分三颗飞出去：一颗往前、两边各一颗（伤害一半，只分一次，不会又打中同一只）。一群最强，弹匣小、换弹久。
    五连喷：按一下连喷 5 次，再停一下。rate 是平均每秒几喷（一组 5 喷刚好用 5 份时间），所以升级和强化卡照常算。贴脸很痛，停的时候和换弹很久。
    弹匣：每级加一半，10 → 每级 +5，永远是 5 的倍数 */
 CONFIG.guns.push(
-  { id: "splitgun", name: "分裂散弹枪", price: 260, dmg: 24, rate: 1.3, mag: 5, reload: 2.0, pellets: 4, spread: 0.17, speed: 760, range: 420, pierce: 0, blast: 0, push: 7, auto: true },
+  { id: "splitgun", name: "分裂散弹枪", price: 260, dmg: 24, rate: 1.3, mag: 5, reload: 2.0, pellets: 10, spread: 0.17, speed: 760, range: 420, pierce: 0, blast: 0, push: 7, auto: true },
   { id: "burstgun", name: "五连喷",     price: 340, dmg: 9,  rate: 5,   mag: 10, reload: 2.6, pellets: 6, spread: 0.3,  speed: 760, range: 320, pierce: 0, blast: 0, push: 4, auto: true });
 Object.assign(CONFIG.ammo, { splitgun: { n: 10, price: 3 }, burstgun: { n: 35, price: 4 } });
 
 GUNS._kind.splitgun = {
   HALF: 0.5,     // 分出来的剩几成伤害
+  WAYS: [-1, 0, 1],   // 分成几颗：-1 左边, 0 往前, 1 右边
   FAN: 0.45,     // 往两边歪多少
   FAR: 230,      // 分出来的飞多远（配件 kid 再加几成）
   hit(g, b, z) {
@@ -3423,8 +3424,8 @@ GUNS._kind.splitgun = {
     const K = GUNS._kind.splitgun, v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, x0 = b.x - ux * b.back, y0 = b.y - uy * b.back;
     const dx = z.x - x0, dy = z.y - y0, side = dx * uy - dy * ux, r = z.r + GUNS._SIZE + (b.att ? b.att.fat : 0), t = Math.max(0, dx * ux + dy * uy - Math.sqrt(Math.max(0, r * r - side * side)));   // 从碰到的那一点分开，不会生在墙里
     const p = GAME.seat(g, b.who) || g.p, q = p.guns.find(o => o.id === "splitgun"), far = K.FAR * (1 + ((q && GUNS.stat(q.id, q.up).kid) || 0)), a = Math.atan2(uy, ux);
-    for (const s of [-1, 1]) {
-      const w = a + s * K.FAN * (0.7 + Math.random() * 0.6);
+    for (const s of K.WAYS) {
+      const w = a + (s ? s * K.FAN * (0.7 + Math.random() * 0.6) : Math.random() * 0.12 - 0.06);
       g.bullets.push({ ...b, x: x0 + ux * t, y: y0 + uy * t, vx: Math.cos(w) * v, vy: Math.sin(w) * v, left: far, dmg: b.dmg * K.HALF, push: b.push * K.HALF, pierce: 0, hit: [z.id], back: 0, kid: 2 });
     }
   }
