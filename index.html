@@ -71,7 +71,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #optLevel,#lobLevel{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:1180px){#optLevel,#lobLevel{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#optChar{grid-template-columns:repeat(5,minmax(0,1fr))}
+#optChar{grid-template-columns:repeat(var(--cWide,5),minmax(0,1fr))}
 .opt{display:flex;flex-direction:column;padding:0;background:var(--ground);border:4px solid transparent;text-align:center;overflow:hidden}
 .opt canvas{width:100%;height:auto;flex:none}
 #optChar canvas{width:min(100%,130px,16vh);margin:0 auto}
@@ -231,7 +231,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dot{display:inline-block;flex:none;width:12px;height:12px}
 #lobHead{display:flex;align-items:center;gap:20px;margin-bottom:10px}#lobHead h2{margin:0}
 #lobMine{display:flex;align-items:center;gap:12px}
-#lobChar{grid-template-columns:repeat(5,minmax(0,1fr))}
+#lobChar{grid-template-columns:repeat(var(--cWide,5),minmax(0,1fr))}
 #lobChar canvas{width:min(100%,110px);margin:0 auto}
 #lobMap{margin-bottom:10px}
 @media(min-width:1100px){   /* 宽的窗：「我」和「地图和难度」左右排，不用滚动 */
@@ -398,7 +398,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
   .bar{gap:8px}
   #pickSum{display:none}
   #menuEnd .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  #menuEnd .go{grid-column:1/-1}
+  #menuEnd .go,#menuEnd [data-act=lobby]{grid-column:1/-1}
   #keysMsg{min-height:54px}
   #keys .bar button{padding:0 12px}
   #me{width:100%}
@@ -480,9 +480,9 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 .up.specUp{grid-template:"n p" auto "l v" auto/auto 1fr;padding:8px 12px;min-height:64px}
 @media(max-width:560px){.specUps{grid-template-columns:minmax(0,1fr)}.up.specUp{grid-template:"n p" auto "l l" auto "v v" auto/auto 1fr}.up.specUp .v{text-align:left}}
 
-/* ---------- 角色说明（94_char_book.js）---------- */
+/* ---------- 主角图鉴、角色说明（94_char_book.js）---------- */
 #charBook{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bar);outline:0}
-#charBookList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
+#charBookList{display:grid;grid-template-columns:repeat(var(--cBook,5),minmax(0,1fr));gap:12px;align-content:start}
 .cbOne{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--ground)}.cbOne.on{box-shadow:inset 0 0 0 3px var(--ink)}
 .cbHead{display:flex;align-items:center;gap:2px}.cbHead canvas{width:84px;height:56px;margin-left:-14px}
 .cbHead h3{font:400 28px/1.05 var(--title);margin:0}.cbHead small{display:block;margin-top:4px;font:14px/1.2 "PingFang SC","Microsoft YaHei",sans-serif;color:var(--gold)}
@@ -493,6 +493,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 @media(max-width:1099px){#charBookList{grid-template-columns:minmax(0,1fr)}.cbOne{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px 24px}.cbOne .cbSay{grid-column:2;grid-row:1/3}.cbOne .cbBars{align-self:start}}
 @media(max-width:640px){.cbOne{grid-template-columns:minmax(0,1fr)}.cbOne .cbSay{grid-column:1;grid-row:auto}}
 #optLevel .opt span,#lobLevel .opt span{word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:800px){#optChar,#lobChar{grid-template-columns:repeat(var(--cSmall,5),minmax(0,1fr))}}
 /* 只有网页版：邀请链接 */
 #lobShare{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 #lobShare small{color:var(--gold);font-size:16px}
@@ -546,6 +547,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
         <button class="go" data-main data-act="pick" type="button">开始</button>
         <button data-act="lobby" type="button">多人一起玩</button>
         <button data-act="shop" type="button">商店</button>
+        <button data-act="chars" id="charsBtn" type="button" aria-haspopup="dialog">主角图鉴</button>
         <button data-act="guide" type="button">僵尸图鉴</button>
         <button data-act="keys" type="button">设置</button>
       </div>
@@ -638,7 +640,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
     </div>
     <dl class="pc keys">
       <dt id="kWalk"></dt><dd>走路</dd><dt>鼠标</dt><dd>瞄准</dd><dt id="k_fire"></dt><dd>开枪，可以按住</dd><dt id="k_reload"></dt><dd>换弹</dd>
-      <dt id="kGun"></dt><dd>选枪</dd><dt id="kNext"></dt><dd>换下一把、上一把</dd><dt id="k_wall"></dt><dd>放路障（铁壁）</dd><dt id="k_skill"></dt><dd>角色能力</dd><dt id="k_buy"></dt><dd>买炮台</dd><dt id="k_nade"></dt><dd>丢手雷</dd><dt id="k_molo"></dt><dd>丢燃烧瓶</dd><dt id="k_kit"></dt><dd>用急救包</dd><dt id="k_ammo"></dt><dd>买子弹</dd><dt id="k_pause"></dt><dd>暂停</dd>
+      <dt id="kGun"></dt><dd>选枪</dd><dt id="kNext"></dt><dd>换下一把、上一把</dd><dt id="k_wall"></dt><dd id="kWho"></dd><dt id="k_skill"></dt><dd>角色能力</dd><dt id="k_buy"></dt><dd>买炮台</dd><dt id="k_nade"></dt><dd>丢手雷</dd><dt id="k_molo"></dt><dd>丢燃烧瓶</dd><dt id="k_kit"></dt><dd>用急救包</dd><dt id="k_ammo"></dt><dd>买子弹</dd><dt id="k_pause"></dt><dd>暂停</dd>
     </dl>
     <dl class="phone keys">
       <dt>左边摇杆</dt><dd>走路</dd><dt>右边摇杆</dt><dd>瞄准和开枪</dd><dt>旁边按钮</dt><dd>换枪、换弹、炮台、能力</dd>
@@ -942,20 +944,7 @@ const CONFIG = {
   // 开关：不想要就改成 false
   features: { sound: true, touch: true, medkits: true, shake: true, cards: true, build: true, minimap: true },
 
-  // ---------- 5 个角色 ----------  hp 血量, speed 走路速度, dmg 枪伤害倍数, regen 每秒回血, turret 会不会放炮台, wall 能不能放路障
-  chars: [
-    { id: "runner", name: "快腿", desc: "跑得最快", shape: "triangle", color: "#ffffff", hp: 90,  speed: 290, dmg: 1,    regen: 0,   turret: false },
-    { id: "tank",   name: "铁壁", desc: "血最厚",   shape: "square",   color: "#8ec9ff", hp: 190, speed: 215, dmg: 1,    regen: 0,   turret: false, wall: true },
-    { id: "sharp",  name: "神枪", desc: "枪伤害高", shape: "diamond",  color: "#ffd45e", hp: 100, speed: 230, dmg: 1.4,  regen: 0,   turret: false },
-    { id: "engi",   name: "工兵", desc: "会放炮台", shape: "hexagon",  color: "#ffab6b", hp: 100, speed: 230, dmg: 1,    regen: 0,   turret: true  },
-    { id: "medic",  name: "医生", desc: "慢慢回血", shape: "cross",    color: "#b9f2c8", hp: 110, speed: 230, dmg: 1,    regen: 2.5, turret: false }
-  ],
-  // ---------- 角色的能力（都用能力键，原来是 E）----------  cool 隔几秒能再用。工兵的炮台在下面 turret 那一行
-  abil: {
-    medic: { cool: 25, max: 2, life: 90, near: 200, heal: 1.5 },        // 放血包：同时最多几个, 放着几秒会不见；near 身边多近的人质每秒回 heal 血
-    tank:  { cool: 12 },                                                // 免费路障（要更多就花金币，价钱在下面 build.wall）
-    sharp: { time: 8, cool: 20, dmg: 1.5, rate: 0.1, ammo: 1.3 }        // 火力全开 time 秒：伤害总共几倍、射速多几成、不用换弹；结束后等 cool 秒（两个加起来不能超过 63）；ammo 子弹价钱几倍（往上进位）
-  },
+  // ---------- 角色 ----------  血量、速度、能力的数字和说明的字，全部在 01_chars.js（chars 和 abil）
   player: { size: 16, safeTime: 0.25 },                                   // safeTime 被咬后几秒内不再受伤
   turret: { cooldown: 18, life: 20, max: 2, range: 420, dmg: 14, rate: 5 }, // 炮台：隔几秒能再放, 存在几秒, 免费的最多几座
 
@@ -1055,6 +1044,62 @@ const CONFIG = {
   light: { on: true, radius: 400, dark: 0.95, seen: 0.7, goal: 330, hostage: 110, car: 220, turret: 190, boom: 260 },
   viewArea: 900000   // 看得到多大范围，数字越大看得越远
 };
+</script>
+<script>
+/* ==================== 角色：每个角色的数字、能力的数字、说明的字，全部在这里（一个角色一段） ====================
+   选角色画面、大厅、商店的升级、主角图鉴、角色说明都照这张表排，有几个就排几个。
+
+   要加一个新角色：
+   1. 在表的最后面加一段（不要插在中间：连线时是送「第几个」）。id 用没用过的英文字，以后不要改（存档认这个）。最多 16 个。
+   2. shape 选一个形状：triangle square diamond hexagon cross（新形状要在 70_draw.js 的 _shape 加画法）。
+   3. skill 选一个现成的能力，数字写在 abil：
+        "wall" 免费路障 {cool}，还要写 wall: true        "kit" 放血包 {cool, max, life}
+        "free" 免费炮台（数字在 CONFIG.turret），还要写 turret: true
+        "hot" 火力全开 {time, cool, dmg, rate}（time + cool 不能超过 63）
+        没有能力就不要写 skill。
+      另外 abil 里写 {near, heal} = 身边的人质慢慢回血；{ammo} = 子弹价钱几倍。这两样什么角色都可以有。
+      全新的能力才要写程式：68_abil.js 的 ABIL.use（规则）、94_abil_ui.js 的 _NAME（按钮的字）、90_ui.js 的 _sign（小图）。
+   4. pick 是选角色时那两行字，book 是图鉴里的字；数字从 c（这个角色）、A（他的 abil）拿，不要手写，改了数字字就会跟着变。
+   血量升满级（多四成）加上卡片不能超过 511。加完跑 node test/chars.js。
+
+   hp 血量, speed 走路速度, dmg 枪伤害倍数, regen 每秒回血, turret 会不会放免费炮台, wall 能不能放路障 */
+CONFIG.chars = [
+  {
+    id: "runner", name: "快腿", desc: "跑得最快", shape: "triangle", color: "#ffffff", hp: 90, speed: 290, dmg: 1, regen: 0, turret: false,
+    // [适合谁, 特长]；key = 「按 E」或「能力」
+    pick: () => ["爱跑位的人", "跑得最快，能引开僵尸"],
+    // [能力, 怎么玩, 适合谁]；k 现在的数字（升级算进去）；key(手机上按钮的字, 电脑的按键) = 「按 E」或「点「路障」」
+    book: () => ["没有要按的能力，走路就是最快的。", "先跑去找人质，再把僵尸引开，让队友好好打。血不多，不要停在僵尸堆里。", "爱到处跑的人"]
+  },
+  {
+    id: "tank", name: "铁壁", desc: "血最厚", shape: "square", color: "#8ec9ff", hp: 190, speed: 215, dmg: 1, regen: 0, turret: false, wall: true,
+    skill: "wall", abil: { cool: 12 },                                 // 免费路障隔几秒一个（要更多就花金币，价钱在 CONFIG.build.wall）
+    pick: (c, A, key) => ["顶在前面的人", "只有他能放路障。" + key + "：每 " + A.cool + " 秒一个免费的"],
+    book: (c, A, k, key) => [key("路障", "skill") + "，放一个免费路障，每 " + A.cool + " 秒一次。想多放就" + key("路障", "wall", true) + "，一个 " + CONFIG.build.wall.price + " 金币。只有他能放路障。", "站在人质前面挡着，用路障堵住门口。走得慢，要早一点动身。", "喜欢顶在前面的人"]
+  },
+  {
+    id: "sharp", name: "神枪", desc: "枪伤害高", shape: "diamond", color: "#ffd45e", hp: 100, speed: 230, dmg: 1.4, regen: 0, turret: false,
+    skill: "hot", abil: { time: 8, cool: 20, dmg: 1.5, rate: 0.1, ammo: 1.3 },   // 火力全开 time 秒：伤害总共几倍、射速多几成、不用换弹；结束后等 cool 秒；ammo 子弹价钱几倍（往上进位）
+    pick: (c, A, key) => ["瞄得准的人", "伤害 " + c.dmg + " 倍，子弹贵" + "一二三四五六七八九"[Math.round((A.ammo - 1) * 10) - 1] + "成多。" + key + "：" + A.time + " 秒 " + A.dmg + " 倍、不换弹"],
+    book: (c, A, k, key) => [key("火力", "skill") + "开火力全开 " + A.time + " 秒：伤害变 " + A.dmg + " 倍，射速快 " + Math.round(A.rate * 100) + "%，不用换弹。结束后等 " + A.cool + " 秒才能再开。", "平时先打最危险的，一大群或首领来了才开火力全开。子弹贵 " + Math.round((A.ammo - 1) * 100) + "%，不要乱开枪，开局手枪的子弹不用钱。", "瞄得准的人"]
+  },
+  {
+    id: "engi", name: "工兵", desc: "会放炮台", shape: "hexagon", color: "#ffab6b", hp: 100, speed: 230, dmg: 1, regen: 0, turret: true,
+    skill: "free",                                                     // 炮台的数字在 CONFIG.turret
+    pick: (c, A, key) => ["喜欢守着打的人", key + "：每 " + CONFIG.turret.cooldown + " 秒放一座免费炮台，站 " + CONFIG.turret.life + " 秒"],
+    book: (c, A, k, key) => [key("炮台", "skill") + "，放一座免费炮台，会自己打僵尸，站 " + CONFIG.turret.life + " 秒。每 " + CONFIG.turret.cooldown + " 秒放一次，最多同时 " + CONFIG.turret.max + " 座。", "人质到了撤离点，就把炮台放在僵尸进来的路口，能放就再放。", "喜欢守着打的人"]
+  },
+  {
+    id: "medic", name: "医生", desc: "慢慢回血", shape: "cross", color: "#b9f2c8", hp: 110, speed: 230, dmg: 1, regen: 2.5, turret: false,
+    skill: "kit", abil: { cool: 25, max: 2, life: 90, near: 200, heal: 1.5 },    // 放血包：同时最多几个, 放着几秒会不见；near 身边多近的人质每秒回 heal 血
+    pick: (c, A, key) => ["照顾大家的人", "自己和身边人质慢慢回血。" + key + "：每 " + A.cool + " 秒一个血包"],
+    book: (c, A, k, key) => ["自己每秒回 " + k.regen + " 血，身边的人质每秒回 " + A.heal + " 血。" + key("血包", "skill") + "放一个血包，捡的人和他身边的人质各回 " + CONFIG.medkit.heal + " 血，每 " + A.cool + " 秒一次，地上最多 " + A.max + " 个。", "跟着人质走，不要离太远。谁的血少了，就把血包放在他旁边。", "喜欢照顾大家的人"]
+  }
+];
+CONFIG.abil = {};   // 能力的数字：CONFIG.abil.medic.cool 就是上面医生的 abil.cool
+for (const c of CONFIG.chars) if (c.abil) CONFIG.abil[c.id] = c.abil;
+// 会放路障（"wall"）、免费炮台（"turret"）的角色叫什么名字，说明文字用
+const CHARS_WITH = k => CONFIG.chars.filter(c => c[k]).map(c => c.name).join("、");
 </script>
 <script>
 /* ==================== 一局游戏的骨架：每一步按顺序叫各部分做事 ==================== */
@@ -4739,7 +4784,7 @@ const EXTRAS = {
     }
     return mate || a;
   },
-  _WHY: { money: "金币不够", spot: "这里放不下", body: "有人挡着", mate: "人质挡着", tank: "只有铁壁能放路障", zombie: "有僵尸挡着", walls: "路障太多了", turrets: "买的炮台满了", free: "免费炮台满了", engi: "工兵才有免费炮台" },
+  _WHY: { money: "金币不够", spot: "这里放不下", body: "有人挡着", mate: "人质挡着", tank: "只有" + CHARS_WITH("wall") + "能放路障", zombie: "有僵尸挡着", walls: "路障太多了", turrets: "买的炮台满了", free: "免费炮台满了", engi: CHARS_WITH("turret") + "才有免费炮台" },
   _check(g, type, x, y) {
     const W = EXTRAS._WHY, m = g.map, T = m.tile, B = CONFIG.build, C = CONFIG.turret, wall = type === "wall" || type === "wallfree", free = type === "free" || type === "wallfree";
     if (wall) { x = (Math.floor(x / T) + 0.5) * T; y = (Math.floor(y / T) + 0.5) * T; }
@@ -5012,46 +5057,50 @@ Object.assign(EXTRAS, {
 </script>
 <script>
 /* ==================== 角色的能力：同一个能力键（inp.skill），等多久都记在 p.skillCd ====================
-   工兵：免费炮台（65_extras.js）  铁壁：免费路障  医生：血包  神枪：火力全开  快腿：没有。数字在 CONFIG.abil。
+   工兵：免费炮台（65_extras.js）  铁壁：免费路障  医生：血包  神枪：火力全开  快腿：没有。数字在 01_chars.js。
    神枪：一开就把 p.skillCd 设成「开着的秒数＋要等的秒数」，还比「要等的」多的那一段就是正开着，所以连线不用另外送。
    医生的血包放在 g.medkits，多一个 who（几号放的）；自己和身边人质都满血就不会捡走。 */
 const ABIL = {
   _DROP: 34,   // 血包放在前面多远：比捡得到的 30 远一点，放的人不会马上自己吃掉
-  has(p) { return !!CONFIG.abil[p.char] || !!byId(CONFIG.chars, p.char).turret; },
-  hot(p) { return p.char === "sharp" ? Math.max(0, (p.skillCd || 0) - CONFIG.abil.sharp.cool) : 0; },   // 火力全开还剩几秒
-  rate(p) { return ABIL.hot(p) > 0 ? 1 + CONFIG.abil.sharp.rate : 1; },
-  dmg(p) { return ABIL.hot(p) > 0 ? CONFIG.abil.sharp.dmg : byId(CONFIG.chars, p.char).dmg; },
+  skill(p) { return byId(CONFIG.chars, p.char).skill || ""; },
+  has(p) { return !!ABIL.skill(p); },
+  // 火力全开还剩几秒
+  hot(p) { const A = CONFIG.abil[p.char]; return A && A.time ? Math.max(0, (p.skillCd || 0) - A.cool) : 0; },
+  rate(p) { return ABIL.hot(p) > 0 ? 1 + CONFIG.abil[p.char].rate : 1; },
+  dmg(p) { return ABIL.hot(p) > 0 ? CONFIG.abil[p.char].dmg : byId(CONFIG.chars, p.char).dmg; },
   // 用完到能再用，一共几秒
   cool(p) { return (CONFIG.abil[p.char] || CONFIG.turret).cool || CONFIG.turret.cooldown; },
-  // 现在能不能用：{ok, why 为什么不行}
-  can(g) {
-    const p = g.p, c = p.char, cd = Math.ceil(p.skillCd || 0), no = why => ({ ok: false, why });
-    if (byId(CONFIG.chars, c).turret) return EXTRAS.canBuild(g, "free");
-    if (c === "tank") return EXTRAS.canBuild(g, "wallfree");
-    if (c === "medic") {
-      const M = CONFIG.abil.medic; if (cd > 0) return no("血包还要 " + cd + " 秒");
-      return g.medkits.filter(k => k.who === (p.n || 0)).length >= M.max ? no("地上还有 " + M.max + " 个血包") : { ok: true };
-    }
-    if (c === "sharp") return ABIL.hot(p) > 0 ? no("") : cd > 0 ? no("火力全开还要 " + cd + " 秒") : { ok: true };
-    return no("");
-  },
-  press(g) {
-    const p = g.p, c = ABIL.can(g), A = CONFIG.abil; if (!c.ok) { if (c.why) GAME.emit(g, "nobuild", { why: c.why }); return; }
-    if (p.char === "tank") { EXTRAS._put(g, "wall", c); p.skillCd = A.tank.cool; }
-    else if (p.char === "medic") {
-      let at = { x: p.x, y: p.y };
-      for (let i = 0; i < 8; i++) {
-        const a = p.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4, x = p.x + Math.cos(a) * ABIL._DROP, y = p.y + Math.sin(a) * ABIL._DROP;
-        if (!MAPS.blocked(g.map, x, y, 10) && MAPS.see(g.map, p.x, p.y, x, y)) { at = { x, y }; break; }
+  // 每种能力：can 现在能不能用（{ok, why 为什么不行}；cd 还要等几秒）, press 用下去（c 是 can 的结果, A 是这个角色的 abil）。角色用哪一种写在 01_chars.js 的 skill
+  use: {
+    free: { can: g => EXTRAS.canBuild(g, "free"), press(g, p, c) { EXTRAS._put(g, "free", c); } },
+    wall: { can: g => EXTRAS.canBuild(g, "wallfree"), press(g, p, c, A) { EXTRAS._put(g, "wall", c); p.skillCd = A.cool; } },
+    kit: {
+      can(g, p, cd, A) { return cd > 0 ? { ok: false, why: "血包还要 " + cd + " 秒" } : g.medkits.filter(k => k.who === (p.n || 0)).length >= A.max ? { ok: false, why: "地上还有 " + A.max + " 个血包" } : { ok: true }; },
+      press(g, p, c, A) {
+        let at = { x: p.x, y: p.y };
+        for (let i = 0; i < 8; i++) {
+          const a = p.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4, x = p.x + Math.cos(a) * ABIL._DROP, y = p.y + Math.sin(a) * ABIL._DROP;
+          if (!MAPS.blocked(g.map, x, y, 10) && MAPS.see(g.map, p.x, p.y, x, y)) { at = { x, y }; break; }
+        }
+        g.medkits.push({ ...at, t: A.life, who: p.n || 0 }); p.skillCd = A.cool; GAME.emit(g, "drop", { ...at, who: p.n || 0 });
       }
-      g.medkits.push({ ...at, t: A.medic.life, who: p.n || 0 }); p.skillCd = A.medic.cool; GAME.emit(g, "drop", { ...at, who: p.n || 0 });
+    },
+    hot: {
+      can: (g, p, cd) => ABIL.hot(p) > 0 ? { ok: false, why: "" } : cd > 0 ? { ok: false, why: "火力全开还要 " + cd + " 秒" } : { ok: true },
+      press(g, p, c, A) { p.skillCd = A.time + A.cool; GAME.emit(g, "hot", { x: p.x, y: p.y, who: p.n || 0 }); }
     }
-    else if (p.char === "sharp") { p.skillCd = A.sharp.time + A.sharp.cool; GAME.emit(g, "hot", { x: p.x, y: p.y, who: p.n || 0 }); }
-    else EXTRAS._put(g, "free", c);
   },
-  step(g, dt) {   // 医生身边的人质慢慢回血；两个医生也只算一份
-    const M = CONFIG.abil.medic, L = GAME.men(g).filter(p => p.char === "medic" && !p.down); if (!L.length) return;
-    for (const h of SEARCH.out(g)) if (!h.dead && !h.safe && h.hp < h.max && L.some(p => dist(p, h) <= M.near)) h.hp = Math.min(h.max, h.hp + M.heal * dt);
+  can(g) { const p = g.p, U = ABIL.use[ABIL.skill(p)]; return U ? U.can(g, p, Math.ceil(p.skillCd || 0), CONFIG.abil[p.char]) : { ok: false, why: "" }; },
+  press(g) {
+    const p = g.p, c = ABIL.can(g); if (!c.ok) { if (c.why) GAME.emit(g, "nobuild", { why: c.why }); return; }
+    ABIL.use[ABIL.skill(p)].press(g, p, c, CONFIG.abil[p.char]);
+  },
+  step(g, dt) {   // 有 heal 的角色（医生）身边的人质慢慢回血；两个医生也只算一份
+    const L = GAME.men(g).filter(p => !p.down && CONFIG.abil[p.char] && CONFIG.abil[p.char].heal); if (!L.length) return;
+    for (const h of SEARCH.out(g)) if (!h.dead && !h.safe && h.hp < h.max) {
+      let up = 0; for (const p of L) { const M = CONFIG.abil[p.char]; if (M.heal > up && dist(p, h) <= M.near) up = M.heal; }
+      if (up) h.hp = Math.min(h.max, h.hp + up * dt);
+    }
   },
   // 医生放的血包：自己或身边的人质受伤才捡得走（规则跟平常的急救包一样）
   _kits(g, L, dt) {
@@ -6830,7 +6879,7 @@ for (const d of CONFIG.items) if (["nade", "fire", "kit"].includes(d.id)) GEAR.p
   DRAW._player = function (cx, p, ...a) {
     const h = p.down ? 0 : ABIL.hot(p);
     if (h > 0) {
-      const r = (p.r || 16) + 13, k = Math.min(1, h / CONFIG.abil.sharp.time), w = Math.sin(DRAW._t * 9) * .5 + .5; cx.save(); cx.lineCap = "butt";
+      const r = (p.r || 16) + 13, k = Math.min(1, h / CONFIG.abil[p.char].time), w = Math.sin(DRAW._t * 9) * .5 + .5; cx.save(); cx.lineCap = "butt";
       cx.globalAlpha = .16 + .12 * w; cx.fillStyle = "#ffb04a"; cx.beginPath(); cx.arc(p.x, p.y, r + 5, 0, 7); cx.fill(); cx.globalAlpha = 1;
       for (const [b, c] of [[8, DRAW._INK], [4.5, h < 2 && Math.floor(DRAW._t * 6) % 2 ? "#fff4cf" : "#ffd45e"]]) { cx.lineWidth = b; cx.strokeStyle = c; cx.beginPath(); cx.arc(p.x, p.y, r, -1.571, -1.571 + k * 6.283); cx.stroke(); }
       cx.restore();
@@ -7498,9 +7547,10 @@ const WIRE = {
   ver() {
     if (WIRE._ver) return WIRE._ver;
     let s = JSON.stringify([CONFIG, MAPS._lay, MAPS._mix]);
-    for (const m of [GAME, MAPS, DOORS, PEOPLE, GUNS, ZOMBIES, ROUNDS, EXTRAS, GEAR, ITEMS, KIT, AMMO, SPEC, SEARCH, WIRE, SYNC]) for (const k of Object.keys(m).sort()) if (typeof m[k] === "function") s += k + m[k];
+    for (const m of [GAME, MAPS, DOORS, PEOPLE, GUNS, ZOMBIES, ROUNDS, EXTRAS, GEAR, ITEMS, KIT, AMMO, SPEC, SEARCH, ABIL, WIRE, SYNC]) for (const k of Object.keys(m).sort()) if (typeof m[k] === "function") s += k + m[k];
     for (const id of Object.keys(GUNS._kind || {}).sort()) for (const k in GUNS._kind[id]) s += id + k + GUNS._kind[id][k];
     for (const id of Object.keys(SPEC.on).sort()) for (const k in SPEC.on[id]) s += id + k + SPEC.on[id][k];
+    for (const id of Object.keys(ABIL.use).sort()) for (const k in ABIL.use[id]) s += id + k + ABIL.use[id][k];
     return WIRE._ver = WIRE.hash(s).toString(36);
   },
   mapSum(m) { return WIRE.hash(m.solid.join("") + m.doors.length + "," + m.loot.length) & 0xFFFF; },
@@ -8071,7 +8121,7 @@ const SYNC = {
       if (!p) { delete G.shown[q.n]; p = SYNC._body(q); g.ps.push(p); g.ps.sort((a, b) => a.n - b.n); E("join", { who: p.n, name: p.name }); }
       if (q.hp < p.hp - 0.5) E("hurt", { dmg: p.hp - q.hp, who: p.n });
       if (q.down && !p.down) { E("down", { who: p.n, x: q.x, y: q.y }); p.reload = p.reloadMax = 0; } else if (!q.down && p.down) E("up", { who: p.n, x: q.x, y: q.y });
-      const hot = ABIL.hot(p); Object.assign(p, { hp: q.hp, down: q.down, rev: q.rev, safe: q.safe ? 0.2 : 0, skillCd: Math.abs(q.skillCd - p.skillCd) > 0.3 ? q.skillCd : p.skillCd, wallet: q.wallet, spent: q.spent }); if (!hot && ABIL.hot(p) > CONFIG.abil.sharp.time - 1.5) E("hot", { x: q.x, y: q.y, who: p.n });
+      const hot = ABIL.hot(p); Object.assign(p, { hp: q.hp, down: q.down, rev: q.rev, safe: q.safe ? 0.2 : 0, skillCd: Math.abs(q.skillCd - p.skillCd) > 0.3 ? q.skillCd : p.skillCd, wallet: q.wallet, spent: q.spent }); if (!hot && ABIL.hot(p) > 0 && ABIL.hot(p) > CONFIG.abil[p.char].time - 1.5) E("hot", { x: q.x, y: q.y, who: p.n });
       if (q.kills !== undefined) p.kills = q.kills; if ((q.items.kit || 0) < ITEMS.left(p, "kit")) E("firstaid", { x: q.x, y: q.y, who: p.n }); p.items = q.items; p.used = q.used;
       let more = false; for (const d of CONFIG.cards) { const a = p.taken[d.id] || 0, b = q.taken[d.id] || 0; if (a !== b) more = true; if (b > a) E("card", { id: d.id, who: p.n }); }
       if (more) { p.taken = q.taken; p.mods = SYNC._mods(q.taken); }
@@ -8260,7 +8310,7 @@ const INPUT = {
   ACTS: [["up", "往上走", "KeyW"], ["down", "往下走", "KeyS"], ["left", "往左走", "KeyA"], ["right", "往右走", "KeyD"],
     ["fire", "开枪", "Mouse0"], ["reload", "换弹", "KeyR"], ["next", "下一把枪", "WheelDown"], ["prev", "上一把枪", "WheelUp"],
     ["gun1", "第 1 把枪", "Digit1"], ["gun2", "第 2 把枪", "Digit2"], ["gun3", "第 3 把枪", "Digit3"],
-    ["wall", "放路障（铁壁）", "KeyQ"], ["skill", "角色能力", "KeyE"], ["buy", "买炮台", "KeyF"],
+    ["wall", "放路障（" + CHARS_WITH("wall") + "）", "KeyQ"], ["skill", "角色能力", "KeyE"], ["buy", "买炮台", "KeyF"],
     ["nade", "丢手雷", "KeyG"], ["molo", "丢燃烧瓶", "KeyT"], ["kit", "用急救包", "KeyC"], ["ammo", "买子弹", "KeyV"], ["pause", "暂停", "KeyP"]],
   _NEW: ["buy", "nade", "molo", "kit", "ammo"],   // 比较后来才加的动作：旧存档里没有
   // 固定的备用键：没有被绑给别的动作时一直能用
@@ -8701,7 +8751,7 @@ const UI = {
   _act(a) {
     const A = UI.app; if (a === "menu" && UI._gunBack() || LOBBY.act(a)) return;   // 多人的按钮
     if (a === "start") UI._wait(() => A.start()); else if (a === "resume") A.resume(); else if (a === "quit") A.quit();
-    else if (a === "keys") A.openKeys(); else if (a === "keysBack") A.closeKeys(); else if (a === "keysReset") UI._keysReset(); else A.go(a);
+    else if (a === "keys") A.openKeys(); else if (a === "keysBack") A.closeKeys(); else if (a === "keysReset") UI._keysReset(); else if (a === "chars") BOOK.show(UI._id("charsBtn")); else A.go(a);
   },
   _key(e) {
     const m = UI.app.mode; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -8798,6 +8848,9 @@ const UI = {
       if (pic) b.append(pic); s.append(UI._el("b", "", d.name), UI._el("small", "", note)); b.append(s);
       b.addEventListener("click", () => { UI.app.choose(what, d.id); UI._pickFresh(); }); UI._id(box).append(b);
     };
+    // 角色一排几个（style.css 用）：电脑、手机、图鉴。五个以内排一行，多了分两行
+    const n = CONFIG.chars.length, two = Math.min(4, Math.ceil(n / 2)), R = document.documentElement.style;
+    R.setProperty("--cWide", n > 8 ? Math.ceil(n / 2) : n); R.setProperty("--cSmall", n > 5 ? two : n); R.setProperty("--cBook", n > 5 ? two : n);
     for (const d of CONFIG.chars) add("optChar", "char", d, UI._pic(120, 90, x => DRAW.person(x, d.id, 60, 46, -Math.PI / 2, 28)), d.desc);
     for (const d of CONFIG.maps) add("optMap", "map", d, UI._later(UI._pic(220, 154, () => {}), (x, w, h) => DRAW.mapThumb(x, d.id, w, h), 220, 154), d.desc);
     for (const d of CONFIG.levels) add("optLevel", "level", d, null, UI._levelNote(d)), UI._split("optLevel", d);
@@ -8940,6 +8993,7 @@ const UI = {
     const walk = ["up", "left", "down", "right"], guns = ["gun1", "gun2", "gun3"], same = guns.every((a, i) => L(a) === String(i + 1)), roll = L("next") === "滚轮往下" && L("prev") === "滚轮往上";
     UI._text("menuKeys", many(walk, "") + " 走，鼠标瞄准，" + L("fire") + " 开枪，" + L("skill") + " 用能力，" + L("buy") + " 买炮台");
     UI._text("kWalk", many(walk, " ")); UI._text("kGun", same ? "1–" + guns.length : many(guns, " ")); UI._text("kNext", roll ? "滚轮" : L("next") + "、" + L("prev"));
+    UI._text("kWho", "放路障（" + CHARS_WITH("wall") + "）");
     for (const a of ["fire", "reload", "wall", "skill", "buy", "nade", "molo", "kit", "ammo", "pause"]) UI._text("k_" + a, L(a));
   },
 
@@ -9601,16 +9655,9 @@ const SAVECODE = {
 <script>
 /* ==================== 能力的字：选角色时的说明（两行，数字都从 CONFIG 拿）、打的时候的能力图示和手机按钮 ==================== */
 Object.assign(ABIL, {
-  // 每个角色：[适合谁, 特长]
-  _SAY: {
-    runner: () => ["爱跑位的人", "跑得最快，能引开僵尸"],
-    tank: (c, A, key) => ["顶在前面的人", "只有他能放路障。" + key + "：每 " + A.tank.cool + " 秒一个免费的"],
-    sharp: (c, A, key) => ["瞄得准的人", "伤害 " + c.dmg + " 倍，子弹贵" + "一二三四五六七八九"[Math.round((A.sharp.ammo - 1) * 10) - 1] + "成多。" + key + "：" + A.sharp.time + " 秒 " + A.sharp.dmg + " 倍、不换弹"],
-    engi: (c, A, key) => ["喜欢守着打的人", key + "：每 " + CONFIG.turret.cooldown + " 秒放一座免费炮台，站 " + CONFIG.turret.life + " 秒"],
-    medic: (c, A, key) => ["照顾大家的人", "自己和身边人质慢慢回血。" + key + "：每 " + A.medic.cool + " 秒一个血包"]
-  },
+  // 选角色时的两行字；每个角色的字在 01_chars.js 的 pick
   say(id) {
-    const c = byId(CONFIG.chars, id), touch = INPUT.isTouch || UI._coarse, f = ABIL._SAY[id], [who, good] = f ? f(c, CONFIG.abil, touch ? "能力" : "按 " + (INPUT.keys ? INPUT.label("skill", true) : "E")) : ["", c.desc];
+    const c = byId(CONFIG.chars, id), touch = INPUT.isTouch || UI._coarse, [who, good] = c.pick ? c.pick(c, c.abil, touch ? "能力" : "按 " + (INPUT.keys ? INPUT.label("skill", true) : "E")) : ["", c.desc];
     return ["血量 " + c.hp + "，速度 " + c.speed + (who ? "，适合" + who : ""), good];
   },
   // 写在「角色」「我」标题的右边（手机放不下就排到下一行），写现在选着的那个
@@ -9623,14 +9670,15 @@ Object.assign(ABIL, {
     }
     const [a, b] = ABIL.say(SAVE.data.char); p.textContent = ""; p.append(UI._el("div", "say1", a), UI._el("div", "", b));
   },
-  _NAME: { tank: ["wall", "免费", "免费路障", "路障"], sharp: ["hot", "火力全开", "火力全开", "火力"], medic: ["kit", "血包", "放血包", "血包"], engi: ["free", "免费", "免费炮台", "炮台"] },
+  // 每种能力：[小图（UI._sign）, 图示下面的字, 念的名字, 手机按钮的字]
+  _NAME: { wall: ["wall", "免费", "免费路障", "路障"], hot: ["hot", "火力全开", "火力全开", "火力"], kit: ["kit", "血包", "放血包", "血包"], free: ["free", "免费", "免费炮台", "炮台"] },
   // 打的时候：图示外面一圈。开着 = 金色、一直变短；等着 = 慢慢补满；能用 = 满的绿圈
   hud(p, tool, key) {
-    const N = ABIL._NAME[p.char] || ABIL._NAME.engi, has = ABIL.has(p), hot = ABIL.hot(p), cd = p.skillCd || 0, sec = Math.ceil(hot || cd);
+    const N = ABIL._NAME[ABIL.skill(p)] || ABIL._NAME.free, has = ABIL.has(p), hot = ABIL.hot(p), cd = p.skillCd || 0, sec = Math.ceil(hot || cd);
     tool("toolE", has, key, sec ? sec + " 秒" : N[1], "", !hot && cd > 0, N[2] + (hot ? "开着" : "")); if (!has) return;
     UI._put("abilPic", N[0], v => { const E = UI._id("toolE"), c = E.querySelector("canvas"); let r = E.querySelector(".ring"); if (!r) { r = UI._el("i", "ring"); c.before(r); } r.append(UI._sign(v)); c.remove(); });
     UI._flag("toolE", "hot", hot > 0);
-    const k = Math.round((hot ? hot / CONFIG.abil.sharp.time : 1 - Math.min(1, cd / ABIL.cool(p))) * 60) / 60, D = INPUT._dom && INPUT._dom.free;
+    const k = Math.round((hot ? hot / CONFIG.abil[p.char].time : 1 - Math.min(1, cd / ABIL.cool(p))) * 60) / 60, D = INPUT._dom && INPUT._dom.free;
     UI._put("abilRing", k, v => { UI._id("toolE").style.setProperty("--k", v); if (D) D.style.setProperty("--k", v); });
     if (D) UI._put("padAbil", N[3] + (sec ? "\n" + sec + " 秒" : "") + (hot ? "!" : ""), () => { D.textContent = N[3] + (sec ? "\n" + sec + " 秒" : ""); D.style.fontSize = "13px"; D.className = "padAbil" + (hot ? " hot" : cd > 0 ? " wait" : ""); });
   }
@@ -9642,20 +9690,11 @@ Object.assign(ABIL, {
 }
 </script>
 <script>
-/* ==================== 角色说明：选角色画面和多人大厅的「角色说明」按钮，按了五个角色一起看 ====================
-   字在 BOOK._SAY，数字都从 CONFIG 拿（买了角色升级就算进去）。它盖在原来的画面上，不换 APP.mode，所以大厅里准备好的、选好的都不会变；
-   房主开打就自己关掉。关：按「关闭」、按空的地方、Esc。 */
+/* ==================== 主角图鉴（开始画面的按钮）＝ 角色说明（选角色画面和多人大厅的按钮）：全部角色一起看，同一份内容 ====================
+   每个角色的数字和字都在 01_chars.js，这里只管排（买了角色升级就算进去）。它盖在原来的画面上，不换 APP.mode，所以大厅里准备好的、选好的都不会变；
+   换画面（例如房主开打）就自己关掉。关：按「关闭」、按空的地方、Esc。 */
 const BOOK = {
-  open: false, _from: null,
-  // [能力, 怎么玩, 适合谁]。c 角色, A CONFIG.abil, k 现在的数字, key(手机上按钮的字, 电脑的按键) = 「按 E」或「点「路障」」
-  _SAY: {
-    runner: (c, A, k, key) => ["没有要按的能力，走路就是最快的。", "先跑去找人质，再把僵尸引开，让队友好好打。血不多，不要停在僵尸堆里。", "爱到处跑的人"],
-    tank: (c, A, k, key) => [key("路障", "skill") + "，放一个免费路障，每 " + A.tank.cool + " 秒一次。想多放就" + key("路障", "wall", true) + "，一个 " + CONFIG.build.wall.price + " 金币。只有他能放路障。", "站在人质前面挡着，用路障堵住门口。走得慢，要早一点动身。", "喜欢顶在前面的人"],
-    sharp: (c, A, k, key) => [key("火力", "skill") + "开火力全开 " + A.sharp.time + " 秒：伤害变 " + A.sharp.dmg + " 倍，射速快 " + BOOK._pc(A.sharp.rate) + "，不用换弹。结束后等 " + A.sharp.cool + " 秒才能再开。", "平时先打最危险的，一大群或首领来了才开火力全开。子弹贵 " + BOOK._pc(A.sharp.ammo - 1) + "，不要乱开枪，开局手枪的子弹不用钱。", "瞄得准的人"],
-    engi: (c, A, k, key) => { const T = CONFIG.turret; return [key("炮台", "skill") + "，放一座免费炮台，会自己打僵尸，站 " + T.life + " 秒。每 " + T.cooldown + " 秒放一次，最多同时 " + T.max + " 座。", "人质到了撤离点，就把炮台放在僵尸进来的路口，能放就再放。", "喜欢守着打的人"]; },
-    medic: (c, A, k, key) => { const M = A.medic; return ["自己每秒回 " + k.regen + " 血，身边的人质每秒回 " + M.heal + " 血。" + key("血包", "skill") + "放一个血包，捡的人和他身边的人质各回 " + CONFIG.medkit.heal + " 血，每 " + M.cool + " 秒一次，地上最多 " + M.max + " 个。", "跟着人质走，不要离太远。谁的血少了，就把血包放在他旁边。", "喜欢照顾大家的人"]; }
-  },
-  _pc: v => Math.round(v * 100) + "%",
+  open: false, _from: null, _mode: "",
   _num: v => String(Math.round(v * 10) / 10),
   // 一个角色现在的数字；base 没升级的
   stat(c) { const o = { base: {} }; for (const k of ["hp", "speed", "regen"]) { o.base[k] = c[k]; o[k] = +BOOK._num(PEOPLE.stat(c, k, GEAR.lv(SAVE.data, c.id + "." + k))); } o.dmg = o.base.dmg = c.dmg; o.speed = Math.round(o.speed); return o; },
@@ -9663,12 +9702,12 @@ const BOOK = {
   text(id) {
     const c = byId(CONFIG.chars, id), k = BOOK.stat(c), touch = INPUT.isTouch || UI._coarse;
     const key = (btn, act, buy) => touch ? "点" + (buy ? "放路障的按钮" : "「" + btn + "」") : "按 " + (INPUT.keys ? INPUT.label(act, true) : { skill: "E", wall: "Q" }[act]) + (buy || btn === "路障" || btn === "炮台" ? "" : " ");
-    const [abil, play, who] = BOOK._SAY[id] ? BOOK._SAY[id](c, CONFIG.abil, k, key) : ["", c.desc, ""];
+    const [abil, play, who] = c.book ? c.book(c, c.abil, k, key) : ["", c.desc, ""];
     return { name: c.name, abil: abil + (!c.regen && k.regen ? "升级后自己每秒回 " + k.regen + " 血。" : ""), play, who,
       bars: [["血量", k.hp, k.base.hp, String(k.hp)], ["速度", k.speed, k.base.speed, String(k.speed)], ["伤害", k.dmg, k.base.dmg, k.dmg + " 倍"]] };
   },
   _build() {
-    const B = UI._el("section"), top = UI._el("div", "bar top"), list = UI._el("div", "scroll"), h = UI._el("h2", "", "角色说明"), x = UI._el("button", "", "关闭");
+    const B = UI._el("section"), top = UI._el("div", "bar top"), list = UI._el("div", "scroll"), h = UI._el("h2"), x = UI._el("button", "", "关闭");
     B.id = "charBook"; B.hidden = true; B.tabIndex = -1; B.setAttribute("role", "dialog"); B.setAttribute("aria-modal", "true"); h.id = "charBookT"; B.setAttribute("aria-labelledby", h.id);
     x.type = "button"; x.id = "charBookX"; list.id = "charBookList"; top.append(h, x); B.append(top, list); UI._id("stage").append(B);
     B.addEventListener("click", e => { if (e.target === x || !e.target.closest(".cbOne,.bar")) BOOK.hide(); });
@@ -9692,7 +9731,8 @@ const BOOK = {
     if (up) L.append(UI._el("p", "cbUp", "绿色那一段是你升级多出来的。"));
   },
   show(from) {
-    if (BOOK.open || !["pick", "lobby"].includes(APP.mode)) return; if (!UI._id("charBook")) BOOK._build();
+    if (BOOK.open || !["menu", "pick", "lobby"].includes(APP.mode)) return; if (!UI._id("charBook")) BOOK._build();
+    BOOK._mode = APP.mode; UI._id("charBookT").textContent = APP.mode === "menu" ? "主角图鉴" : "角色说明";
     BOOK.open = true; BOOK._from = from || null; BOOK._fill(); const B = UI._id("charBook"); B.hidden = false; for (const s of document.querySelectorAll(".screen")) s.inert = true; UI._id("charBookList").scrollTop = 0; UI._id("charBookX").focus({ preventScroll: true });
   },
   hide() {
@@ -9708,7 +9748,7 @@ const BOOK = {
 {
   const fresh = ABIL.fresh, show = UI.show;
   ABIL.fresh = box => { fresh.call(ABIL, box); BOOK.button(box); };
-  UI.show = function (mode, g) { if (mode !== "pick" && mode !== "lobby") BOOK.hide(); return show.call(UI, mode, g); };
+  UI.show = function (mode, g) { if (mode !== BOOK._mode) BOOK.hide(); return show.call(UI, mode, g); };
 }
 </script>
 <script>
