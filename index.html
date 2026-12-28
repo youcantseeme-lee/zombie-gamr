@@ -8366,8 +8366,12 @@ const INPUT = {
     }
     return clamp(v + t, 0, max);
   },
+  // 刚锁住、刚全屏那一下，浏览器会乱报一大步；平常偶尔也会。这种不算，不然准星会飞走
+  _SETTLE: 150, _calmAt: -9999,
+  _jump(e, s) { return performance.now() - INPUT._calmAt < INPUT._SETTLE || Math.abs(e.movementX) > s.w * 0.45 || Math.abs(e.movementY) > s.h * 0.6; },
   _glide(e) {   // 滑鼠动了，移动准星
     const s = INPUT._spot(e), lock = INPUT._locked, from = lock ? null : INPUT._real || s, m = INPUT._mouse || s, k = INPUT.sens, u = INPUT._unit;
+    if (lock && INPUT._jump(e, s)) return;
     const dx = lock ? (e.movementX || 0) * u : s.x - from.x, dy = lock ? (e.movementY || 0) * u : s.y - from.y;
     INPUT._mouse = { ...s, x: INPUT._step(m.x, dx, s.w, from && from.x, k), y: INPUT._step(m.y, dy, s.h, from && from.y, k) };
     if (!lock) INPUT._real = s;
@@ -8388,6 +8392,7 @@ const INPUT = {
   _noLock() { if (INPUT._asking) { INPUT._asking = false; if (!INPUT._soft) INPUT._fails++; } },
   _unlock() { if (INPUT._locked) { INPUT._letGo = true; document.exitPointerLock(); } },
   _lockChange() {
+    INPUT._calmAt = performance.now();
     if (INPUT._locked) { INPUT._asking = INPUT._letGo = false; INPUT._fails = 0; INPUT._askAt = -9999; if (!INPUT._own || !INPUT._want) INPUT._unlock(); INPUT._show(); return; }   // 锁到时已经暂停了就马上放开
     const mine = INPUT._letGo; INPUT._letGo = false; INPUT._show(); if (mine) return;
     if (typeof FULL !== "undefined" && FULL.busy) { INPUT.relock(); return; }   // 是进出全屏放开的，不是你按 Esc
@@ -8666,7 +8671,7 @@ const FULL = {
     try { K.lock(FULL._list())?.then?.(() => { FULL._held = FULL.on; }, () => { FULL._held = false; }); } catch (e) { FULL._held = false; }
   },
   _change() {
-    const mine = FULL._mine; FULL._mine = false; FULL._hold(); FULL.fresh();
+    const mine = FULL._mine; FULL._mine = false; INPUT._calmAt = performance.now(); FULL._hold(); FULL.fresh();
     if (FULL.on) INPUT.relock(); else if (!mine && APP.mode === "play") APP.pause();   // 不小心离开全屏：先停下来
   },
   fresh() { for (const b of document.querySelectorAll("[data-act=full]")) { b.hidden = !FULL.can; b.textContent = FULL.on ? "离开全屏" : "全屏"; } },
