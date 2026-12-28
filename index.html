@@ -971,21 +971,21 @@ const CONFIG = {
 
   // ---------- 11 种僵尸 ----------  size 大小, hp 血, speed 速度, bite 咬一口扣多少, coin 金币, luck 打死有几成机会给（1 = 一定给）, threat 出现顺序(1 最早), weight 出现多不多
   zombies: [
-    { id: "normal",  name: "普通",   desc: "没有特别",           size: 14, hp: 69,   speed: 80,  bite: 8,  coin: 1, luck: .3,  threat: 1, weight: 10,  color: "#a3cf62" },
-    { id: "fast",    name: "快跑",   desc: "跑得很快",           size: 12, hp: 50,   speed: 165, bite: 7,  coin: 1, luck: .3,  threat: 1.5, weight: 5, color: "#d3de55" },
-    { id: "split",   name: "分裂",   desc: "死了变成三只小的",   size: 22, hp: 188,   speed: 76,  bite: 10, coin: 2, luck: .4,  threat: 2, weight: 3,   color: "#f0cf4a", into: 3 },
-    { id: "spit",    name: "吐酸",   desc: "远远吐酸液",         size: 19, hp: 150,   speed: 74,  bite: 8,  coin: 3, luck: .45,  threat: 2.5, weight: 3, color: "#f2b035", range: 330, acid: 11, every: 2.4 },
-    { id: "bomb",    name: "自爆",   desc: "靠近或被打死会爆炸", size: 18, hp: 113,   speed: 105, bite: 0,  coin: 3, luck: .45,  threat: 3, weight: 2.5, color: "#f0923a", blast: 95, boom: 30, fuse: 0.55 },
-    { id: "ghost",   name: "隐身",   desc: "有时几乎看不见",     size: 17, hp: 156,   speed: 100, bite: 12, coin: 3, luck: .45,  threat: 4, weight: 2,   color: "#d9cfe6", hide: 2.6, showFor: 1.8 },
-    { id: "heal",    name: "治疗",   desc: "帮旁边的僵尸回血",   size: 24, hp: 298,   speed: 70,  bite: 8,  coin: 5, luck: .5,  threat: 4, weight: 1.2, color: "#f08fae", range: 150, power: 9 },
-    { id: "charge",  name: "冲撞",   desc: "停一下就猛冲过来",   size: 28, hp: 469,  speed: 72,  bite: 20, coin: 5, luck: .5,  threat: 5, weight: 1.8, color: "#ea6638", range: 340, windup: 0.7, dash: 520, dashTime: 0.7, every: 4 },
-    { id: "fat",     name: "肉多",   desc: "血很厚，走得慢",     size: 40, hp: 630,  speed: 52,  bite: 24, coin: 8, luck: .6,  threat: 5, weight: 1.3, color: "#db392f" },
-    { id: "boss",    name: "首领",   desc: "会叫小僵尸出来",     size: 60, hp: 2250, speed: 50,  bite: 36, coin: 40, luck: 1, threat: 99, weight: 0,  color: "#a5122a", boss: true, every: 7, calls: 4,
+    { id: "normal",  name: "普通",   desc: "没有特别",           size: 14, hp: 76,   speed: 80,  bite: 8,  coin: 1, luck: .3,  threat: 1, weight: 10,  color: "#a3cf62" },
+    { id: "fast",    name: "快跑",   desc: "跑得很快",           size: 12, hp: 55,   speed: 165, bite: 7,  coin: 1, luck: .3,  threat: 1.5, weight: 5, color: "#d3de55" },
+    { id: "split",   name: "分裂",   desc: "死了变成三只小的",   size: 22, hp: 207,   speed: 76,  bite: 10, coin: 2, luck: .4,  threat: 2, weight: 3,   color: "#f0cf4a", into: 3 },
+    { id: "spit",    name: "吐酸",   desc: "远远吐酸液",         size: 19, hp: 165,   speed: 74,  bite: 8,  coin: 3, luck: .45,  threat: 2.5, weight: 3, color: "#f2b035", range: 330, acid: 11, every: 2.4 },
+    { id: "bomb",    name: "自爆",   desc: "靠近或被打死会爆炸", size: 18, hp: 124,   speed: 105, bite: 0,  coin: 3, luck: .45,  threat: 3, weight: 2.5, color: "#f0923a", blast: 95, boom: 30, fuse: 0.55 },
+    { id: "ghost",   name: "隐身",   desc: "有时几乎看不见",     size: 17, hp: 172,   speed: 100, bite: 12, coin: 3, luck: .45,  threat: 4, weight: 2,   color: "#d9cfe6", hide: 2.6, showFor: 1.8 },
+    { id: "heal",    name: "治疗",   desc: "帮旁边的僵尸回血",   size: 24, hp: 328,   speed: 70,  bite: 8,  coin: 5, luck: .5,  threat: 4, weight: 1.2, color: "#f08fae", range: 150, power: 9 },
+    { id: "charge",  name: "冲撞",   desc: "停一下就猛冲过来",   size: 28, hp: 516,  speed: 72,  bite: 20, coin: 5, luck: .5,  threat: 5, weight: 1.8, color: "#ea6638", range: 340, windup: 0.7, dash: 520, dashTime: 0.7, every: 4 },
+    { id: "fat",     name: "肉多",   desc: "血很厚，走得慢",     size: 40, hp: 693,  speed: 52,  bite: 24, coin: 8, luck: .6,  threat: 5, weight: 1.3, color: "#db392f" },
+    { id: "boss",    name: "首领",   desc: "会叫小僵尸出来",     size: 60, hp: 2475, speed: 50,  bite: 36, coin: 40, luck: 1, threat: 99, weight: 0,  color: "#a5122a", boss: true, every: 7, calls: 4,
       mini: { chance: 0.04, most: 1, hp: 0.5, coin: 0.5, size: 0.72 } },   // 最后两波起，每只「普通」有几成机会换成小一号的首领（0 = 关掉）, 同时最多几只, 血、金币、大小的倍数
     // 裂王：只有难度写了 split 的才有（现在是极限），一只，在最后一波。打死分成 into 只，血一直除，直到「没乘难度和人数的血」低于 until 的才真的死
     // coin 整只打完总共几个, shrink 每一层大小和伤害的倍数, quick 每一层速度的倍数, 重踩：stomp 伤害, reach 半径是身体几倍, windup 预告几秒, every 隔几秒, stompers 前几层会踩
-    { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 15000, speed: 46, bite: 30, coin: 120, luck: 1, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
-      into: 2, until: 500, shrink: 0.8, quick: 1.1, stomp: 24, reach: 2.4, windup: 0.8, every: 4, stompers: 4 }
+    { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 16500, speed: 46, bite: 30, coin: 120, luck: 1, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
+      into: 2, until: 550, shrink: 0.8, quick: 1.1, stomp: 24, reach: 2.4, windup: 0.8, every: 4, stompers: 4 }
   ],
   smallCoin: { coin: 1, luck: 0.15 },                        // 小只的（分裂出来的、首领叫出来的）：给几个金币、几成机会
   maxZombies: 110,                                          // 一个人玩时，场上最多同时几只（再多就排队）
@@ -4363,7 +4363,7 @@ Object.assign(ZOMBIES, {
     return small ? { hp: d.hp * K.childHp, r: d.size * K.childSize, sp: d.speed * K.childSpeed, bite: d.bite / 2, ...CONFIG.smallCoin }
       : { hp: d.hp, r: d.size, sp: d.speed, bite: d.bite, coin: d.coin, luck: d.luck };
   },
-  layers(d) { let n = 1; for (let h = d.hp; h >= d.until; h /= d.into) n++; return n; },   // 总共几层（15000 → 6 层）
+  layers(d) { let n = 1; for (let h = d.hp; h >= d.until; h /= d.into) n++; return n; },   // 总共几层（16500 → 6 层）
 
   // 死了：分成两只。不看场上上限，分出来的一定要出来
   _part(g, z, d) {
