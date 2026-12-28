@@ -550,6 +550,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
         <button data-act="chars" id="charsBtn" type="button" aria-haspopup="dialog">主角图鉴</button>
         <button data-act="guide" type="button">僵尸图鉴</button>
         <button data-act="keys" type="button">设置</button>
+        <button class="pc" data-act="full" type="button" hidden>全屏</button>
       </div>
       <p class="soft pc" id="menuKeys"></p>
       <p class="soft phone">左边摇杆走，右边摇杆瞄准开枪</p>
@@ -635,6 +636,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       <h2>暂停了</h2>
       <button class="go" data-main data-act="resume" type="button">继续</button>
       <button id="muteBtn" type="button">声音：开</button>
+      <button class="pc" data-act="full" type="button" hidden>全屏</button>
       <button data-act="keys" type="button">设置</button>
       <button data-act="quit" type="button">放弃这局（金币留着）</button>
     </div>
@@ -8324,6 +8326,8 @@ const INPUT = {
     Minus: ["-"], Equal: ["="], BracketLeft: ["["], BracketRight: ["]"], Backslash: ["\\"], Semicolon: [";"], Quote: ["'"], Comma: [","], Period: ["."], Slash: ["/"], Backquote: ["`"],
     NumpadAdd: ["小键盘 +", "小+"], NumpadSubtract: ["小键盘 -", "小-"], NumpadMultiply: ["小键盘 *", "小*"], NumpadDivide: ["小键盘 /", "小/"], NumpadDecimal: ["小键盘 .", "小."], NumpadEnter: ["小键盘回车", "小回车"] },
 
+  _STOP: ["AltLeft", "AltRight", "Tab", "F1", "F3", "F6", "F7", "F10", "Backspace", "Slash", "Quote", "ContextMenu"],   // 打的时候这些键不让浏览器用（F5、F11、F12 照旧）
+
   isTouch: false,
   _keys: new Set(), _tap: false, _mouse: null, _view: null, _once: {}, _wheelAt: -999, _skip: null,
   _walk: null, _aim: null,   // 摇杆：{ id 手指, bx,by 圆环中心, x,y 推了多少(-1..1) }
@@ -8337,12 +8341,20 @@ const INPUT = {
     return INPUT.isTouch || !m || !v ? null : { x: v.cam.x + m.x / v.S, y: v.cam.y + m.y / v.S };
   },
   // ---------- 灵敏度 ----------
-  // 是 1 时完全照旧（准星就在滑鼠上）。不是 1 时准星自己算：滑鼠移动多少 × 灵敏度；点一下画面会锁住滑鼠，锁不到就用滑鼠的位置差来算
+  // 打的时候滑鼠会锁在游戏里（设置可以关），锁着时准星自己算。没锁：是 1 时准星就在滑鼠上；不是 1 时也自己算：滑鼠移动多少 × 灵敏度；点一下画面会锁住滑鼠，锁不到就用滑鼠的位置差来算
   _EDGE: 0.2, _LIP: 12,      // 没锁住时：滑鼠离边不到画面的几成，准星就开始赶上去；离边几像素就当作到边了（不然慢速时准星到不了边）
   _COOL: 1500, _TRIES: 3,    // 锁不到、或按 Esc 解锁后，几毫秒内不再试（浏览器规定）；连续几次锁不到就不再试
-  _real: null, _asking: false, _fails: 0, _askAt: -9999, _letGo: false, _lostAt: -9999,   // _real：没锁住时滑鼠真正的位置
+  _real: null, _asking: false, _fails: 0, _askAt: -9999, _sentAt: -9999, _soft: false, _letGo: false, _lostAt: -9999,   // _real：没锁住时滑鼠真正的位置
   get sens() { const v = APP.opt?.("sens"); return v > 0 ? v : 1; },
-  get _own() { return INPUT._playing() && !INPUT.isTouch && Math.abs(INPUT.sens - 1) > 0.01; },   // 现在准星是不是自己算
+  get _own() { return INPUT._playing() && !INPUT.isTouch && (Math.abs(INPUT.sens - 1) > 0.01 || INPUT._locked); },   // 现在准星是不是自己算
+  get canLock() { return !!INPUT._cv?.requestPointerLock && INPUT._fails < INPUT._TRIES; },
+  get _want() { return Math.abs(INPUT.sens - 1) > 0.01 || !!APP.opt?.("hold"); },   // 要不要锁
+  // 有的浏览器放大网页或 Windows 放大字体时，「走了几像素」跟画面的像素不一样大。没锁时先量好一格是多少，锁着时照样乘，速度才跟平常一样
+  _cal: { c: 0, m: 0 }, get _unit() { const { c, m } = INPUT._cal; return m > 300 ? clamp(c / m, 0.3, 3) : 1; },
+  _measure(e, s) {
+    const f = INPUT._real, K = INPUT._cal, m = Math.abs(e.movementX) + Math.abs(e.movementY); if (!f || !(m > 0) || m > 400) return;
+    const c = Math.abs(s.x - f.x) + Math.abs(s.y - f.y); if (c > 0 && c < 400) { K.c += c; K.m += m; if (K.m > 3000) { K.c /= 2; K.m /= 2; } }
+  },
   get _locked() { return !!INPUT._cv && document.pointerLockElement === INPUT._cv; },
   // 一个方向走一步。v 准星, d 滑鼠走了多少, real 滑鼠走之前的位置（锁住时没有）
   _step(v, d, max, real, k) {
@@ -8355,22 +8367,30 @@ const INPUT = {
     return clamp(v + t, 0, max);
   },
   _glide(e) {   // 滑鼠动了，移动准星
-    const s = INPUT._spot(e), lock = INPUT._locked, from = lock ? null : INPUT._real || s, m = INPUT._mouse || s, k = INPUT.sens;
-    const dx = lock ? e.movementX || 0 : s.x - from.x, dy = lock ? e.movementY || 0 : s.y - from.y;
+    const s = INPUT._spot(e), lock = INPUT._locked, from = lock ? null : INPUT._real || s, m = INPUT._mouse || s, k = INPUT.sens, u = INPUT._unit;
+    const dx = lock ? (e.movementX || 0) * u : s.x - from.x, dy = lock ? (e.movementY || 0) * u : s.y - from.y;
     INPUT._mouse = { ...s, x: INPUT._step(m.x, dx, s.w, from && from.x, k), y: INPUT._step(m.y, dy, s.h, from && from.y, k) };
     if (!lock) INPUT._real = s;
   },
   _lock() {   // 只能在点击里叫
     const cv = INPUT._cv, t = performance.now();
-    if (INPUT._locked || INPUT._asking || INPUT._fails >= INPUT._TRIES || t - INPUT._askAt < INPUT._COOL || t - INPUT._lostAt < INPUT._COOL || !cv.requestPointerLock) return;
-    INPUT._asking = true; INPUT._askAt = t;
+    if (INPUT._asking && t - INPUT._sentAt > INPUT._COOL) INPUT._asking = false;   // 浏览器一直没回话
+    if (!INPUT._want || INPUT._locked || INPUT._asking || INPUT._fails >= INPUT._TRIES || t - INPUT._askAt < INPUT._COOL || t - INPUT._lostAt < INPUT._COOL || !cv.requestPointerLock) return;
+    INPUT._asking = true; INPUT._soft = false; INPUT._askAt = INPUT._sentAt = t;
     try { cv.requestPointerLock()?.catch?.(INPUT._noLock); } catch (x) { INPUT._noLock(); }
   },
-  _noLock() { if (INPUT._asking) { INPUT._asking = false; INPUT._fails++; } },
+  // 不在点击里也试一次（开打、选完卡、刚进全屏）：锁不到没关系，下一次点击再锁，不算失败
+  relock() {
+    const cv = INPUT._cv, t = performance.now();
+    if (!INPUT._want || !INPUT._playing() || INPUT.isTouch || UI._coarse || INPUT._locked || INPUT._asking || !INPUT.canLock || t - INPUT._lostAt < INPUT._COOL) return;
+    INPUT._asking = INPUT._soft = true; INPUT._sentAt = t; try { cv.requestPointerLock()?.catch?.(INPUT._noLock); } catch (x) { INPUT._noLock(); }
+  },
+  _noLock() { if (INPUT._asking) { INPUT._asking = false; if (!INPUT._soft) INPUT._fails++; } },
   _unlock() { if (INPUT._locked) { INPUT._letGo = true; document.exitPointerLock(); } },
   _lockChange() {
-    if (INPUT._locked) { INPUT._asking = INPUT._letGo = false; INPUT._fails = 0; INPUT._askAt = -9999; if (!INPUT._own) INPUT._unlock(); return; }   // 锁到时已经暂停了就马上放开
-    const mine = INPUT._letGo; INPUT._letGo = false; if (mine) return;
+    if (INPUT._locked) { INPUT._asking = INPUT._letGo = false; INPUT._fails = 0; INPUT._askAt = -9999; if (!INPUT._own || !INPUT._want) INPUT._unlock(); INPUT._show(); return; }   // 锁到时已经暂停了就马上放开
+    const mine = INPUT._letGo; INPUT._letGo = false; INPUT._show(); if (mine) return;
+    if (typeof FULL !== "undefined" && FULL.busy) { INPUT.relock(); return; }   // 是进出全屏放开的，不是你按 Esc
     INPUT._lostAt = performance.now(); APP.pause?.();   // 按 Esc 或切走：浏览器自己解锁，游戏暂停
   },
   _hudBtn() {   // 准星（不是真的滑鼠）现在在哪个按钮上
@@ -8485,8 +8505,10 @@ const INPUT = {
       if (!e.repeat) INPUT._got(e.code === "Escape" ? null : e.code); return;
     }
     if (e.key === "Meta") INPUT._keys.clear();   // Mac 按住 Cmd 时收不到其他键放开
-    if (e.ctrlKey || e.metaKey || e.altKey || e === INPUT._skip) return;
-    if (!INPUT._playing()) { if (INPUT._MOVE[INPUT._map[e.code]] && (APP.mode === "cards" || APP.mode === "pause")) INPUT._keys.add(e.code); return; }   // 选卡时先按住方向也算
+    const mod = e.ctrlKey || e.altKey, play = INPUT._playing();
+    if (play && !e.metaKey && (mod || INPUT._STOP.includes(e.code))) e.preventDefault();   // 打的时候不小心按到 Ctrl、Alt、F1、Tab：不要跳出浏览器的东西
+    if (e.metaKey || mod && !play || e === INPUT._skip) return;
+    if (!play) { if (INPUT._MOVE[INPUT._map[e.code]] && (APP.mode === "cards" || APP.mode === "pause")) INPUT._keys.add(e.code); return; }   // 选卡时先按住方向也算
     if (INPUT._map[e.code] === "pause" || !INPUT._hit(e.code, e.repeat)) return;   // 键盘的暂停由 UI 管
     e.preventDefault(); SOUND.unlock();
   },
@@ -8497,7 +8519,7 @@ const INPUT = {
   },
   _roll(e) {
     const y = e.deltaY || (e.shiftKey ? e.deltaX : 0);   // 按着 Shift 滚，浏览器会当成左右滚
-    if (!INPUT._playing() || e.ctrlKey || !y) return;
+    if (!INPUT._playing()) return; if (e.ctrlKey) e.preventDefault(); if (!y) return;   // 按着 Ctrl 滚：不要放大网页
     e.preventDefault(); const t = performance.now(); if (t - INPUT._wheelAt < INPUT._WHEEL) return;
     INPUT._wheelAt = t; INPUT._hit(y > 0 ? "WheelDown" : "WheelUp");
   },
@@ -8535,6 +8557,7 @@ const INPUT = {
       INPUT._eatClick = e.button === 0; if (b) return;   // 真滑鼠底下的按钮不算
       INPUT._lock();
     } else if (e.target !== INPUT._cv) return;
+    if (!f) { if (!own) INPUT._lock(); if (typeof FULL !== "undefined") FULL.auto(); }   // 先锁滑鼠再全屏（全屏会用掉这一下点击）。朋友开的局你没按过开始，第一下点击才进得了全屏
     const s = INPUT._spot(e);
     if (!f) {
       if (!own) INPUT._mouse = INPUT._real = s; if (!INPUT._hit(code)) return;
@@ -8548,6 +8571,7 @@ const INPUT = {
   _drag(e) {
     if (!INPUT._finger(e)) {
       if (e.pointerType === "mouse") INPUT._setTouch(false);   // 触控笔电改用滑鼠
+      if (!INPUT._locked) INPUT._measure(e, INPUT._spot(e));
       if (INPUT._own) INPUT._glide(e); else if (!INPUT._locked) INPUT._mouse = INPUT._real = INPUT._spot(e);
       INPUT._drop(e.buttons);
       if (e.button >= 0 && e.buttons & [1, 4, 2, 8, 16][e.button] && (e.target === INPUT._cv || INPUT._own) && INPUT._playing()) INPUT._hit("Mouse" + e.button);   // 右键按着时再按左键
@@ -8610,6 +8634,48 @@ const INPUT = {
   }
 };
 CONFIG.options.push({ id: "sens", name: "鼠标灵敏度", kind: "range", min: 0.2, max: 3, step: 0.1, def: 1, pc: true, show: v => Math.abs(v - 1) < 0.01 ? "原来" : v < 1 ? "慢 " + v : "快 " + v, extra: () => INPUT._tryBox() });
+</script>
+<script>
+/* ==================== 全屏（电脑）====================
+   给别的部分用：FULL.can 这里准不准全屏, FULL.on 现在是不是全屏, FULL.enter() 进去（一定要在点击里叫，而且要在锁滑鼠之后）, FULL.leave() 出来,
+   FULL.auto() 开打、继续时自动进去（设置里可以关；自己按了「离开全屏」就不会再自动进去，直到再按「全屏」）。
+   全屏时把游戏用的键也锁住（Chrome、Edge 才有），Ctrl＋W 这种就不会关掉网页，Esc 是暂停；按住 Esc 两秒才离开全屏。
+   滑鼠锁在游戏里是 85_input.js 的 _lock。手机的部分不在这里：auto() 遇到手机什么都不做。 */
+CONFIG.options.push({ id: "full", name: "开打自动全屏", kind: "switch", def: true, pc: true, when: () => FULL.can },
+  { id: "hold", name: "打的时候锁住鼠标", kind: "switch", def: true, pc: true, when: () => !!HTMLCanvasElement.prototype.requestPointerLock });
+const FULL = {
+  _BUSY: 1200,                // 进出全屏那一下，几毫秒内浏览器自己放开滑鼠不算你按 Esc
+  _askAt: -9999, _mine: false, _no: false, _held: false,
+  get can() { return !!(document.fullscreenEnabled && document.documentElement.requestFullscreen); },
+  get on() { return !!document.fullscreenElement; },
+  get busy() { return performance.now() - FULL._askAt < FULL._BUSY; },
+  get keys() { return FULL.on && FULL._held; },   // 键盘现在是不是也锁着
+  enter() {
+    if (!FULL.can || FULL.on) return; FULL._askAt = performance.now();
+    try { document.documentElement.requestFullscreen({ navigationUI: "hide" })?.catch?.(() => { FULL._askAt = -9999; }); } catch (e) { FULL._askAt = -9999; }
+  },
+  leave() { if (!FULL.on) return; FULL._mine = true; try { document.exitFullscreen()?.catch?.(() => { FULL._mine = false; }); } catch (e) { FULL._mine = false; } },
+  auto() { if (!FULL._no && !UI._coarse && !INPUT.isTouch && APP.opt("full")) FULL.enter(); },
+  // 按钮：进去或出来
+  flip() { if (FULL.on) { FULL._no = true; FULL.leave(); } else { FULL._no = false; FULL.enter(); } },
+  // 游戏用到的键，加上会关网页、开新分页的 W、T、N。不锁 Tab 和 Windows 键，所以 Alt＋Tab 照样换视窗
+  _list() { return [...new Set(["Escape", "KeyW", "KeyT", "KeyN", "KeyR", ...Object.keys(INPUT._map).filter(c => !/^(Mouse|Wheel)/.test(c))])]; },
+  _hold() {
+    const K = navigator.keyboard; if (!K || !K.lock) return;
+    if (!FULL.on) { FULL._held = false; K.unlock?.(); return; }
+    try { K.lock(FULL._list())?.then?.(() => { FULL._held = FULL.on; }, () => { FULL._held = false; }); } catch (e) { FULL._held = false; }
+  },
+  _change() {
+    const mine = FULL._mine; FULL._mine = false; FULL._hold(); FULL.fresh();
+    if (FULL.on) INPUT.relock(); else if (!mine && APP.mode === "play") APP.pause();   // 不小心离开全屏：先停下来
+  },
+  fresh() { for (const b of document.querySelectorAll("[data-act=full]")) { b.hidden = !FULL.can; b.textContent = FULL.on ? "离开全屏" : "全屏"; } },
+  init() {
+    document.addEventListener("fullscreenchange", FULL._change); FULL.fresh();
+    // 开打、继续、选完卡：滑鼠马上锁回去；改过按键也重新锁一次键盘
+    const go = APP.go; APP.go = function (mode) { go.call(APP, mode); if (mode === "play") { INPUT.relock(); if (FULL.on) FULL._hold(); } };
+  }
+};
 </script>
 <script>
 /* 道具的声音：丢出去一声轻轻的「呼」、玻璃瓶碎了烧起来、急救包 */
@@ -8751,8 +8817,8 @@ const UI = {
   },
   _act(a) {
     const A = UI.app; if (a === "menu" && UI._gunBack() || LOBBY.act(a)) return;   // 多人的按钮
-    if (a === "start") UI._wait(() => A.start()); else if (a === "resume") A.resume(); else if (a === "quit") A.quit();
-    else if (a === "keys") A.openKeys(); else if (a === "keysBack") A.closeKeys(); else if (a === "keysReset") UI._keysReset(); else if (a === "chars") BOOK.show(UI._id("charsBtn")); else A.go(a);
+    if (a === "start") UI._wait(() => { A.start(); FULL.auto(); }); else if (a === "resume") { A.resume(); FULL.auto(); } else if (a === "quit") A.quit();
+    else if (a === "keys") A.openKeys(); else if (a === "keysBack") A.closeKeys(); else if (a === "keysReset") UI._keysReset(); else if (a === "full") FULL.flip(); else if (a === "chars") BOOK.show(UI._id("charsBtn")); else A.go(a);
   },
   _key(e) {
     const m = UI.app.mode; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -8943,6 +9009,7 @@ const UI = {
   // ---------- 设置：拉条和开关（内容在 CONFIG.options） ----------
   _buildOpts() {
     for (const s of CONFIG.options) {
+      if (s.when && !s.when()) continue;   // 这里用不到的（例如浏览器不准全屏）
       const row = UI._el("label", "optRow"), i = UI._el("input"), v = UI._el("b"); i.dataset.opt = s.id; i.type = s.kind === "range" ? "range" : "checkbox";
       if (s.kind === "range") { i.min = s.min; i.max = s.max; i.step = s.step; }
       i.addEventListener("input", () => { UI.app.setOpt(s.id, s.kind === "range" ? +i.value : i.checked); UI._optsFresh(); });
@@ -9479,7 +9546,7 @@ const LOBBY = {
     if (a === "name") { LOBBY.ask(); return true; }
     if (a === "lobbyBack") { if (LOBBY.busy) LOBBY.net().leave(); else if (LOBBY.on) LOBBY.leave(); else { LOBBY.msg = ""; APP.go("menu"); } return true; }
     if (a === "ready") { SOUND.unlock(); LOBBY.net().ready(!LOBBY.ok); return true; }
-    if (a === "begin") { if (LOBBY.host && !LOBBY.late().length) { SOUND.unlock(); LOBBY._sendGame(); UI._wait(() => LOBBY.net().begin()); } return true; }
+    if (a === "begin") { if (LOBBY.host && !LOBBY.late().length) { SOUND.unlock(); LOBBY._sendGame(); UI._wait(() => { LOBBY.net().begin(); FULL.auto(); }); } return true; }
     if (a === "shop") { LOBBY._shop = LOBBY.on || APP.mode === "lobby"; return false; }
     if ((a === "menu" || a === "pick") && APP.mode === "shop" && LOBBY._shop) { APP.go("lobby"); return true; }
     if (a === "menu" && APP.mode === "lobby") { if (!LOBBY.on) LOBBY.act("lobbyBack"); return true; }   // 在房间里按 Esc 不会离开
@@ -10031,11 +10098,11 @@ const APP = {
   },
   boot(old) {
     APP.stage = document.getElementById("stage"); APP.cv = document.getElementById("cv"); APP.ctx = APP.cv.getContext("2d");
-    SAVE.load(); SOUND.setMuted(SAVE.data.muted); INPUT.use(SAVE.data.keys); UI.init(APP); INPUT.init(APP.stage, APP.cv); LOBBY.boot(old); SAVECODE.build();
+    SAVE.load(); SOUND.setMuted(SAVE.data.muted); INPUT.use(SAVE.data.keys); UI.init(APP); INPUT.init(APP.stage, APP.cv); FULL.init(); LOBBY.boot(old); SAVECODE.build();
     new ResizeObserver(() => APP.resize()).observe(APP.stage); APP.resize();
     // 打到一半要关网页或重新整理：浏览器先问一次。网页自己更新时（刚拍过 snap）不问，那一局会接着
     window.addEventListener("beforeunload", e => { if (APP.g && !APP.g.over && !APP.paid && !(performance.now() - APP.snapAt < 5000)) { e.preventDefault(); e.returnValue = ""; } });
-    window.addEventListener("blur", () => { if (!LOBBY.on) APP.pause(); });   // 多人时游戏不停，所以也不用开菜单
+    window.addEventListener("blur", () => { if (!LOBBY.on && !FULL.busy) APP.pause(); });   // 多人时游戏不停，所以也不用开菜单
     document.addEventListener("visibilitychange", () => { if (document.hidden && !LOBBY.on) APP.pause(); });
     if (old && old.g && old.g.v === 2 && !old.g.over) {   // 网页更新时正在玩的那一局会留着
       APP.g = old.g; APP.g.events = [];
