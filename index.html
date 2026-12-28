@@ -146,6 +146,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .up .l{grid-area:l;display:flex;gap:3px}.up .v{grid-area:v;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up .l i{width:14px;height:12px;background:#6b5660}.up .l i.on{background:var(--good)}
 .up .l.ten,.att .l.ten{display:grid;grid-template-columns:repeat(5,minmax(0,14px));gap:3px;min-width:0}.att .l.ten{width:72px}.up .l.ten i,.att .l.ten i{width:auto;height:7px}   /* 十级：两排，一排五格 */
+.up .l.fif{gap:2px 3px}.up .l.fif i{height:5px}   /* 十五级：三排 */
+.mine>.ups+.gunHint{margin-top:-10px}
 .up[data-gear] .n{white-space:nowrap}   /* 名字最多四个字，不折行 */
 .turNow{grid-column:1/-1;margin:0;font-size:16px;color:var(--soft)}
 .turPick{grid-column:span 2;display:flex;gap:6px}.turPick button{flex:1;min-width:0;padding:8px 4px}
@@ -1057,11 +1059,12 @@ const CONFIG = {
     intro: { what: "飞出去会爆炸的火箭", good: "爆炸很大，一炮炸一群", weak: "射得慢，换弹很久", note: "炸到旁边的没算" },
     price: 500, dmg: 312.5, rate: 0.9, mag: 3,  reload: 2.6, pellets: 1, spread: 0.01,  speed: 480,  range: 900,  pierce: 0, blast: 150, push: 20, auto: true }
   ],
-  // 升级：每一级加多少（按原本的数字算），每一级的价钱。弹匣每级加一半，至少加 least 发；装弹时间每级快 0.18，满级约快一倍
+  // 升级：这里还是写以前那 5 级（每一级加多少、每一级的价钱），12_ten.js 会把每一级平均拆成 3 级，变成 15 级，升满一样强、总价一样
+  // 弹匣每级加一半，至少加 least 发，by = 哪把枪一次要多几颗；装弹时间每级快 0.18，满级约快一倍
   upgrades: {
     dmg:  { name: "伤害", add: 0.2,  prices: [60, 120, 220, 360, 550] },
     rate: { name: "射速", add: 0.12, prices: [60, 120, 220, 360, 550] },
-    mag:  { name: "弹匣", add: 0.5, least: 2, prices: [40, 80, 150, 250, 400] },
+    mag:  { name: "弹匣", add: 0.5, least: 2, by: { burstgun: 5 }, prices: [40, 80, 150, 250, 400] },
     reload: { name: "装弹时间", add: 0.18, prices: [40, 80, 150, 250, 400] }
   },
 
@@ -1216,7 +1219,7 @@ const GAME = {
   // opt = { char, map, level, wallet 带进来的金币, guns: {pistol:{dmg:0,rate:0,mag:0}, ...买过的枪} }
   create(opt) {
     const map = MAPS.build(opt.map);
-    const g = { v: 2, ten: 1, co: !!(opt.players && opt.players.length), me: 0, pick: null, t: 0, opt, map, over: false, win: false, nextId: 1,
+    const g = { v: 2, ten: 2, co: !!(opt.players && opt.players.length), me: 0, pick: null, t: 0, opt, map, over: false, win: false, nextId: 1,
       stage: "escort", stageT: 0,         // escort 护送 -> frenzy 发狂防守 -> board 上车 -> done
       carIn: null,                         // 发狂后，全部波的时间还剩几秒（null = 还没开始算）；最后一波不看时间，打完才算
       wave: 0,
@@ -1356,10 +1359,14 @@ CONFIG.gunKinds = [["副枪", ["pistol", "glock", "deagle"]], ["冲锋枪", ["sm
      price   每一级的价钱 = 以前升满总共要的钱 × 这个数（往上进到 5 的倍数）。前 7 个加起来是 1 = 跟以前升满一样多钱
      most    加太多会坏掉的数字，10 级全部加起来最多多少（没写 = 不限）
    各个表里的 prices 还是写以前那 3 个（4 个）价钱，mul、plus、add 还是写「以前每一级加多少」，TEN.grow 会换算好。
-   写 5 级、10 级或 1 级的不会动，照写的算。
+   写 10 级、15 级或 1 级的不会动，照写的算。
+
+   15 级：以前 5 级的（枪的伤害、射速、弹匣、装弹时间，角色血量，人质防弹衣，炮台伤害）用 TEN.fine，每一级平均拆成 3 级：升满一样强、总价一样，以前的 k 级就是现在的 3k 级。
+   特别武器还是 5 级（用碎片升），一级等于这里的 3 级（48_spec.js 的 SPEC.per）
 
    以前买过的：换成「不会比以前弱」的最低一级（3 级的 1 2 3 → 3 5 7，4 级的 1 2 3 4 → 2 4 5 7），改了 strong 会自己重新算。
-   存档：旧的栏位 gear、atts 照旧写 3 级、4 级的数字，十级的另外放在 ten。所以旧存档、旧存档码都读得到，还没重新整理的旧网页也不会把十级弄丢 */
+   存档：旧的栏位 gear、atts 照旧写 3 级、4 级的数字，十级的另外放在 ten。所以旧存档、旧存档码都读得到，还没重新整理的旧网页也不会把十级弄丢。
+   15 级的也一样：旧栏位 guns、gear 写以前的 5 级，15 级的放在 up15（跟 ten 分开，因为只会 10 级的旧网页会重写 ten，不认识的 up15 就原封不动留着） */
 CONFIG.ten = {
   strong: 1.6,
   price: [0.06, 0.08, 0.11, 0.14, 0.18, 0.2, 0.23, 0.35, 0.45, 0.6],
@@ -1375,33 +1382,47 @@ const TEN = {
     d.old = { n, s }; d.prices = C.price.map(k => last = Math.max(last + 5, Math.ceil(all * k / 5 - 1e-9) * 5));
     return d;
   },
+  // 5 级 → 15 级：parts 里的数字是「每一级加多少」，除以 3；一级的价钱拆成三份，越来越贵
+  fine(d, parts = [d]) {
+    if (d.prices.length !== 5) return d;
+    for (const o of parts) for (const k in o) if (typeof o[k] === "number") o[k] /= 3;
+    d.old = { n: 5, s: 1 }; d.prices = d.prices.flatMap(p => { const a = Math.round(p / 3 * 0.9), b = Math.round(p / 3); return [a, b, p - a - b]; });
+    return d;
+  },
   // 以前的 lv 级 → 现在几级；反过来：现在的 lv 级，用以前的级数写是几级（往小的算）
   now(d, lv) { const N = d.prices.length; if (!d.old) return Math.min(N, lv); return lv > 0 ? Math.min(N, Math.ceil(Math.min(lv, d.old.n) * N / (d.old.n * d.old.s) - 1e-9)) : 0; },
   was(d, lv) { if (!d.old) return lv; let v = 0; for (let i = 1; i <= d.old.n; i++) if (TEN.now(d, i) <= lv) v = i; return v; },
-  // 要放进 ten 的有哪些：换过的，还有一开始就写很多级的（旧网页不认识，会丢掉）。f(存档的哪一栏, 编号, 那一项)
+  // 要另外放的有哪些：换过的，还有一开始就写很多级的（旧网页不认识，会丢掉）。f(存档的哪一栏, 编号, 那一项, 放在 ten 还是 up15)
+  _in: d => d.old && d.old.n === 5 ? "up15" : "ten",
   each(f) {
-    for (const d of CONFIG.gear) if (d.old || d.prices.length > 7) f("gear", d.id, d);
-    for (const g in CONFIG.atts) for (const a of CONFIG.atts[g]) if (a.old || a.prices.length > 7) f("atts", g + "." + a.id, a);
+    for (const d of CONFIG.gear) if (d.old || d.prices.length > 7) f("gear", d.id, d, TEN._in(d));
+    for (const g in CONFIG.atts) for (const a of CONFIG.atts[g]) if (a.old || a.prices.length > 7) f("atts", g + "." + a.id, a, "ten");
   },
   _num: v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0,
   // 刚读到的存档 → 里面全部是现在的级数（两边都有就取高的）
   open(d) {
-    const o = k => d[k] && typeof d[k] === "object" ? d[k] : {}, T = o("ten"), r = { ...d, gear: { ...o("gear") }, atts: { ...o("atts") } }; delete r.ten;
-    TEN.each((k, id, u) => { const v = Math.max(TEN.now(u, TEN._num(r[k][id])), TEN._num((T[k] || {})[id])); if (v) r[k][id] = v; else delete r[k][id]; });
+    const o = (x, k) => x && x[k] && typeof x[k] === "object" ? x[k] : {}, r = { ...d, gear: { ...o(d, "gear") }, atts: { ...o(d, "atts") } }; delete r.ten; delete r.up15;
+    TEN.each((k, id, u, box) => { const v = Math.max(TEN.now(u, TEN._num(r[k][id])), TEN._num(o(o(d, box), k)[id])); if (v) r[k][id] = v; else delete r[k][id]; });
+    if (d.guns && typeof d.guns === "object") { r.guns = {}; for (const id in d.guns) if (d.guns[id]) { r.guns[id] = {}; const n = o(o(o(d, "up15"), "guns"), id); for (const k in CONFIG.upgrades) r.guns[id][k] = Math.max(TEN.now(CONFIG.upgrades[k], TEN._num(d.guns[id][k])), TEN._num(n[k])); } }
     return r;
   },
-  // 要存的时候：分成旧栏位（以前的级数）和 ten（现在的级数）
+  // 要存的时候：分成旧栏位（以前的级数）和 ten、up15（现在的级数）
   split(d) {
-    const r = { gear: { ...d.gear }, atts: { ...d.atts }, ten: { gear: {}, atts: {} } };
-    TEN.each((k, id, u) => { const v = r[k][id]; if (!v) return; r.ten[k][id] = v; const w = TEN.was(u, v); if (w) r[k][id] = w; else delete r[k][id]; });
+    const r = { guns: {}, gear: { ...d.gear }, atts: { ...d.atts }, ten: { gear: {}, atts: {} }, up15: { gear: {}, guns: {} } };
+    TEN.each((k, id, u, box) => { const v = r[k][id]; if (!v) return; r[box][k][id] = v; const w = TEN.was(u, v); if (w) r[k][id] = w; else delete r[k][id]; });
+    for (const id in d.guns) { r.guns[id] = {}; for (const k in d.guns[id]) { const v = d.guns[id][k]; r.guns[id][k] = TEN.was(CONFIG.upgrades[k], v); if (v) (r.up15.guns[id] || (r.up15.guns[id] = {}))[k] = v; } }
     return r;
   },
-  // 网页更新时正在玩的那一局（一个人玩）：那一局里记的还是以前的级数
+  // 网页更新时正在玩的那一局（一个人玩）：那一局里记的还是以前的级数。g.ten：没有 = 全部是旧的，1 = 十级换过了，2 = 十五级也换过了
   game(g) {
-    if (g.ten) return; g.ten = 1;
-    for (const p of new Set([...(g.ps || []), g.p])) { if (!p) continue; if (p.gear) p.gear = TEN.open({ gear: p.gear }).gear; for (const q of p.guns || []) for (const id in (q.up && q.up.att) || {}) { const a = KIT.att(q.id, id); if (a && a.old) q.up.att[id] = TEN.now(a, q.up.att[id]); } }
+    if (g.ten === 2) return; const all = !g.ten; g.ten = 2; const go = (o, id, d) => { if (d && d.old && o[id] && (all || d.old.n === 5)) o[id] = TEN.now(d, o[id]); };
+    for (const p of new Set([...(g.ps || []), g.p])) {
+      if (!p) continue; if (p.gear) { p.gear = { ...p.gear }; for (const d of CONFIG.gear) go(p.gear, d.id, d); }
+      for (const q of p.guns || []) if (q.up) { q.up = { ...q.up, att: { ...q.up.att } }; for (const k in CONFIG.upgrades) go(q.up, k, CONFIG.upgrades[k]); for (const id in q.up.att) go(q.up.att, id, KIT.att(q.id, id)); }
+    }
   }
 };
+for (const k in CONFIG.upgrades) TEN.fine(CONFIG.upgrades[k]);   // 枪的四样升级
 </script>
 <script>
 /* ==================== 这一局带哪几把枪、装哪些配件、有多少子弹 ====================
@@ -3106,7 +3127,7 @@ const PEOPLE = {
 /* ==================== 角色升级：每个角色各自升 血量、速度、回血（在商店「角色」买，一直有）====================
    想改数字、价钱只改这一块：add 每一级加多少，prices 每一级的价钱（写几个就有几级）。速度、回血写的是以前的 4 级，TEN.grow 换成 10 级（12_ten.js） */
 CONFIG.charUp = {
-  hp:    { name: "血量", add: 0.08, prices: [80, 140, 220, 320, 450] },   // 每级多 8%（按那个角色原本的血算）
+  hp:    TEN.fine({ name: "血量", add: 0.08, prices: [80, 140, 220, 320, 450] }),   // 以前 5 级，每级多 8%（按那个角色原本的血算），拆成 15 级
   speed: TEN.grow({ name: "速度", add: 0.03, prices: [100, 180, 300, 450] }),       // 以前每级快 3%
   regen: TEN.grow({ name: "回血", add: 0.5,  prices: [100, 180, 300, 450] })        // 以前每级每秒多回 0.5（医生加在自己的 2.5 上面）
 };
@@ -3131,7 +3152,7 @@ GEAR.onArm.push(p => { p.max = p.hp = PEOPLE.now(p, "hp"); });   // 一开局满
 /* ==================== 人质装备：防弹衣、跑鞋 ====================
    多人时看全队最高的一级，不叠加。要改强弱、价钱，只改下面这几行 */
 const HOSTGEAR = {
-  vest: { add: 0.07, prices: [60, 110, 180, 280, 400] },   // 防弹衣：每级少受伤多少
+  vest: TEN.fine({ add: 0.07, prices: [60, 110, 180, 280, 400] }),   // 防弹衣：以前 5 级，每级少受伤多少，拆成 15 级
   shoes: TEN.grow({ add: 0.04, prices: [50, 90, 150, 240] }),   // 跑鞋：以前每级走快多少，换成 10 级（12_ten.js）
   maxArmor: 0.6,   // 防弹衣加「护甲」卡，最多少受伤多少
 
@@ -3150,7 +3171,7 @@ const HOSTGEAR = {
   const pct = add => lv => Math.round(lv * add * 100) + "%";
   CONFIG.gearRows.push({ id: "hostage", tab: "host", name: "人质", desc: "多人时用全队最高的一级" });
   CONFIG.gear.push(
-    { id: "hostVest", row: "hostage", name: "防弹衣", prices: HOSTGEAR.vest.prices, show: pct(HOSTGEAR.vest.add) },
+    { id: "hostVest", row: "hostage", name: "防弹衣", prices: HOSTGEAR.vest.prices, old: HOSTGEAR.vest.old, show: pct(HOSTGEAR.vest.add) },
     { id: "hostShoes", row: "hostage", name: "跑鞋", prices: HOSTGEAR.shoes.prices, old: HOSTGEAR.shoes.old, show: pct(HOSTGEAR.shoes.add) });
   GEAR.pic.hostage = (x, w, h) => DRAW.hostage(x, w / 2, h / 2, 0, 18);
 }
@@ -3170,13 +3191,18 @@ const GUNS = {
   _BLAST_PUSH: 18,   // 爆炸把僵尸推多远
   _BOOMS: 12,        // 一步最多处理几个爆炸，剩下的留到下一步（连锁会一圈一圈炸开）
 
+  // 弹匣升到 lv 级是几颗。每 3 级一定是整数（跟以前 5 级时一样），中间的平均分，不满一颗（五连喷是 5 颗）先不算；part = 连不满的也写出来（商店用）
+  mag(id, lv, part) {
+    const d = byId(CONFIG.guns, id), M = CONFIG.upgrades.mag, by = M.by[id] || 1, at = n => Math.ceil(d.mag + Math.max(d.mag * M.add, M.least) * n - 1e-6), a = Math.floor(lv / 3) * 3, v = at(a) + (at(a + 3) - at(a)) * (lv - a) / 3;
+    return part ? v : Math.floor(v / by + 1e-6) * by;
+  },
   // 升级后的数字（只算永久升级；角色和强化卡在开枪时才乘）
   stat(id, up) {
     const d = byId(CONFIG.guns, id), u = up || {}, U = CONFIG.upgrades;
     const s = { ...d,
       dmg: d.dmg * (1 + U.dmg.add * (u.dmg || 0)),
       rate: d.rate * (1 + U.rate.add * (u.rate || 0)),
-      mag: Math.ceil(d.mag + Math.max(d.mag * U.mag.add, U.mag.least) * (u.mag || 0)),
+      mag: GUNS.mag(id, u.mag || 0),
       reload: d.reload / (1 + U.reload.add * (u.reload || 0)) };
     for (const id2 in u.att || {}) {   // 装着的配件（13_kit.js）
       const a = KIT.att(id, id2), lv = u.att[id2]; if (!a || !lv) continue;
@@ -3869,7 +3895,7 @@ GUNS.of = (p, id) => { const q = p && p.guns && p.guns.find(o => o.id === id); r
 /* ==================== 特别武器：不能用金币买，要用赢了极限拿到的碎片解锁 ====================
    碎片：赢了有裂王的难度（极限），每个玩家在自己的电脑上各拿 1–5 片（每个数字机会一样），跟金币一起进自己的存档。输了、半路离开没有。
    存档 sg = { 哪个浏览器: [拿过几片, 用掉几片] }，只会变大，合并时取大的，所以搬存档不会多也不会少。
-   一把特别武器只有一条等级（0–5）：升一级 = 四样升级（伤害 射速 弹匣 装弹）一起加一级；第 5 级才有特别本事（SPEC.top）。
+   一把特别武器只有一条等级（0–5）：升一级 = 四样升级（伤害 射速 弹匣 装弹，各 15 级）一起加 3 级；第 5 级才有特别本事（SPEC.top）。
    地上的东西：g.spec = [{ k 哪一种, id, who 谁的, top 满级的, x, y, a, r, t 还剩几秒, … }]，只有房主会加（SPEC.add），加入的人照送来的画。
    每一把在自己的文件（49_…）登记：
      SPEC.on.名字 = {
@@ -3909,7 +3935,8 @@ const SPEC = {
   K: ["hole", "gas", "bot"],      // 地上的东西有哪几种（送的时候用号码）
   MAX: 40,                        // 全部人加起来最多几个
   is(id) { const d = byId(CONFIG.guns, id); return !!(d && d.special); },
-  lv(up) { return Math.min(...Object.keys(CONFIG.upgrades).map(k => (up && up[k]) || 0)); },
+  per() { return CONFIG.upgrades.dmg.prices.length / CONFIG.spec.ups.length; },   // 特别武器的一级等于普通升级的几级
+  lv(up) { return Math.floor(Math.min(...Object.keys(CONFIG.upgrades).map(k => (up && up[k]) || 0)) / SPEC.per()); },
   top(up) { return SPEC.lv(up) >= CONFIG.spec.ups.length; },
   guest(g) { return AMMO._join(g); },
   // g.p 放一个。o 至少要有 x, y, t（几秒）, r；加入的人那边不会真的放
@@ -3961,7 +3988,7 @@ const SPEC = {
   cost(id) { const u = SAVE.data.guns[id]; return u ? CONFIG.spec.ups[SPEC.lv(u)] : undefined; },
   levelUp(id) {
     const s = SAVE.data, c = SPEC.cost(id); if (!c || s.coins < c.coin || SPEC.have() < c.n) return false;
-    s.coins -= c.coin; SPEC._book(1, c.n); const lv = SPEC.lv(s.guns[id]) + 1; for (const k in CONFIG.upgrades) s.guns[id][k] = lv; SAVE.save(); return true;
+    s.coins -= c.coin; SPEC._book(1, c.n); const lv = SPEC.lv(s.guns[id]) + 1; for (const k in CONFIG.upgrades) s.guns[id][k] = lv * SPEC.per(); SAVE.save(); return true;
   }
 };
 </script>
@@ -5455,7 +5482,8 @@ const ITEMS = {
    放下去时把那个人当时的升级记在炮台身上：t.k 种类（0 普通 1 喷火 2 冰冻）、t.up 伤害乘多少、t.far 射程乘多少、t.life 免费的站几秒；旧的局没有这些就当没升级。
    现在用哪一种是设置：SAVE.data.tur → p.tur；没解锁的当普通 */
 CONFIG.turret.long = TEN.grow({ range: 0.04, life: 3, prices: [60, 130, 240, 400] });   // 更久更远：以前每一级射程 +4%，免费的多站 3 秒；换成 10 级（12_ten.js）
-CONFIG.turret.up = { dmg: 0.3, range: CONFIG.turret.long.range, life: CONFIG.turret.long.life };       // 每一级：伤害 +30%（一座每秒 120，5 级 300）；射程、免费的站多久看上面
+CONFIG.turret.hurt = TEN.fine({ dmg: 0.3, prices: [60, 110, 200, 330, 500] });   // 伤害：以前 5 级，每一级 +30%（一座每秒 120，升满 300），拆成 15 级
+CONFIG.turret.up = { dmg: CONFIG.turret.hurt.dmg, range: CONFIG.turret.long.range, life: CONFIG.turret.long.life };       // 每一级加多少，看上面
 CONFIG.turret.more = { add: 0.5, prices: [80, 110, 150, 200, 260, 330, 420, 540, 700, 900] };   // 数量：每一级多放半座（两级多一座，满级多 5 座），每一级的价钱。一开始几座：CONFIG.build.maxTurrets，工兵的在 01_chars.js
 CONFIG.turret.flame = { range: 200, dmg: 15.4, rate: 8, width: 110, near: 60, far: 0.5, push: 0.4 };   // 一下烧到前面整片；far 最远剩几成伤害
 CONFIG.turret.ice = { dmg: 0.6, slow: 0.5, slowBoss: 0.25, slowTime: 2 };   // dmg 伤害是普通的几成；后面是慢几成、首领慢几成、慢几秒
@@ -5463,7 +5491,7 @@ CONFIG.gearRows.push(
   { id: "turUp", tab: "tur", name: "炮台", desc: "更久更远：每级射程加 " + (CONFIG.turret.up.range * 100).toFixed(1) + "%，免费的多站 " + CONFIG.turret.up.life.toFixed(1) + " 秒", build(box) { EXTRAS._turNow = UI._el("p", "turNow"); box.append(EXTRAS._turNow); }, fresh() { EXTRAS._turNow.textContent = EXTRAS.turSay(SAVE.data); } },
   { id: "turKind", tab: "tur", name: "种类", desc: "喷火近近打一片，冰冻让僵尸变慢", build(box) { EXTRAS.turBuild(box); }, fresh() { EXTRAS.turFresh(); } });
 CONFIG.gear.push(
-  { id: "turDmg", row: "turUp", name: "伤害", prices: [60, 110, 200, 330, 500], show: lv => "+" + Math.round(lv * CONFIG.turret.up.dmg * 100) + "%" },
+  { id: "turDmg", row: "turUp", name: "伤害", prices: CONFIG.turret.hurt.prices, old: CONFIG.turret.hurt.old, show: lv => "+" + Math.round(lv * CONFIG.turret.up.dmg * 100) + "%" },
   { id: "turLong", row: "turUp", name: "更久更远", prices: CONFIG.turret.long.prices, old: CONFIG.turret.long.old, show: lv => "+" + Math.round(lv * CONFIG.turret.up.range * 100) + "%" },
   { id: "turMore", row: "turUp", name: "数量", prices: CONFIG.turret.more.prices, show: lv => "+" + lv * CONFIG.turret.more.add },
   { id: "turFlame", row: "turKind", name: "喷火", prices: [320], kind: 1 },
@@ -8260,7 +8288,7 @@ const WIRE = {
     const w = W || WIRE.writer(), U = Object.keys(CONFIG.upgrades), ids = Object.keys(own || {}).filter(id => byId(CONFIG.guns, id)).slice(0, 15); w.w(ids.length, 4);
     for (const id of ids) {
       const u = own[id], A = CONFIG.atts[id] || [], fit = A.filter(a => u.att && u.att[a.id]).slice(0, KIT.FIT);
-      w.w(CONFIG.guns.findIndex(d => d.id === id), 5); w.w(u.spare ? 1 : 0, 1); for (const k of U) w.w(u[k] || 0, 3);
+      w.w(CONFIG.guns.findIndex(d => d.id === id), 5); w.w(u.spare ? 1 : 0, 1); for (const k of U) w.w(u[k] || 0, WIRE.LV);
       w.w(fit.length, 2); for (const a of fit) { w.w(A.indexOf(a), 3); w.w(u.att[a.id], WIRE.LV); } w.w(u.ammo === undefined || u.ammo === null ? 8191 : Math.min(8190, u.ammo), 13);
     }
     return W ? null : w.end();
@@ -8269,7 +8297,7 @@ const WIRE = {
     const r = R || WIRE.reader(s), U = CONFIG.upgrades, own = {}; if (!r) return null;
     for (let n = r.r(4); n > 0 && !r.bad; n--) {
       const d = CONFIG.guns[r.in(5, CONFIG.guns.length - 1)]; if (r.bad || own[d.id]) { r.bad = true; break; }
-      const o = own[d.id] = { spare: r.r(1) === 1, att: {} }, A = CONFIG.atts[d.id] || []; if (!o.spare) delete o.spare; for (const k in U) o[k] = r.in(3, U[k].prices.length);
+      const o = own[d.id] = { spare: r.r(1) === 1, att: {} }, A = CONFIG.atts[d.id] || []; if (!o.spare) delete o.spare; for (const k in U) o[k] = r.in(WIRE.LV, U[k].prices.length);
       for (let f = r.r(2); f > 0 && !r.bad; f--) { const a = A[r.r(3)]; if (!a) { r.bad = true; break; } o.att[a.id] = r.in(WIRE.LV, a.prices.length); }
       const m = r.r(13); if (m !== 8191) o.ammo = m;
     }
@@ -9970,7 +9998,8 @@ Object.assign(UI, {
   _btn(cls, text, fn) { const b = UI._el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; },
   // 买到或解锁了：没有自动带上（两把主枪满了、或是副枪）就说去哪里换
   _got: (d, did) => { const L = SAVE.data.load; return d.name + did + (L.side === d.id || L.mains.includes(d.id) ? "" : "，去选枪画面换上"); },
-  _lv(n) { const l = UI._el("span", n > 7 ? "l ten" : "l"); for (let i = 0; i < n; i++) l.append(UI._el("i")); return l; },
+  _few(d) { const M = CONFIG.upgrades.mag, top = M.prices.length; return GUNS.mag(d.id, top) - d.mag < top * (M.by[d.id] || 1); },   // 弹匣小，不是每一级都多得到一颗
+  _lv(n) { const l = UI._el("span", n > 10 ? "l ten fif" : n > 7 ? "l ten" : "l"); for (let i = 0; i < n; i++) l.append(UI._el("i")); return l; },
   _buildGuns() {
     const box = UI._id("shopList"), pic = d => UI._pic(112, 56, (x, w, h) => DRAW.gun(x, d.id, w, h));
     const rest = CONFIG.guns.filter(d => !CONFIG.gunKinds.some(k => k[1].includes(d.id))).map(d => d.id);
@@ -9995,6 +10024,7 @@ Object.assign(UI, {
       base.append(UI._btn("buy", "", () => { UI._buy(UI.app.buyGun(d.id), d.price, UI._got(d, "买到了")); if (SAVE.data.guns[d.id]) row.focus({ preventScroll: true }); }), UI._el("span", "", "秒伤 " + Math.round(GUNS.dps(d.id))), UI._el("span", "", "射速 " + d.rate), UI._el("span", "", "弹匣 " + d.mag));
       // 已经买了：升级、配件、子弹
       const mine = UI._el("div", "mine"), ups = UI._el("div", "ups"); mine.append(UI._el("h3", "", "升级"), ups);
+      const by = CONFIG.upgrades.mag.by[d.id] || 1; if (UI._few(d)) mine.append(UI._el("p", "gunHint", "弹匣满 " + by + " 颗才会多 " + by + " 颗，不满的先存着"));
       for (const k in CONFIG.upgrades) {
         const u = CONFIG.upgrades[k], b = UI._btn("up", undefined, () => {
           const lv = SAVE.data.guns[d.id]?.[k]; if (lv === undefined) return;
@@ -10055,7 +10085,7 @@ Object.assign(UI, {
       for (const b of row.querySelectorAll("[data-up]")) {
         const k = b.dataset.up, lv = up[k], price = CONFIG.upgrades[k].prices[lv], max = price === undefined;
         const next = max ? null : GUNS.stat(id, { ...up, [k]: lv + 1 }); lvs(b, lv);
-        const v = s => k === "dmg" ? Math.round(GUNS.dps(id, s === now ? up : { ...up, dmg: lv + 1 })) : UI._num(s[k]);   // 伤害只写秒伤
+        const v = s => k === "dmg" ? Math.round(GUNS.dps(id, s === now ? up : { ...up, dmg: lv + 1 })) : k === "mag" ? UI._num(GUNS.mag(id, s === now ? lv : lv + 1, UI._few(d))) : s[k] < 10 ? String(Math.round(s[k] * 100) / 100) : UI._num(s[k]);   // 伤害只写秒伤；一级只多一点，所以小的数字写两位
         b.querySelector(".v").textContent = v(now) + (max ? "" : " → " + v(next));
         b.querySelector(".p").textContent = max ? "满级" : price;
         b.setAttribute("aria-label", d.name + CONFIG.upgrades[k].name + " " + lv + " 级，" + (max ? "满级" : "升级要 " + price + " 金币"));
@@ -10095,7 +10125,7 @@ Object.assign(UI, {
     const s = SAVE.data, q = x => row.querySelector(x), have = SPEC.have(), need = CONFIG.spec.need, top = !!up && SPEC.top(up), t = q(".specTop");
     q(".own").textContent = up ? "已拥有" : need + " 片碎片解锁"; q(".base").hidden = !!up; q(".mine").hidden = !up; t.textContent = (top ? "已满级：" : "满级：") + d.power; t.classList.toggle("on", top);
     UI._off(q(".buy"), have < need); q(".shardLeft").textContent = "碎片 " + have + "/" + need; if (!up) return;
-    const lv = SPEC.lv(up), c = CONFIG.spec.ups[lv], b = q("[data-spec]"), more = c && Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, lv + 1])), now = GUNS.stat(d.id, up), next = c && GUNS.stat(d.id, more), hurt = u => Math.round(GUNS.dps(d.id, u));
+    const lv = SPEC.lv(up), c = CONFIG.spec.ups[lv], b = q("[data-spec]"), more = c && Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, (lv + 1) * SPEC.per()])), now = GUNS.stat(d.id, up), next = c && GUNS.stat(d.id, more), hurt = u => Math.round(GUNS.dps(d.id, u));
     const num = k => UI._num(now[k]) + (c ? " → " + UI._num(next[k]) : ""); b.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv));
     b.querySelector(".n").textContent = c ? "升到 " + (lv + 1) + " 级" : "满级"; b.querySelector(".p").textContent = c ? c.n + " 碎片 " + c.coin + " 金币" : ""; b.querySelector(".v").textContent = "秒伤 " + hurt(up) + (c ? " → " + hurt(more) : "") + "　弹匣 " + num("mag");
     b.setAttribute("aria-label", d.name + " " + lv + " 级，" + (c ? "升级要 " + c.n + " 碎片和 " + c.coin + " 金币" : "满级")); UI._off(b, !c || s.coins < c.coin || have < c.n);
@@ -10823,7 +10853,7 @@ const SAVE = {
   // 写成文字：本机那份多写 who（谁的）和 dev（哪个浏览器）
   pack(local) {
     const sort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
-    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
+    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts, up15: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
   },
   read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
   write(key, text) { try { localStorage.setItem(key, text); } catch (e) {} },
