@@ -111,6 +111,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .gunOpt i,.gunOpt em{position:absolute;top:0;padding:0 5px;font-style:normal;font-size:13px}
 .gunOpt i{left:0;background:var(--bar);color:var(--ink)}.gunOpt em{right:0;color:var(--soft)}.gunOpt small{position:absolute;right:5px;bottom:19px;font-size:12px;line-height:14px;color:var(--soft)}.gunOpt small.none{color:#ff6a5e;font-weight:700}
 .gunOpt[aria-pressed=true]{border-color:var(--ink);background:var(--lift)}
+/* 超过 24 把枪：电脑上多一排，图小一点、挤一点（字一样大），1366×768 才不用滚动 */
+@media(min-width:1181px){body:not(.compact) .many .gunOpts{gap:3px 6px}body:not(.compact) .many .gunOpt{padding:0}body:not(.compact) .many .gunOpt canvas{width:40px;height:20px}}
 #pickSum{flex:1;text-align:right;color:var(--soft)}
 
 /* 商店 */
@@ -1028,13 +1030,13 @@ const CONFIG = {
     price: 0,   dmg: 22,  rate: 4.5, mag: 12, reload: 1.0, pellets: 1, spread: 0.03,  speed: 800,  range: 700,  pierce: 0, blast: 0,   push: 5,  auto: true },
     { id: "smg",     name: "冲锋枪",
     intro: { what: "样样都行的冲锋枪", good: "往一排僵尸里扫", weak: "远一点就打不准" },
-    price: 150, dmg: 14.3, rate: 12,  mag: 32, reload: 1.4, pellets: 1, spread: 0.09,  speed: 820,  range: 620,  pierce: 2, blast: 0,   push: 3,  auto: true },
+    price: 150, dmg: 18.23, rate: 12,  mag: 32, reload: 1.4, pellets: 1, spread: 0.09,  speed: 820,  range: 620,  pierce: 2, blast: 0,   push: 3,  auto: true },
     { id: "shotgun", name: "散弹枪",
-    intro: { what: "一枪喷出一大片弹丸", good: "贴近时火力最猛", weak: "打不远，弹匣小" },
-    price: 220, dmg: 15.4, rate: 1.5, mag: 6,  reload: 1.8, pellets: 15, spread: 0.26,  speed: 760,  range: 360,  pierce: 0, blast: 0,   push: 9,  auto: true },
+    intro: { what: "一枪喷出一大片弹丸", good: "贴近时火力最猛，还能穿透", weak: "打不远，弹匣小", note: "弹丸全部打中才有" },
+    price: 220, dmg: 15.4, rate: 1.5, mag: 6,  reload: 1.8, pellets: 20, spread: 0.26,  speed: 760,  range: 360,  pierce: 2, blast: 0,   push: 9,  auto: true },
     { id: "sniper",  name: "狙击枪",
     intro: { what: "打得最远的枪", good: "一颗穿过一长排", weak: "射得慢，弹匣小" },
-    price: 320, dmg: 143, rate: 1.1, mag: 5,  reload: 2.0, pellets: 1, spread: 0,     speed: 1700, range: 1500, pierce: 6, blast: 0,   push: 14, auto: true },
+    price: 320, dmg: 255.7, rate: 1.1, mag: 5,  reload: 2.0, pellets: 1, spread: 0,     speed: 1700, range: 1500, pierce: 6, blast: 0,   push: 14, auto: true },
     { id: "rocket",  name: "火箭筒",
     intro: { what: "飞出去会爆炸的火箭", good: "爆炸很大，一炮炸一群", weak: "射得慢，换弹很久", note: "炸到旁边的没算" },
     price: 500, dmg: 312.5, rate: 0.9, mag: 3,  reload: 2.6, pellets: 1, spread: 0.01,  speed: 480,  range: 900,  pierce: 0, blast: 150, push: 20, auto: true }
@@ -1507,7 +1509,7 @@ const AMMO = {
       if (more) { G.askAt = 0; SYNC._emit(g, "ammo", { gun: o.id, who: p.n }); }
       if (o.ammo > o.all && !(mine && !still)) o.ammo = o.all;
       const want = Math.max(0, o.all - (mine ? pend : 0) - o.ammo);
-      if (!mine || still || more || !(K && (K.step || K.ready))) { o.res = want; G.resOff = 0; return; }
+      if (!mine || still || more || !(K && (K.step || K.ready) && !K.count)) { o.res = want; G.resOff = 0; return; }
       const slack = Math.max(8, GUNS.stat(o.id, o.up).rate * (1 + g.mods.rate) * 0.5);   // 一直按着的枪：房主慢一点点才知道，差太多才修
       G.resOff = Math.abs(o.res - want) > slack ? (G.resOff || 0) + 1 : 0; if (G.resOff > 4) { o.res = want; G.resOff = 0; }
     });
@@ -3196,7 +3198,7 @@ const GUNS = {
   // ---------- 手上的枪 ----------
   seen(p) { return p.guns.filter((q, i) => !q.spare || i === p.gun); },   // 画面上看得到的：备用手枪拿在手上时才有（它一定排最后）
   _hands(g, inp, dt) {
-    const p = g.p, n = p.guns.length;
+    const p = g.p, n = p.guns.length; if (inp.far !== undefined) p.far = inp.far;   // 准星离他多远（榴弹枪、地雷枪用；手机是 0）
     // 换枪：数字键优先，其次滚轮
     let to = p.gun;
     if (inp.gun >= 0 && inp.gun < n && (inp.auto === false || !p.guns[Math.floor(inp.gun)].spare)) to = Math.floor(inp.gun);   // 备用手枪不能自己选
@@ -3330,7 +3332,7 @@ const GUNS = {
         const z = g.zs[i], k = z.hp > 0 ? power(z.x, z.y, z.r) : 0;
         if (!k) continue;
         if (g.mods.slow > 0) z.slowT = 1; if (A.daze) ATTS.daze(z, A.daze);
-        ZOMBIES.hurt(g, z, b.dmg * k, Math.atan2(z.y - b.y, z.x - b.x), (GUNS._BLAST_PUSH + (A.kick || 0)) * k);
+        ZOMBIES.hurt(g, z, b.dmg * k * (A.tough && ZOMBIES.tough(z) ? A.tough : 1), Math.atan2(z.y - b.y, z.x - b.x), (GUNS._BLAST_PUSH + (A.kick || 0)) * k);   // A.tough：首领和大裂王只吃几成（黑洞的爆炸）
       }
       DOORS.blast(g, b.x, b.y, b.r, b.dmg, E);
       return;
@@ -3422,17 +3424,22 @@ GUNS._kind.flame = {
 };
 </script>
 <script>
-/* ==================== 冰冻枪：一般子弹，打中的僵尸走慢，再打中重新算时间 ====================
+/* ==================== 冰冻枪：一次射两发，并排直直飞；打中的僵尸走慢，再打中重新算时间 ====================
    僵尸身上多两个数字：iceT 还会慢几秒，iceK 慢几成。走路怎么变慢在 50_zombies.js 的 slow 那一行；跟强化卡「冰弹」同时有时取比较慢的。 */
 CONFIG.guns.push({ id: "ice", name: "冰冻枪",
-    intro: { what: "打中会冻慢僵尸", good: "拖住追人质的僵尸", weak: "火力小，首领冻得少" },
-    price: 260, dmg: 17.6, rate: 6, mag: 24, reload: 1.4, pellets: 1, spread: 0.03, speed: 760, range: 620, pierce: 1, blast: 0, push: 3, auto: true,
+    intro: { what: "一次射两发，冻慢僵尸", good: "拖住追人质的僵尸", weak: "打不了长排，首领冻得少", note: "两发都打中才有这么多" },
+    price: 260, dmg: 18.23, rate: 6, mag: 24, reload: 1.4, pellets: 2, spread: 0.03, speed: 760, range: 620, pierce: 1, blast: 0, push: 3, auto: true,
   slow: 0.46, slowBoss: 0.23, slowTime: 1.8 });   // slow 慢几成, slowBoss 首领慢几成, slowTime 慢几秒
 GUNS._kind.ice = {
-  fire(g, p, q, s, dmg) {   // 一般子弹，只是把开枪的人的冻多慢冻多久放在子弹上
-    const n = Math.floor(s.pierce), more = Math.random() < s.pierce - n ? 1 : 0;
-    GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a, dmg, speed: s.speed, range: s.range, pierce: n + more + (g.mods.pierce || 0), push: s.push, spread: s.spread, gun: "ice", from: "p", who: p.n || 0 });
-    g.bullets[g.bullets.length - 1].ice = { slow: s.slow, slowBoss: s.slowBoss, slowTime: s.slowTime, chill: s.chill || 0 };
+  SIDE: 7,   // 两发离正中间多远：普通僵尸两发都打得中（子弹半径 4＋僵尸半径 14），看起来又分得开
+  // 两发同一个方向（散开只抽一次），所以一直并排；各自撞墙、各自算穿几只。开枪的人的冻多慢冻多久放在子弹上。冻的时间和程度取比较大的，两发都中也不会加倍
+  fire(g, p, q, s, dmg) {
+    const K = GUNS._kind.ice, a = p.a + (Math.random() * 2 - 1) * (s.spread || 0), nx = -Math.sin(a), ny = Math.cos(a), k = s.pellets;
+    for (let i = 0; i < k; i++) {
+      let d = (i - (k - 1) / 2) * 2 * K.SIDE; const t = d ? MAPS.ray(g.map, p.x, p.y, p.x + nx * d, p.y + ny * d) : 1; if (t < 1) d = Math.sign(d) * Math.max(0, Math.abs(d) * t - 2);   // 旁边是墙：往中间缩，不会生在墙里
+      GUNS.shoot(g, { x: p.x + nx * d, y: p.y + ny * d, r: p.r, a, dmg, speed: s.speed, range: s.range, pierce: s.pierce + (g.mods.pierce || 0), push: s.push / k, spread: 0, gun: "ice", from: "p", who: p.n || 0 });
+      g.bullets[g.bullets.length - 1].ice = { slow: s.slow, slowBoss: s.slowBoss, slowTime: s.slowTime, chill: s.chill || 0 };
+    }
   },
   // 冻一只；身上还有别人冻得更慢、更久的，就留着比较好的
   cool(z, d) { const k = ZOMBIES.tough(z) ? d.slowBoss : d.slow; z.iceK = z.iceT > 0 ? Math.max(z.iceK || 0, k) : k; z.iceT = Math.max(z.iceT || 0, d.slowTime); },
@@ -3504,7 +3511,7 @@ GUNS._kind.shock = {
 /* ==================== 加特林：按住先转一下才开火，子弹很多，拿着走得慢 ==================== */
 CONFIG.guns.push({ id: "gatling", name: "加特林",
     intro: { what: "转起来才开火的机枪", good: "弹匣很大，一直扫", weak: "走得慢，换弹很久" },
-    price: 650, dmg: 13.2, rate: 20, mag: 150, reload: 3.5, pellets: 1, spread: 0.14, speed: 850, range: 600, pierce: 2, blast: 0, push: 3, auto: true });
+    price: 650, dmg: 15.63, rate: 20, mag: 150, reload: 3.5, pellets: 1, spread: 0.14, speed: 850, range: 600, pierce: 2, blast: 0, push: 3, auto: true });
 GUNS._kind.gatling = {
   UP: 0.7,          // 按住几秒才转到能开火
   DOWN: 1.2,        // 放开后几秒停下
@@ -3525,25 +3532,25 @@ GUNS._kind.gatling = {
 </script>
 <script>
 /* ==================== 两把副枪：格洛克（快、散、轻）、沙鹰（慢、准、痛，穿 1 只） ====================
-   每秒伤害都在基础手枪（99）和冰冻枪（106）中间：副枪永远比主枪弱一点 */
+   每秒伤害比基础手枪（99）高，满级 450 和 500（主枪大约 700 起） */
 CONFIG.guns.push(
   { id: "glock",  name: "格洛克",
     intro: { what: "射得很快的小手枪", good: "近处连射，换弹快", weak: "子弹会散，打不穿" },
-    side: true, price: 120, dmg: 11.7, rate: 9,   mag: 20, reload: 0.9, pellets: 1, spread: 0.08,  speed: 800,  range: 620, pierce: 0, blast: 0, push: 3,  auto: true },
+    side: true, price: 120, dmg: 15.625, rate: 9,   mag: 20, reload: 0.9, pellets: 1, spread: 0.08,  speed: 800,  range: 620, pierce: 0, blast: 0, push: 3,  auto: true },
   { id: "deagle", name: "沙鹰",
     intro: { what: "又准又重的大手枪", good: "打得远，能穿过僵尸", weak: "射得慢，弹匣小" },
-    side: true, price: 200, dmg: 58,   rate: 1.8, mag: 7,  reload: 1.75, pellets: 1, spread: 0.008, speed: 1100, range: 850, pierce: 1, blast: 0, push: 11, auto: true });
+    side: true, price: 200, dmg: 86.8,   rate: 1.8, mag: 7,  reload: 1.75, pellets: 1, spread: 0.008, speed: 1100, range: 850, pierce: 1, blast: 0, push: 11, auto: true });
 </script>
 <script>
 /* ==================== 两把步枪：AK（每发很痛、后坐力大、会散）、SCAR（准、稳、样样中等，就是射速低） ====================
-   射程在冲锋枪（620）和狙击枪（1500）中间；AK 穿 1 只，SCAR 穿 2 只 */
+   射程在冲锋枪（620）和狙击枪（1500）中间；AK 穿 2 只，SCAR 穿 3 只 */
 CONFIG.guns.push(
   { id: "ak",   name: "AK",
     intro: { what: "每颗都很重的步枪", good: "火力猛，又能穿透", weak: "子弹会散，换弹慢" },
-    price: 300, dmg: 40, rate: 5.5, mag: 30, reload: 2.2, pellets: 1, spread: 0.075, speed: 1000, range: 780, pierce: 1, blast: 0, push: 7, auto: true },
+    price: 300, dmg: 62.5, rate: 5.5, mag: 30, reload: 2.2, pellets: 1, spread: 0.075, speed: 1000, range: 780, pierce: 2, blast: 0, push: 7, auto: true },
   { id: "scar", name: "SCAR",
     intro: { what: "又稳又准的步枪", good: "远处打一排僵尸", weak: "步枪里火力最小" },
-    price: 340, dmg: 30, rate: 4.8, mag: 20, reload: 1.6, pellets: 1, spread: 0.018, speed: 1150, range: 900, pierce: 2, blast: 0, push: 5, auto: true });
+    price: 340, dmg: 58.6, rate: 4.8, mag: 20, reload: 1.6, pellets: 1, spread: 0.018, speed: 1150, range: 900, pierce: 3, blast: 0, push: 5, auto: true });
 CONFIG.ammo.ak = { n: 40, price: 5 };
 CONFIG.ammo.scar = { n: 40, price: 4 };
 CONFIG.atts.ak = [
@@ -3565,31 +3572,34 @@ CONFIG.atts.scar = [
 </script>
 <script>
 /* ==================== 两把散弹枪 ====================
-   分裂散弹枪：一枪 10 颗，打中的那颗再分三颗飞出去：一颗往前、两边各一颗（伤害一半，只分一次，不会又打中同一只）。一群最强，弹匣小、换弹久。
-   五连喷：按一下连喷 5 次，再停一下。rate 是平均每秒几喷（一组 5 喷刚好用 5 份时间），所以升级和强化卡照常算。贴脸很痛，停的时候和换弹很久。
+   分裂散弹枪：一枪 10 颗，主弹头打两只、分两次。第一只：主弹头照样往前（满伤害），两边各多一颗；第二只：主弹头停下，分三颗（往前、两边）。
+     分出来的伤害一半，不穿、不再分，也不会又打中主弹头打过的那几只。一群最强，弹匣小、换弹久。
+   五连喷：按一下连喷 5 次，每次 30 颗小弹丸，不穿；再停一下。rate 是平均每秒几喷（一组 5 喷刚好用 5 份时间），所以升级和强化卡照常算。贴脸很痛，停的时候和换弹很久。
    弹匣：每级加一半，10 → 每级 +5，永远是 5 的倍数 */
 CONFIG.guns.push(
   { id: "splitgun", name: "分裂散弹枪",
-    intro: { what: "打中会再分裂的散弹", good: "打挤成一团的僵尸", weak: "弹匣小，换弹慢", note: "分出来的弹丸没算" },
-    price: 260, dmg: 24, rate: 1.3, mag: 5, reload: 2.0, pellets: 10, spread: 0.17, speed: 760, range: 420, pierce: 0, blast: 0, push: 7, auto: true },
+    intro: { what: "一颗打两只，每打中就分裂", good: "打挤成一团的僵尸", weak: "弹匣小，换弹慢", note: "分出来的弹丸没算" },
+    price: 260, dmg: 24, rate: 1.3, mag: 5, reload: 2.0, pellets: 10, spread: 0.17, speed: 760, range: 420, pierce: 1, blast: 0, push: 7, auto: true },
   { id: "burstgun", name: "五连喷",
-    intro: { what: "按一下，连喷五次", good: "贴脸一下子打很痛", weak: "打不远，换弹很久" },
-    price: 340, dmg: 10.4, rate: 5,   mag: 10, reload: 2.6, pellets: 6, spread: 0.3,  speed: 760, range: 320, pierce: 0, blast: 0, push: 4, auto: true });
+    intro: { what: "连喷五次，每次三十颗", good: "贴脸一下子打很痛", weak: "打不穿，打不远，换弹久", note: "弹丸全部打中才有" },
+    price: 340, dmg: 5.2, rate: 5,    mag: 10, reload: 2.6, pellets: 30, spread: 0.3, speed: 760, range: 320, pierce: 0, blast: 0, push: 0.8, auto: true });
 Object.assign(CONFIG.ammo, { splitgun: { n: 10, price: 3 }, burstgun: { n: 35, price: 4 } });
 
 GUNS._kind.splitgun = {
   HALF: 0.5,     // 分出来的剩几成伤害
-  WAYS: [-1, 0, 1],   // 分成几颗：-1 左边, 0 往前, 1 右边
+  WAYS: [-1, 0, 1],   // 分成几颗：-1 左边, 0 往前, 1 右边（主弹头还要往前飞时，它自己就是往前那颗，不另外多一颗）
+  CUTS: 2,       // 一颗主弹头最多分几次（有「穿透弹」卡时后面的只穿过去，不再分）
   FAN: 0.45,     // 往两边歪多少
   FAR: 230,      // 分出来的飞多远（配件 kid 再加几成）
   hit(g, b, z) {
-    if (b.kid) return; b.kid = 1;                                  // 分过了：穿过去再打中也不再分
+    if (b.kid === 2 || (b.cut || 0) >= GUNS._kind.splitgun.CUTS) return; b.cut = (b.cut || 0) + 1;   // cut 主弹头分过几次；kid 2 = 分出来的小颗
     const K = GUNS._kind.splitgun, v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, x0 = b.x - ux * b.back, y0 = b.y - uy * b.back;
     const dx = z.x - x0, dy = z.y - y0, side = dx * uy - dy * ux, r = z.r + GUNS._SIZE + (b.att ? b.att.fat : 0), t = Math.max(0, dx * ux + dy * uy - Math.sqrt(Math.max(0, r * r - side * side)));   // 从碰到的那一点分开，不会生在墙里
     const p = GAME.seat(g, b.who) || g.p, q = p.guns.find(o => o.id === "splitgun"), far = K.FAR * (1 + ((q && GUNS.stat(q.id, q.up).kid) || 0)), a = Math.atan2(uy, ux);
     for (const s of K.WAYS) {
+      if (!s && b.pierce > 0) continue;
       const w = a + (s ? s * K.FAN * (0.7 + Math.random() * 0.6) : Math.random() * 0.12 - 0.06);
-      g.bullets.push({ ...b, x: x0 + ux * t, y: y0 + uy * t, vx: Math.cos(w) * v, vy: Math.sin(w) * v, left: far, dmg: b.dmg * K.HALF, push: b.push * K.HALF, pierce: 0, hit: [z.id], back: 0, kid: 2 });
+      g.bullets.push({ ...b, x: x0 + ux * t, y: y0 + uy * t, vx: Math.cos(w) * v, vy: Math.sin(w) * v, left: far, dmg: b.dmg * K.HALF, push: b.push * K.HALF, pierce: 0, hit: b.hit.slice(), back: 0, kid: 2 });
     }
   }
 };
@@ -3597,6 +3607,12 @@ GUNS._kind.splitgun = {
 GUNS._kind.burstgun = {
   N: 5,          // 一组几喷
   FAST: 0.3,     // 连喷时两喷中间占几份时间；剩下的都留给最后的停
+  UNEVEN: 0.16,  // 每颗飞得快一点或慢一点（几成），30 颗才像一团散开的弹丸，不是一条线
+  // 跟一般散弹一样平均分开，只多了快慢不同。加入的人画别人的枪也走这里（dmg 是 0）
+  fire(g, p, q, s, dmg) {
+    const k = s.pellets, U = GUNS._kind.burstgun.UNEVEN, att = ATTS.bullet(s);
+    for (let i = 0; i < k; i++) GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a + ((i + 0.5) / k * 2 - 1) * s.spread, dmg, speed: s.speed * (1 - U + Math.random() * 2 * U), range: s.range, pierce: s.pierce + ((g.mods && g.mods.pierce) || 0), push: s.push, spread: s.spread / k, gun: q.id, from: "p", att, who: p.n || 0 });
+  },
   keep(g, p) { return p.burst > 0 && g.t < p.burstTo; },
   // 这一喷之后等几份时间。guest：加入的人自己数好了节奏，房主只管照数补
   gap(g, p, q, guest) {
@@ -3621,7 +3637,7 @@ CONFIG.atts.splitgun = [
 CONFIG.atts.burstgun = [
   { id: "choke",  name: "收口管", desc: "子弹散得更小",   prices: [80, 120, 170], mul: { spread: -0.1 } },
   { id: "barrel", name: "长枪管", desc: "打得更远",       prices: [70, 100, 140], mul: { range: 0.12, speed: 0.05 } },
-  { id: "drill",  name: "钢珠弹", desc: "有机会多穿一只", prices: [90, 130, 190], plus: { pierce: 0.08 } },
+  { id: "drill",  name: "大弹丸", desc: "更容易打中",     prices: [90, 130, 190], plus: { fat: 0.7 } },
   { id: "ram",    name: "重弹丸", desc: "推得更远",       prices: [70, 100, 140], mul: { push: 0.25 } },
   { id: "daze",   name: "震荡弹", desc: "打中会慢一下",   prices: [80, 120, 170], plus: { daze: 0.08 } },
   { id: "light",  name: "轻枪托", desc: "拿着走得更快",   prices: [70, 100, 150], plus: { light: 0.04 } }
@@ -3632,10 +3648,10 @@ CONFIG.atts.burstgun = [
 CONFIG.guns.push(
   { id: "uzi", name: "乌兹",
     intro: { what: "射得最快的冲锋枪", good: "贴近猛扫，换弹快", weak: "子弹很散，打不远" },
-    price: 150, dmg: 9, rate: 20, mag: 40, reload: 1.15, pellets: 1, spread: 0.18, speed: 780, range: 480, pierce: 1, blast: 0, push: 2, auto: true },
+    price: 150, dmg: 11.72, rate: 20, mag: 40, reload: 1.15, pellets: 1, spread: 0.18, speed: 780, range: 480, pierce: 1, blast: 0, push: 2, auto: true },
   { id: "ump", name: "UMP",
     intro: { what: "每颗较重的冲锋枪", good: "打得准，推得动僵尸", weak: "弹匣小，带的子弹少" },
-    price: 180, dmg: 27.5, rate: 6.5, mag: 18, reload: 1.85, pellets: 1, spread: 0.05, speed: 800, range: 640, pierce: 1, blast: 0, push: 6, auto: true });
+    price: 180, dmg: 36.06, rate: 6.5, mag: 18, reload: 1.85, pellets: 1, spread: 0.05, speed: 800, range: 640, pierce: 1, blast: 0, push: 6, auto: true });
 Object.assign(CONFIG.ammo, { uzi: { n: 140, price: 5 }, ump: { n: 40, price: 5, top: 360 } });   // top：UMP 最多带 360 颗
 CONFIG.atts.uzi = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [55, 85, 120], mul: { spread: -0.07 } },
@@ -3655,14 +3671,14 @@ CONFIG.atts.ump = [
 ];
 </script>
 <script>
-/* ==================== P90（弹匣特别大，可以一直喷、多穿几只；每发很轻，打大首领更轻，装弹很久）、M4（射速快又很准；一颗只打一只，推不动） ==================== */
+/* ==================== P90（弹匣特别大，可以一直喷、多穿几只；每发很轻，打大首领更轻，装弹很久）、M4（射速快又很准；穿 2 只，推不动） ==================== */
 CONFIG.guns.push(
   { id: "p90", name: "P90",
     intro: { what: "弹匣特别大的冲锋枪", good: "一直扫，穿过好几只", weak: "换弹最久，打首领弱", note: "打首领没有这么多" },
-    price: 240, dmg: 9.5, rate: 15,  mag: 100, reload: 4,   pellets: 1, spread: 0.11,  speed: 840,  range: 560, pierce: 3, blast: 0, push: 2, auto: true },
+    price: 240, dmg: 14.584, rate: 15,  mag: 100, reload: 4,   pellets: 1, spread: 0.11,  speed: 840,  range: 560, pierce: 3, blast: 0, push: 2, auto: true },
   { id: "m4",  name: "M4",
-    intro: { what: "射得快又准的步枪", good: "远处盯着一只打", weak: "打不穿，推不动" },
-    price: 320, dmg: 24, rate: 9.5, mag: 30,  reload: 1.7, pellets: 1, spread: 0.022, speed: 1100, range: 880, pierce: 0, blast: 0, push: 3, auto: true });
+    intro: { what: "射得快又准的步枪", good: "远处连射，又能穿透", weak: "推不动，很快打空" },
+    price: 320, dmg: 32.9, rate: 9.5, mag: 30,  reload: 1.7, pellets: 1, spread: 0.022, speed: 1100, range: 880, pierce: 2, blast: 0, push: 3, auto: true });
 Object.assign(CONFIG.ammo, { p90: { n: 120, price: 5 }, m4: { n: 60, price: 4 } });
 CONFIG.atts.p90 = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [60, 90, 130], mul: { spread: -0.09 } },
@@ -3852,23 +3868,24 @@ CONFIG.spec = {
   ups: [{ n: 5, coin: 300 }, { n: 10, coin: 600 }, { n: 15, coin: 1000 }, { n: 20, coin: 1500 }, { n: 30, coin: 2500 }],   // 升到 1–5 级：几片碎片＋几个金币
   cap: { hole: 2, gas: 4, bot: 8 }     // 每个玩家同时最多几个，多了旧的先没
 };
+// 一打多的强弱用 node tools/crowd.js 量：打五只、十只挤在一起的，要比最强的普通枪多一到三成；每把留一个弱点。改了普通枪记得再量
 // special: true = 特别武器；power = 满级的本事（商店里的字）。数字跟别的枪一样；没有配件
 CONFIG.guns.push(
   { id: "laser", name: "反弹激光",
     intro: { what: "碰到墙会弹开的激光", good: "在房间、走道里乱弹", weak: "空旷的地方很弱", note: "弹回来再打中的没算" },
-    special: true, power: "每弹一次更痛", price: 9999, dmg: 40, rate: 3, mag: 20, reload: 1.8, pellets: 1, spread: 0, speed: 900, range: 1400, pierce: 99, blast: 0, push: 2, auto: true },
+    special: true, power: "每弹一次更痛", price: 9999, dmg: 107, rate: 3, mag: 20, reload: 1.8, pellets: 1, spread: 0, speed: 900, range: 1400, pierce: 99, blast: 0, push: 2, auto: true },
   { id: "hole", name: "黑洞枪",
     intro: { what: "开黑洞，吸住僵尸", good: "把一群拉成一堆打", weak: "对首领几乎没用", note: "洞里每只都扣这么多" }, perSec: true,
-    special: true, power: "消失时会爆炸", price: 9999, dmg: 60, rate: 0.6, mag: 3, reload: 2.4, pellets: 1, spread: 0, speed: 520, range: 620, pierce: 0, blast: 0, push: 0, auto: true },
+    special: true, power: "消失时会爆炸", price: 9999, dmg: 131, rate: 0.6, mag: 3, reload: 2.4, pellets: 1, spread: 0, speed: 520, range: 620, pierce: 0, blast: 0, push: 0, auto: true },
   { id: "chain", name: "连锁闪电枪",
     intro: { what: "打中一只，电跳旁边", good: "打挤在一起的僵尸", weak: "只有一只时跳不了", note: "跳到旁边的没算" },
-    special: true, power: "最后一只会被雷劈", price: 9999, dmg: 22, rate: 6, mag: 30, reload: 1.6, pellets: 1, spread: 0.04, speed: 900, range: 620, pierce: 0, blast: 0, push: 2, auto: true },
+    special: true, power: "最后一只会被雷劈", price: 9999, dmg: 48, rate: 6, mag: 30, reload: 1.6, pellets: 1, spread: 0.04, speed: 900, range: 620, pierce: 0, blast: 0, push: 2, auto: true },
   { id: "gas", name: "毒气枪",
-    intro: { what: "放一团慢慢散开的毒雾", good: "毒一整群，首领更怕", weak: "毒得慢，几团不叠加", note: "雾里每只都扣这么多" }, perSec: true,
-    special: true, power: "毒死的会再冒一团", price: 9999, dmg: 40, rate: 0.7, mag: 4, reload: 2.2, pellets: 1, spread: 0, speed: 480, range: 600, pierce: 0, blast: 0, push: 0, auto: true },
+    intro: { what: "放一团慢慢散开的毒雾", good: "毒一整群，首领更怕", weak: "毒得慢，几团不叠加", note: "待一秒多才有，每只都扣" }, perSec: true,
+    special: true, power: "毒死的会再冒一团", price: 9999, dmg: 500, rate: 0.7, mag: 4, reload: 2.2, pellets: 1, spread: 0, speed: 480, range: 600, pierce: 0, blast: 0, push: 0, auto: true },
   { id: "bot", name: "自爆机器人枪",
     intro: { what: "放机器人去追炸僵尸", good: "不用瞄准，会自己绕墙", weak: "刚放出来不会马上炸", note: "旁边被炸到的没算", range: "自己跑去找" },
-    special: true, power: "每只会炸两次", price: 9999, dmg: 56, rate: 0.9, mag: 5, reload: 2.2, pellets: 2, spread: 0, speed: 0, range: 700, pierce: 0, blast: 90, push: 0, auto: true }
+    special: true, power: "每只会炸两次", price: 9999, dmg: 150, rate: 0.9, mag: 5, reload: 2.2, pellets: 2, spread: 0, speed: 0, range: 700, pierce: 0, blast: 115, push: 0, auto: true }
 );
 Object.assign(CONFIG.ammo, { laser: { n: 20, price: 4 }, hole: { n: 3, price: 3 }, chain: { n: 60, price: 5 }, gas: { n: 4, price: 3 }, bot: { n: 5, price: 3 } });
 const SPEC = {
@@ -3946,7 +3963,7 @@ SPEC.on.bot = {
     arm: 0.45,                                        // 放出来几秒后才会炸（所以贴脸时救不了你）
     every: 0.4, think: 0.14,                          // 几秒重算一次路线图；每只几秒想一次往哪走
     see: 560, wake: 260, path: 260,                   // 看多远；睡着的要多近才理；绕路最多多远（10 = 一格）
-    near: 60, door: 700, wood: 0.35,                   // 僵尸绕路不到这么远就先打僵尸；多远的门算对着；特地去炸门时剩几成伤害（0 级约 5 秒开）
+    near: 60, door: 700, wood: 0.13,                   // 僵尸绕路不到这么远就先打僵尸；多远的门算对着；特地去炸门时剩几成伤害（0 级约 5 秒开）
     again: 0.5, hop: 330, second: 0.6,                // 满级：第一次炸完弹开、几秒后才能再炸、第二次剩几成伤害
     fade: 0.4 },                                      // 时间到的小炸剩几成伤害
   _maps: new WeakMap(),   // 每张地图一份路线图
@@ -4042,9 +4059,9 @@ GUNS._kind.bot = {
 /* ==================== 连锁闪电枪：子弹打中一只，电就一只跳一只；满级时最后一只会被雷劈 ====================
    g.zaps = [{ pts: [x, y, …] 电走过的地方, sky 雷的半径（0 = 普通的电）, t 还剩几秒 }] 只给画面用，加入的人自己算 */
 SPEC.on.chain = {
-  JUMPS: 4,       // 最多再跳几只
+  JUMPS: 9,       // 最多再跳几只
   FAR: 150,       // 跳多远（从身体边边算）
-  LESS: 0.72,     // 每跳一次剩几成伤害
+  LESS: 0.88,     // 每跳一次剩几成伤害
   SKY: 5,         // 雷 = 子弹的几倍
   R: 95,          // 雷的半径
   EDGE: 0.4,      // 雷的边边剩几成
@@ -4090,18 +4107,19 @@ GUNS._kind.chain = {
 </script>
 <script>
 /* ==================== 毒气枪：落地冒一团绿雾，顺着走道和开着的门慢慢散开，雾里的僵尸一直扣血 ====================
-   dmg 雾里每秒扣多少（子弹直接打中的那只也先扣一次）；叠几团、几个人的都只算最痛的一份
-   gas = { r 散到多远, from 一开始多大, grow 每秒散多远, life 几秒, big 每人最多几团, stay 走出来还毒几秒, after 那时剩几成伤害, tough 首领和大裂王吃几成,
+   dmg 雾里每秒扣多少，要在雾里待一下才会毒到这么痛；叠几团、几个人的都只算最痛的一份
+   gas = { r 散到多远, from 一开始多大, grow 每秒散多远, life 几秒, big 每人最多几团, stay 走出来还毒几秒, after 那时剩几成伤害, tough 首领和大裂王吃几成, slow 待几秒才毒满（一进去只有 0，慢慢加；离开就退）, tap 子弹直接打中的那只先扣 = 每秒伤害的几成,
            pr pl pd 满级时毒死的再冒的小团：多大、几秒、几成伤害, pn 每人最多几个小团 } */
-Object.assign(byId(CONFIG.guns, "gas"), { dmg: 44, rate: 0.7, mag: 4, reload: 2.2,
-  gas: { r: 180, from: 48, grow: 70, life: 6, big: 4, stay: 2.5, after: 0.6, tough: 1.4, pr: 110, pl: 3, pd: 0.8, pn: 5 } });
+Object.assign(byId(CONFIG.guns, "gas"), { dmg: 500, rate: 0.7, mag: 4, reload: 2.2,
+  gas: { r: 180, from: 48, grow: 70, life: 6, big: 4, stay: 2.5, after: 0.6, tough: 1.1, slow: 1.2, tap: 0.1, pr: 110, pl: 3, pd: 0.8, pn: 5 } });
 CONFIG.spec.cap.gas = 9;   // 4 团大的＋5 个小的
 GUNS._kind.gas = {
   fire(g, p, q, s, dmg) { GUNS._kind.hole.fire(g, p, q, s, dmg); },
+  hit(g, b, z) { GUNS._kind.hole.hit(g, b, z); },
   land(g, b) {
     if (SPEC.guest(g)) return; const G = byId(CONFIG.guns, "gas").gas, q = g.p.guns.find(q => q.id === "gas"), who = g.p.n || 0, mine = (g.spec || []).filter(o => o.k === "gas" && o.who === who && !o.small && o.t > 0);
     if (mine.length >= G.big) mine[0].t = 0;
-    SPEC.on.gas.put(g, b.x, b.y, { r: G.from, max: G.r, t: G.life, dmg: b.dmg, top: !!q && SPEC.top(q.up) });
+    SPEC.on.gas.put(g, b.x, b.y, { r: G.from, max: G.r, t: G.life, dmg: b.full || b.dmg, top: !!q && SPEC.top(q.up) });
   }
 };
 SPEC.on.gas = {
@@ -4136,11 +4154,12 @@ SPEC.on.gas = {
     for (const o of g.spec || []) if (o.k === "gas" && o.t > 0) { const L = S.cells(m, o); for (let i = S.count(L, o.r) - 1; i >= 0; i--) { const q = on.get(L.c[i]); if (!q || q.dmg < o.dmg) on.set(L.c[i], o); } }
     g.gasOn = false;
     for (let i = 0, n = g.zs.length; i < n; i++) {
-      const z = g.zs[i]; if (z.hp <= 0) continue; const o = on.get(MAPS._cell(m, z.x, z.y)); if (!o && !(z.gasT > 0)) continue;
+      const z = g.zs[i]; if (z.hp <= 0) continue; const o = on.get(MAPS._cell(m, z.x, z.y)); if (!o && !(z.gasT > 0)) { z.gasUp = 0; continue; }
+      if (o) z.gasUp = Math.min(1, (z.gasUp || 0) + S._TICK / G.slow);   // 毒得慢：待够 slow 秒才最痛
       const old = z.gasT > 0 ? z.gasD * G.after : 0; let dmg = old;
       if (o && o.dmg >= old) { z.gasT = G.stay; z.gasD = dmg = o.dmg; z.gasBy = o.who; z.gasTop = o.top && !o.small; } else z.gasT -= S._TICK;
       g.gasOn = true; GAME.as(g, z.gasBy); if (g.mods.slow > 0) z.slowT = 1;
-      ZOMBIES.hurt(g, z, dmg * S._TICK * (ZOMBIES.tough(z) ? G.tough : 1), 0, 0); z.hit = Math.min(z.hit, .035);
+      ZOMBIES.hurt(g, z, dmg * z.gasUp * S._TICK * (ZOMBIES.tough(z) ? G.tough : 1), 0, 0); z.hit = Math.min(z.hit, .035);
       if (z.hp <= 0 && z.gasTop) S.puff(g, z, z.gasD);
     }
     GAME.back(g);
@@ -4153,15 +4172,75 @@ SPEC.on.gas = {
 };
 </script>
 <script>
+/* ==================== 榴弹枪：往准星的地方抛一颗，从路障、人和僵尸头上飞过去，落地炸一片 ====================
+   min 最近只能打到这么远（更近的会从头上飞过；离墙不到这么远，撞墙炸得也不痛）, range 最远, speed 抛多快, blast 炸多大。墙和关着的门挡得住
+   手机没有准星：自己落在瞄准方向最近的僵尸身上，没有就落在 PHONE 那么远
+   g.lobs = [{ gun, x0,y0 从哪飞, x,y 落在哪, t 飞了几秒, fly 要飞几秒, dmg, blast, att, who }]，房主和加入的人都自己算（加入的人那边不扣血）；地雷枪（49_mine.js）也用这里的 */
+CONFIG.guns.push({ id: "gren", name: "榴弹枪",
+    intro: { what: "抛出去落地炸一片", good: "越过路障炸一整群", weak: "贴近打不到，换弹很久", note: "炸到的每只都扣这么多" },
+    price: 620, dmg: 250, rate: 1.25, mag: 3, reload: 4.5, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 72, push: 0, auto: true, min: 184 });
+for (const k of CONFIG.gunKinds || []) if (k[1].includes("rocket")) k[1].push("gren");   // 商店里放在「狙击和重枪」
+CONFIG.ammo.gren = { n: 5, price: 5 };
+CONFIG.atts.gren = [
+  { id: "big",   name: "大弹头", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
+  { id: "shard", name: "碎片弹", desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
+  { id: "jet",   name: "强火药", desc: "飞得更快",       prices: [70, 110, 160], mul: { speed: 0.12 } },
+  { id: "wave",  name: "冲击波", desc: "炸开时推更远",   prices: [70, 110, 150], plus: { kick: 6 } },
+  { id: "daze",  name: "震荡弹", desc: "炸到会慢一下",   prices: [80, 120, 170], plus: { daze: 0.12 } },
+  { id: "light", name: "轻枪托", desc: "拿着走得更快",   prices: [70, 100, 150], plus: { light: 0.04 } }
+];
+if (typeof TEN !== "undefined") for (const a of CONFIG.atts.gren) TEN.grow(a, [a.mul || {}, a.plus || {}]);   // 配件十级（12_ten.js）：这个文件排在 48_ten.js 后面，所以自己换
+GUNS._kind.gren = {
+  PHONE: 320, CONE: 0.3,   // 手机：没有僵尸时落多远；瞄准方向左右各多宽算对着
+  GAP: 8,                  // 撞到墙就落在墙前面多远
+  MAX: 60,                 // 同时最多飞几颗
+  // 手机：瞄准方向看得到、最近的僵尸有多远
+  auto(g, p, s) {
+    const K = GUNS._kind.gren; let best = K.PHONE, bd = s.range + 60;
+    for (const z of g.zs) {
+      const dx = z.x - p.x, dy = z.y - p.y, d = Math.hypot(dx, dy); if (z.hp <= 0 || d >= bd || z.alpha < 0.3) continue;
+      const a = Math.atan2(dy, dx) - p.a; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > K.CONE || !MAPS.see(g.map, p.x, p.y, z.x, z.y)) continue;
+      best = bd = d;
+    }
+    return best;
+  },
+  // 这一枪想落多远。8 的倍数，跟连线送的一样；别人的枪照房主说的（p.lob）
+  dist(g, p, s) {
+    const far = AMMO._join(g) && p.n !== g.me ? p.lob : p.far;
+    return Math.round(clamp(far > 0 ? far : GUNS._kind[s.id].auto(g, p, s), s.min, s.range) / 8) * 8;
+  },
+  // 真的落在哪：墙挡住就停在墙前面
+  spot(g, p, s) {
+    const K = GUNS._kind.gren, want = K.dist(g, p, s), c = Math.cos(p.a), n = Math.sin(p.a), t = MAPS.ray(g.map, p.x, p.y, p.x + c * want, p.y + n * want), d = t < 1 ? Math.max(0, want * t - K.GAP) : want;
+    return { x: p.x + c * d, y: p.y + n * d, d, want };
+  },
+  toss(g, p, q, s, dmg) {
+    const K = GUNS._kind.gren, o = K.spot(g, p, s), m = Math.min(o.d, p.r + GUNS._MUZZLE), L = g.lobs || (g.lobs = []); p.lob = o.want; if (L.length >= K.MAX) L.shift();
+    L.push({ gun: q.id, x0: p.x + Math.cos(p.a) * m, y0: p.y + Math.sin(p.a) * m, x: o.x, y: o.y, t: 0, fly: 0.12 + o.d / s.speed, dmg, blast: s.blast, att: ATTS.bullet(s), who: p.n || 0 });
+    return L[L.length - 1];
+  },
+  fire(g, p, q, s, dmg) { const o = GUNS._kind.gren.toss(g, p, q, s, dmg), d = Math.hypot(o.x - p.x, o.y - p.y); o.dmg *= Math.min(1, (d + GUNS._kind.gren.GAP) / s.min) ** 2; },
+  drop(g, o) { GUNS.blast(g, o.x, o.y, o.blast, o.dmg, "p", o.att); }
+};
+SPEC.on.gren = {
+  fly(g, dt) {
+    const L = g.lobs; if (!L || !L.length) return; let n = 0;
+    for (const o of L) { o.t += dt; if (o.t < o.fly) { L[n++] = o; continue; } GAME.as(g, o.who); if (GUNS._kind[o.gun].drop(g, o)) L[n++] = o; }   // drop 回 true = 再留一下
+    L.length = n; GAME.back(g);
+  }
+};
+</script>
+<script>
 /* ==================== 黑洞枪：停下来的地方开一个黑洞，把僵尸吸成一堆，一直扣血；满级消失时炸一下 ====================
-   dmg 在洞里每秒扣多少（子弹直接打中的那只也先扣一次）；hole = { r 吸多远, life 开几秒, pull 每秒吸多远, fat 胖僵尸剩几成, boss 首领和大裂王剩几成, tough 首领和大裂王只吃几成伤害, br 满级爆炸多大, boom 爆炸 = 每秒伤害的几倍 } */
-Object.assign(byId(CONFIG.guns, "hole"), { dmg: 60, rate: 0.6, mag: 3, reload: 2.4,
-  hole: { r: 160, life: 3, pull: 210, fat: 0.4, boss: 0.06, tough: 0.25, br: 160, boom: 2.5 } });
+   dmg 在洞里每秒扣多少；hole = { r 吸多远, life 开几秒, pull 每秒吸多远, fat 胖僵尸剩几成, boss 首领和大裂王剩几成, tough 首领和大裂王只吃几成伤害（爆炸也是）, br 满级爆炸多大, boom 爆炸 = 每秒伤害的几倍, tap 子弹直接打中的那只先扣 = 每秒伤害的几成 } */
+Object.assign(byId(CONFIG.guns, "hole"), { dmg: 131, rate: 0.6, mag: 3, reload: 2.4,
+  hole: { r: 160, life: 3, pull: 210, fat: 0.4, boss: 0.06, tough: 0.25, br: 160, boom: 2.5, tap: 0.2 } });
 GUNS._kind.hole = {
   fire(g, p, q, s, dmg) { GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a, dmg, speed: s.speed, range: s.range, pierce: 0, push: 0, spread: s.spread, gun: q.id, from: "p", who: p.n || 0 }); },   // 打中第一只就停，不穿透
+  hit(g, b, z) { b.full = b.dmg; b.dmg *= byId(CONFIG.guns, b.gun)[b.gun].tap; },   // 真正的伤害在洞里（毒雾也用这个）
   land(g, b) {
     if (SPEC.guest(g)) return; const H = byId(CONFIG.guns, "hole").hole, at = MAPS.free(g.map, b.x, b.y, 16), q = g.p.guns.find(q => q.id === "hole");
-    SPEC.add(g, "hole", { x: Math.round(at.x), y: Math.round(at.y), r: H.r, t: H.life, dmg: b.dmg, top: !!q && SPEC.top(q.up), n: 0 });
+    SPEC.add(g, "hole", { x: Math.round(at.x), y: Math.round(at.y), r: H.r, t: H.life, dmg: b.full || b.dmg, top: !!q && SPEC.top(q.up), n: 0 });
   }
 };
 SPEC.on.hole = {
@@ -4184,7 +4263,7 @@ SPEC.on.hole = {
       MAPS.move(g.map, z, dx / d * v, dy / d * v, Math.min(z.r, 24), true);
     }
   },
-  end(g, o) { const H = byId(CONFIG.guns, "hole").hole; if (o.top) GUNS.blast(g, o.x, o.y, H.br, o.dmg * H.boom, "p"); },
+  end(g, o) { const H = byId(CONFIG.guns, "hole").hole; if (o.top) GUNS.blast(g, o.x, o.y, H.br, o.dmg * H.boom, "p", { tough: H.tough }); },
   fly(g) { for (const o of g.spec || []) if (o.k === "hole" && !o.heard) { o.heard = true; g.events.push({ k: "holeOpen", x: o.x, y: o.y, who: o.who }); } }   // 开洞的声音：每台电脑自己听自己的
 };
 </script>
@@ -4195,8 +4274,8 @@ SPEC.on.hole = {
 SPEC.on.laser = {
   BOUNCE: 5,      // 最多弹几次
   THIN: 0.8,      // 每穿过一只，力气剩几成；弹开之后又满回来（所以空旷的地方弱）
-  UP: 0.25,       // 满级：每弹一次痛多少
-  MOST: 1.75,     // 满级最多痛几倍
+  UP: 0.75,       // 满级：每弹一次痛多少
+  MOST: 4,        // 满级最多痛几倍
   LEN: 130,       // 一段光多长
   SIZE: 6,        // 光的半径
   MAX: 90,        // 同时最多几段
@@ -4255,6 +4334,175 @@ GUNS._kind.laser = {
     const t = MAPS.ray(g.map, p.x, p.y, p.x + ux * d, p.y + uy * d); if (t < 1) d = Math.max(0, d * t - 2);   // 贴着墙：枪口缩回来
     if (L.length >= C.MAX) L.shift(); const x = p.x + ux * d, y = p.y + uy * d;
     L.push({ x, y, ux, uy, v: s.speed, left: s.range, dmg, push: s.push, k: 1, n: 0, top: SPEC.top(q.up), hit: [], pts: [x, y], len: C.LEN, end: false, back: d, who: p.n || 0 });   // back：第一步从人的中心查，贴脸也打得到
+  }
+};
+</script>
+<script>
+/* ==================== 地雷枪：把地雷抛到地上，过一下才会响，僵尸踩到就炸 ====================
+   arm 落地后几秒才会炸, sense 离地雷多近算踩到, most 每人最多几颗（多了最旧的先没）, life 没人踩放多久；其他跟榴弹枪一样（49_gren.js）
+   地上的地雷在 g.spec 里（48_spec.js），送给大家时 top = 已经会炸了 */
+CONFIG.guns.push({ id: "mine", name: "地雷枪",
+    intro: { what: "把地雷射到地上", good: "先铺好，守住门口", weak: "要先铺，一次最多八颗", note: "每颗都有僵尸踩才有" },
+    price: 580, dmg: 275, rate: 1.25, mag: 3, reload: 4, pellets: 1, spread: 0, speed: 520, range: 336, pierce: 0, blast: 80, push: 0, auto: true,
+    min: 40, arm: 1, sense: 16, most: 8, life: 90 });
+for (const k of CONFIG.gunKinds || []) if (k[1].includes("rocket")) k[1].push("mine");   // 商店里放在「狙击和重枪」
+CONFIG.ammo.mine = { n: 4, price: 4 };
+CONFIG.atts.mine = [
+  { id: "big",   name: "大药包", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
+  { id: "shard", name: "钢珠",   desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
+  { id: "sense", name: "大踏板", desc: "更容易踩到",     prices: [70, 110, 160], plus: { sense: 4 } },
+  { id: "quick", name: "快引信", desc: "落地更快能炸",   prices: [80, 120, 170], mul: { arm: -0.12 } },
+  { id: "daze",  name: "震荡弹", desc: "炸到会慢一下",   prices: [80, 120, 170], plus: { daze: 0.12 } },
+  { id: "light", name: "轻枪托", desc: "拿着走得更快",   prices: [70, 100, 150], plus: { light: 0.04 } }
+];
+if (typeof TEN !== "undefined") for (const a of CONFIG.atts.mine) TEN.grow(a, [a.mul || {}, a.plus || {}]);
+CONFIG.spec.cap.mine = byId(CONFIG.guns, "mine").most;
+SPEC.K.push("mine");
+GUNS._kind.mine = {
+  auto: () => 168,   // 手机没有准星：放在前面这么远
+  dist(g, p, s) { return GUNS._kind.gren.dist(g, p, s); },
+  spot(g, p, s) { return GUNS._kind.gren.spot(g, p, s); },
+  fire(g, p, q, s, dmg) { const o = GUNS._kind.gren.toss(g, p, q, s, dmg); o.arm = s.arm; o.sense = s.sense; },
+  drop(g, o) {
+    if (SPEC.guest(g)) return o.t < o.fly + 0.4;   // 加入的人：等房主说地上有了，先留着不闪
+    const at = MAPS.free(g.map, o.x, o.y, 10); SPEC.add(g, "mine", { x: Math.round(at.x), y: Math.round(at.y), r: o.blast, t: byId(CONFIG.guns, "mine").life, dmg: o.dmg, att: o.att, arm: o.arm, sense: o.sense });
+  }
+};
+SPEC.on.mine = {
+  NEXT: 0.12,   // 旁边的地雷晚几秒才接着炸：不会一次全部浪费在同一只身上
+  one(g, o, dt) {
+    if ((o.arm -= dt) > 0) return; o.top = true;
+    for (let i = 0; i < g.zs.length; i++) {
+      const z = g.zs[i], R = z.r * 0.7 + o.sense, dx = z.x - o.x, dy = z.y - o.y; if (z.hp <= 0 || dx * dx + dy * dy > R * R) continue;
+      GUNS.blast(g, o.x, o.y, o.r, o.dmg, "p", o.att);
+      for (const b of g.spec) if (b !== o && b.k === "mine" && Math.hypot(b.x - o.x, b.y - o.y) < o.r) b.arm = Math.max(b.arm, SPEC.on.mine.NEXT);
+      return false;
+    }
+  },
+  fly(g) { for (const o of g.spec || []) if (o.k === "mine" && !o.heard) { o.heard = true; g.events.push({ k: "mineSet", x: o.x, y: o.y, who: o.who }); } }   // 落地的声音：每台电脑自己听自己的
+};
+</script>
+<script>
+/* ==================== 燃烧弹枪：打到哪里，那里的地上就烧 last 秒，走进去的僵尸一直扣血 ====================
+   火里每秒扣 dmg × rate（所以秒伤跟别的枪一样算）；站在几团火里、几个人的火里，都只算最痛的一份。玩家和人质踩到没事。
+   跟喷火枪不同：不用一直对着，离开火就不烧（余火配件才会再烧一下），也不会变慢（黏油配件才会）。
+   pool 火多大（半径）, last 烧几秒, most 一个人地上最多几团（多了旧的先灭）, tough 首领和大裂王只吃几成 */
+CONFIG.guns.push({ id: "napalm", name: "燃烧弹枪", price: 450, dmg: 273, rate: 0.8, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 560, range: 560, pierce: 0, blast: 0, push: 0, auto: true,
+  pool: 72, last: 4, most: 6, tough: 0.5,
+  intro: { what: "把一块地烧上 4 秒", good: "守门口，走过的都着火", weak: "打单只弱，首领只痛一半", note: "秒伤是站在火里的每一只" } });
+CONFIG.ammo.napalm = { n: 5, price: 5 };
+for (const k of CONFIG.gunKinds || []) if (k[0] === "火冰电") k[1].push("napalm");
+CONFIG.spec.cap.blaze = byId(CONFIG.guns, "napalm").most;
+CONFIG.atts.napalm = [
+  { id: "wide",  name: "大油瓶", desc: "火烧得更大一片",   prices: [90, 140, 200], mul: { pool: 0.06 } },
+  { id: "long",  name: "慢燃油", desc: "地上烧得更久",     prices: [80, 130, 190], plus: { last: 0.3 } },
+  { id: "ember", name: "余火",   desc: "离开火还会烧一下", prices: [80, 130, 190], plus: { ember: 0.3 } },
+  { id: "tar",   name: "黏油",   desc: "走在火里会变慢",   prices: [80, 120, 170], plus: { tar: 0.07 } },
+  { id: "tube",  name: "长枪管", desc: "打得更远",         prices: [60, 100, 140], mul: { range: 0.1, speed: 0.06 } },
+  { id: "light", name: "轻枪身", desc: "拿着走得更快",     prices: [70, 100, 150], plus: { light: 0.04 } }
+];
+if (typeof TEN !== "undefined") for (const a of CONFIG.atts.napalm) TEN.grow(a, [a.mul || {}, a.plus || {}]);   // 上面照旧写 3 级，有「十级」（12_ten.js）就换成 10 级
+SPEC.K.push("blaze");   // 连线时送的号码（83_wire.js 用 3 个 0/1，最多 8 种）
+GUNS._kind.napalm = {
+  HIT: 0.03,     // 子弹直接打中的那只只扣一点点；真正痛的是地上的火
+  WOOD: 0.4,     // 打在门上：扣「一秒的火」的几成
+  fire(g, p, q, s, dmg) { GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a, dmg: dmg * GUNS._kind.napalm.HIT, speed: s.speed, range: s.range, pierce: 0, push: 0, spread: s.spread, gun: q.id, from: "p", who: p.n || 0 }); },   // 打中第一只就碎，不穿透
+  land(g, b) {
+    if (SPEC.guest(g)) return; const K = GUNS._kind.napalm, q = g.p.guns.find(q => q.id === "napalm"), s = GUNS.stat("napalm", q && q.up), dps = b.dmg / K.HIT * s.rate;
+    SPEC.add(g, "blaze", { x: Math.round(b.x), y: Math.round(b.y), r: s.pool, t: s.last, dmg: dps, ember: s.ember || 0, tar: s.tar || 0 });
+    const i = MAPS.doorNear(g.map, b.x, b.y, 8); if (i >= 0) DOORS.hit(g, i, dps * K.WOOD);
+  }
+};
+SPEC.on.blaze = {
+  _TICK: 0.25,   // 几秒扣一次血
+  _EMBER: 0.5,   // 离开以后剩几成伤害（余火配件）
+  _in(m, o, z) { const R = o.r + z.r * 0.5, dx = z.x - o.x, dy = z.y - o.y; return dx * dx + dy * dy < R * R && MAPS.see(m, o.x, o.y, z.x, z.y); },   // 墙和关着的门后面烧不到
+  fly(g, dt) {
+    const S = SPEC.on.blaze, L = []; for (const o of g.spec || []) if (o.k === "blaze" && o.t > 0) { L.push(o); if (!o.heard) { o.heard = true; g.events.push({ k: "blazeOn", x: o.x, y: o.y, who: o.who }); } }   // 着火的声音：每台电脑自己听自己的
+    if (SPEC.guest(g) || !L.length && !g.blazeOn) return;
+    g.blazeT = (g.blazeT || 0) - dt; if (g.blazeT > 0) return; g.blazeT = Math.max(g.blazeT + S._TICK, 0);
+    L.sort((a, b) => b.dmg - a.dmg); g.blazeOn = L.length > 0;                  // 最痛的先看，踩到一团就不看别团，所以不会叠
+    for (let i = 0, n = g.zs.length; i < n; i++) {
+      const z = g.zs[i]; if (z.hp <= 0) continue; let o = null; for (const f of L) if (S._in(g.map, f, z)) { o = f; break; }
+      let d = 0; if (o) { d = o.dmg; z.blazeT = o.ember; z.blazeD = d * S._EMBER; z.blazeBy = o.who; } else if (z.blazeT > 0) { d = z.blazeD * Math.min(1, z.blazeT / S._TICK); z.blazeT -= S._TICK; g.blazeOn = true; }
+      if (!d) continue; GAME.as(g, o ? o.who : z.blazeBy); if (g.mods.slow > 0) z.slowT = 1;
+      if (o && o.tar) { const k = ZOMBIES.tough(z) ? o.tar / 2 : o.tar; z.dragK = z.dragT > 0 ? Math.max(z.dragK, k) : k; z.dragT = Math.max(z.dragT || 0, S._TICK + 0.05); }
+      if (!(z.burn > g.t) || !(z.burnD > 0)) { z.burn = z.emberT = g.t + S._TICK + 0.1; z.burnD = z.burnK = 0; }   // 身上冒小火（借喷火枪的画面，不另外扣血）；真的被喷火枪烧着就不动它
+      ZOMBIES.hurt(g, z, d * S._TICK * (ZOMBIES.tough(z) ? byId(CONFIG.guns, "napalm").tough : 1), 0, 0); z.hit = Math.min(z.hit, 0.035);
+    }
+    GAME.back(g);
+  }
+};
+</script>
+<script>
+/* ==================== 电磁炮：按住蓄力，放开就射；蓄越久越痛，一条线上的僵尸全部打穿，墙和关着的门挡得住 ====================
+   dmg、rate 都是「每次蓄满才放」的数字，所以秒伤 = dmg × rate（跟别的枪一样算）。没蓄满：伤害照蓄了几成算，最少 K.LEAST。
+   一轮 = 蓄力（K.LOAD 份）＋ 射完停一下（剩下的份），射速升级和强化卡会让两样都变快。所以一直轻点永远比蓄满弱。
+   wide 光有多粗（半径）；brace 配件：蓄力时少慢几成 */
+CONFIG.guns.push({ id: "rail", name: "电磁炮", price: 600, dmg: 677, rate: 0.6, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 1300, pierce: 99, blast: 0, push: 16, auto: true, wide: 7,
+  intro: { what: "按住蓄力，放开射一道光", good: "打穿一整排，肉多的最怕它", weak: "蓄力时走得很慢", note: "秒伤是每次都蓄满才有的" } });
+CONFIG.ammo.rail = { n: 5, price: 6 };
+for (const k of CONFIG.gunKinds || []) if (k[0] === "狙击和重枪") k[1].push("rail");
+CONFIG.atts.rail = [
+  { id: "coil",  name: "粗线圈", desc: "光变粗，更容易打中", prices: [90, 140, 200], plus: { wide: 1.5 } },
+  { id: "brace", name: "支撑架", desc: "蓄力时没那么慢",     prices: [90, 140, 200], plus: { brace: 0.08 } },
+  { id: "scope", name: "远视镜", desc: "看得更远",           prices: [80, 120, 180], plus: { view: 0.05 } },
+  { id: "daze",  name: "震慑弹", desc: "打中会慢一下",       prices: [80, 120, 170], plus: { daze: 0.12 } },
+  { id: "ram",   name: "重弹芯", desc: "推得更远",           prices: [70, 100, 140], mul: { push: 0.25 } },
+  { id: "light", name: "轻枪身", desc: "拿着走得更快",       prices: [70, 100, 150], plus: { light: 0.04 } }
+];
+if (typeof TEN !== "undefined") for (const a of CONFIG.atts.rail) TEN.grow(a, [a.mul || {}, a.plus || {}]);   // 上面照旧写 3 级，有「十级」（12_ten.js）就换成 10 级
+GUNS._kind.rail = {
+  count: true,     // 连线时照「射了几次」算，不是照「有没有按着」（84_sync.js）
+  LOAD: 0.75,      // 一轮里蓄力占几份
+  LEAST: 0.1,      // 点一下就放：至少有几成伤害
+  WALK: 0.45,      // 蓄力时走路剩几成
+  TELL: 6,         // 一次最多报几只「打中」
+  // 一秒蓄几成（现在手上的人）
+  pace(g, p, q) { return GUNS.stat(q.id, q.up).rate * (1 + g.mods.rate) * ABIL.rate(p) / GUNS._kind.rail.LOAD; },
+  // p.charge 正在蓄几成；p.rail 放开了、等 _hands 射出去的那几成；p.railA 往哪里射（手机放开手指时，瞄的方向会跳回走路的方向，所以记住最后按着时的）
+  step(g, p, inp, dt) {
+    const K = GUNS._kind.rail, q = p.guns[p.gun], held = inp.held === undefined ? inp.fire : inp.held;
+    if (q.id !== "rail" || p.down || inp.cut) { p.charge = p.rail = 0; return; }        // 换枪、倒下、暂停：蓄的没了，也不会射出去
+    if (inp.count && inp.fire) { p.rail = inp.chg; p.railA = inp.cha; }                  // 房主：加入的人射了，照他自己蓄的
+    if (held && q.ammo > 0 && !(p.reload > 0) && !(p.cool > dt)) {
+      const was = p.charge || 0; p.charge = Math.min(1, was + dt * K.pace(g, p, q)); p.railA = p.a;
+      if ((p.n || 0) === (g.me || 0)) { if (!was) g.events.push({ k: "railUp", x: p.x, y: p.y, who: p.n || 0 }); if (was < 1 && p.charge === 1) g.events.push({ k: "railFull", x: p.x, y: p.y, who: p.n || 0 }); }
+    } else if (p.charge > 0) {
+      if (!held && !(p.reload > 0)) { if (g.co && p.n !== g.me) p.railWas = p.charge; else p.rail = p.charge; }   // 放开了才射；换弹就作废。别人的只记下来画光用，射不射等连线那边说
+      p.charge = 0;
+    }
+  },
+  ready(g, p) { return p.rail > 0; },
+  keep(g, p) { return p.rail > 0; },
+  gap() { return 1 - GUNS._kind.rail.LOAD; },
+  stop(g, p) { p.charge = p.rail = 0; },
+  walk(g, p) { const K = GUNS._kind.rail, q = p.guns[p.gun]; return p.charge > 0 ? Math.min(1, K.WALK + (GUNS.stat(q.id, q.up).brace || 0)) : 1; },
+  // 连线：房主收到加入的人的资料 → 这一步的按键
+  got(i, m, on) { i.held = on && m.fire; i.chg = Math.max(1, m.chg) / 31; i.cha = m.cha / 1024 * Math.PI * 2; },
+  _mine(g, p, c) {   // 加入的人自己射的：把蓄了几成、往哪射记下来送给房主
+    if (!AMMO._join(g) || p.n !== SYNC.me) return; const o = SYNC._G.out, N = Math.PI * 2;
+    o.chg = Math.max(1, Math.round(c * 31)); o.cha = Math.round(((p.a % N + N) % N) / N * 1024) % 1024;
+  },
+  // 从 (x,y) 往 a 方向：到哪里停；door 是撞到哪扇关着的门（没有 = -1）
+  line(m, x, y, a, far) {
+    const c = Math.cos(a), s = Math.sin(a), t = MAPS.ray(m, x, y, x + c * far, y + s * far), len = far * t;
+    return { len, x: x + c * len, y: y + s * len, door: t < 1 && m.doors && m.doors.length ? MAPS.doorNear(m, x + c * len, y + s * len, 6) : -1 };
+  },
+  fire(g, p, q, s, dmg) {
+    const K = GUNS._kind.rail, c = clamp(p.rail || p.charge || p.railWas || K.LEAST, K.LEAST, 1); if (p.rail > 0 && Number.isFinite(p.railA)) p.a = p.railA;
+    p.rail = p.charge = p.railWas = 0; p.zap = c; K._mine(g, p, c);
+    const L = K.line(g.map, p.x, p.y, p.a, s.range), ux = Math.cos(p.a), uy = Math.sin(p.a), hit = dmg * c; let told = 0;
+    for (let i = 0, n = g.zs.length; i < n; i++) {
+      const z = g.zs[i]; if (z.hp <= 0) continue;
+      const dx = z.x - p.x, dy = z.y - p.y, along = dx * ux + dy * uy, side = dx * uy - dy * ux, r = z.r + s.wide, h = r * r - side * side;
+      if (h <= 0) continue; const half = Math.sqrt(h); if (along + half < 0 || along - half > L.len) continue;   // 背后的、墙后面的
+      const at = clamp(along, 0, L.len), x = p.x + ux * at, y = p.y + uy * at; if (!MAPS.see(g.map, x, y, z.x, z.y)) continue;
+      if (g.mods.slow > 0) z.slowT = 1; if (s.daze) ATTS.daze(z, s.daze);
+      if (told++ < K.TELL) { const e = clamp(along - half, 0, L.len); GAME.emit(g, "hit", { x: p.x + ux * e, y: p.y + uy * e, kind: z.kind }); }
+      ZOMBIES.hurt(g, z, hit, p.a, s.push * c);
+    }
+    if (L.door >= 0) DOORS.hit(g, L.door, hit);
   }
 };
 </script>
@@ -5857,7 +6105,7 @@ const DRAW = {
     for (const k in D._kind) if (D._kind[k].fx) D._kind[k].fx(cx, g, view, dt);
     D.items.air(cx, g, view); D.spec(cx, g, view, "air", dt);
     // 子弹和酸液
-    for (const b of g.bullets) if (on(b.x, b.y, 40)) D._bullet(cx, b);
+    D._bullets(cx, g.bullets, on);
     for (const a of g.acids) if (on(a.x, a.y, 20)) { const l = LIGHT.lit(g, a.x, a.y); if (l >= D._DIM) { cx.globalAlpha = Math.min(1, l * 1.5); D._acid(cx, a, D._t); cx.globalAlpha = 1; } }
     // 圈圈和碎屑
     for (const r of D._rings) {
@@ -6000,6 +6248,15 @@ const DRAW = {
   },
 
   // ==================== 东西 ====================
+  // 全部子弹。_kind.枪.tiny(b) 回 true 的小弹丸很多，不一颗一颗转画布，最后同一种一笔画完：dots = [尾巴多长, 尾巴多粗, 尾巴颜色, 头多长, 头多粗, 头颜色]
+  _bullets(cx, list, on) {
+    let many = null;
+    for (const b of list) { if (!on(b.x, b.y, 40)) continue; const K = b.from === "p" && DRAW._kind[b.gun]; if (K && K.tiny && K.tiny(b)) { many = many || {}; (many[b.gun] || (many[b.gun] = [])).push(b); } else DRAW._bullet(cx, b); }
+    for (const id in many) {
+      const [tl, tw, tc, hl, hw, hc] = DRAW._kind[id].dots; cx.lineCap = "butt";
+      for (const [from, to, w, c] of [[-tl - hl / 2, -hl / 2, tw, tc], [-hl / 2, hl / 2, hw, hc]]) { cx.lineWidth = w; cx.strokeStyle = c; cx.beginPath(); for (const b of many[id]) { const v = Math.hypot(b.vx, b.vy) || 1, x = b.vx / v, y = b.vy / v; cx.moveTo(b.x + x * from, b.y + y * from); cx.lineTo(b.x + x * to, b.y + y * to); } cx.stroke(); }
+    }
+  },
   _bullet(cx, b) {
     const v = Math.hypot(b.vx, b.vy) || 1, a = Math.atan2(b.vy, b.vx); cx.save(); cx.translate(b.x, b.y); cx.rotate(a); const K = DRAW._kind[b.gun];
     if (K && K.bullet) K.bullet(cx, b);
@@ -6298,7 +6555,7 @@ DRAW._laser = {
       if (q.id === "shock") cx.strokeStyle = cx.fillStyle = "#9fd8ff"; else cx.strokeStyle = cx.fillStyle = "#ffab6b";
       this.area(cx, g, p, q.id, s); cx.globalAlpha = this.AREA * k; cx.fill(); cx.globalAlpha = this.LINE * 0.6 * k; cx.lineWidth = 1.5 * px; cx.stroke();
     } else {
-      const { len } = this.find(g, p, s), c = Math.cos(p.a), n = Math.sin(p.a), x = p.x + c * len, y = p.y + n * len;
+      const K = GUNS._kind[q.id], len = K && K.spot ? K.spot(g, p, s).d : this.find(g, p, s).len, c = Math.cos(p.a), n = Math.sin(p.a), x = p.x + c * len, y = p.y + n * len;
       const tip = (8 + (DRAW._BARREL[q.id] || DRAW._BARREL.pistol)[0] * (p.reload > 0 ? 0.55 : 1)) * p.r / 16 + 2;   // 枪管前端，跟 DRAW.person 一样算
       if (len > tip) { cx.globalAlpha = this.LINE * k; cx.lineWidth = 2 * px; cx.beginPath(); cx.moveTo(p.x + c * tip, p.y + n * tip); cx.lineTo(x, y); cx.stroke(); }
       if (s.blast && s.speed) { cx.globalAlpha = this.AREA * k; cx.beginPath(); cx.arc(x, y, s.blast, 0, 7); cx.fill(); cx.globalAlpha = this.LINE * 0.8 * k; cx.lineWidth = 1.5 * px; cx.stroke(); }
@@ -6309,14 +6566,15 @@ DRAW._laser = {
 };
 </script>
 <script>
-/* ==================== 冰冻枪的画面：冰锥子弹、碎冰、僵尸身上的浅蓝冰边、手上的枪、商店小图 ==================== */
-DRAW._BARREL.ice = [23, 8, "#8fc4d6"];
-DRAW._GUNS.ice = [[24, 14, 46, 16, 0], [70, 16, 26, 11, 1], [96, 13, 7, 17, "#6fc6e2"], [34, 5, 26, 12, "#8fdcf2"], [39, 2, 16, 4, 2], [8, 17, 17, 9, 1], [6, 17, 6, 17, 2], [32, 30, 11, 17, 1], [60, 30, 10, 12, 2], [43, 30, 14, 3, 2], [74, 20, 18, 3, "#6fc6e2"]];
+/* ==================== 冰冻枪的画面：两根枪管、并排的两发冰锥、碎冰、僵尸身上的浅蓝冰边、手上的枪、商店小图 ==================== */
+DRAW._BARREL.ice = [23, 22, "#8fc4d6"];   // 两根并排：hold 在中间画一条缝，枪管正好对着两发子弹（GUNS._kind.ice.SIDE）
+DRAW._GUNS.ice = [[24, 14, 46, 16, 0], [70, 10, 26, 8, 1], [70, 22, 26, 8, 1], [96, 7, 7, 12, "#6fc6e2"], [96, 21, 7, 12, "#6fc6e2"], [34, 5, 26, 12, "#8fdcf2"], [39, 2, 16, 4, 2], [8, 17, 17, 9, 1], [6, 17, 6, 17, 2], [32, 30, 11, 17, 1], [60, 30, 10, 12, 2], [43, 30, 14, 3, 2], [74, 13, 18, 3, "#6fc6e2"], [74, 25, 18, 3, "#6fc6e2"]];
 DRAW._kind.ice = {
   _C: ["#eafaff", "#8fdcf2", "#bfe9f5"],
   noFlash: true,                            // 枪口不冒火，喷一点冰屑
   shot(e) {
-    for (let i = 0; i < 4; i++) { const a = e.a + Math.random() * 0.9 - 0.45, v = 110 + Math.random() * 190; DRAW._bit(e.x, e.y, Math.cos(a) * v, Math.sin(a) * v, 0.16, 4.5, this._C[i % 3]); }
+    const w = GUNS._kind.ice.SIDE;
+    for (let i = 0; i < 6; i++) { const a = e.a + Math.random() * 0.9 - 0.45, v = 110 + Math.random() * 190, d = i % 2 ? w : -w; DRAW._bit(e.x - Math.sin(e.a) * d, e.y + Math.cos(e.a) * d, Math.cos(a) * v, Math.sin(a) * v, 0.16, 4.5, this._C[i % 3]); }
   },
   hit(e) {                                  // 碎冰从被打中的那一边飞出来
     const a = Math.atan2(e.y - e.zy, e.x - e.zx), x = e.zx + Math.cos(a) * e.r, y = e.zy + Math.sin(a) * e.r;
@@ -6327,9 +6585,9 @@ DRAW._kind.ice = {
     cx.fillStyle = "#8fdcf2"; cx.beginPath(); cx.moveTo(9, 0); cx.lineTo(-1, -4.5); cx.lineTo(-9, 0); cx.lineTo(-1, 4.5); cx.fill();
     cx.fillStyle = "#eafaff"; cx.fillRect(-4, -1.5, 8, 3);
   },
-  hold(cx, tip, wid) {                      // 手上的枪：前面一块冰、上面一格冰罐
-    cx.fillStyle = DRAW._INK; cx.fillRect(tip - 6, -wid / 2 - 3, 7, wid + 6); cx.fillStyle = "#eafaff"; cx.fillRect(tip - 5, -wid / 2 - 1.5, 4.5, wid + 3);
-    cx.fillStyle = "#3f7f95"; cx.fillRect(tip - 13, -1.5, 6, 3);
+  hold(cx, tip, wid) {                      // 手上的枪：两根枪管，前面各一块冰、上面一格冰罐
+    cx.fillStyle = DRAW._INK; cx.fillRect(12, -3, tip - 11, 6);   // 中间的缝
+    for (const y of [-7, 7]) { cx.fillStyle = DRAW._INK; cx.fillRect(tip - 6, y - 6, 7, 12); cx.fillStyle = "#eafaff"; cx.fillRect(tip - 5, y - 4.5, 4.5, 9); cx.fillStyle = "#3f7f95"; cx.fillRect(tip - 13, y - 1.5, 6, 3); }
   },
   // 已经移到僵尸中心、转好方向；快解冻时慢慢变淡
   mark(cx, z, r) {
@@ -6467,9 +6725,9 @@ DRAW._BARREL.burstgun = [21, 14, "#b4584a"];
 DRAW._GUNS.splitgun = [[42, 13, 62, 6, "#7fae9b"], [42, 23, 62, 6, "#7fae9b"], [98, 9, 7, 24, "#4f7d6c"], [64, 21, 22, 11, 3], [26, 13, 18, 16, "#4f7d6c"], [6, 18, 22, 11, 3], [4, 20, 6, 15, 3], [34, 29, 12, 3, 2], [30, 29, 6, 10, 3]];
 DRAW._GUNS.burstgun = [[44, 9, 52, 6, "#b4584a"], [44, 17, 52, 6, "#b4584a"], [44, 25, 52, 6, "#b4584a"], [92, 7, 6, 26, 2], [24, 11, 22, 20, "#7d3a32"], [48, 29, 20, 20, "#7d3a32"], [52, 33, 12, 12, 2], [6, 17, 20, 10, 2], [4, 19, 5, 16, 2], [28, 31, 8, 13, 2]];
 DRAW._kind.splitgun = {
+  tiny: b => b.kid === 2, dots: [9, 2, "rgba(150,240,200,.45)", 5, 4, "#c8ffe4"],   // 分出来的小颗
   hold(cx, tip) { cx.fillStyle = DRAW._INK; cx.fillRect(12, -1, tip - 12, 2); cx.fillStyle = "#4f7d6c"; cx.fillRect(tip - 4, -5.5, 4, 11); },
   bullet(cx, b) {
-    if (b.kid === 2) { cx.fillStyle = "rgba(150,240,200,.45)"; cx.fillRect(-11, -1, 9, 2); cx.fillStyle = "#c8ffe4"; cx.fillRect(-3, -2, 5, 4); return; }   // 分出来的小颗
     cx.fillStyle = "rgba(127,220,180,.55)"; cx.fillRect(-15, -2, 11, 4); cx.fillStyle = "#e6fff2"; cx.fillRect(-4, -4, 8, 8); cx.fillStyle = "#4f9d80"; cx.fillRect(-4, -.8, 8, 1.6);   // 中间一条缝：会裂开
   },
   shot(e) { DRAW._quake(3); DRAW._kind.splitgun._puff(e, 5, "#c8ffe4"); },
@@ -6481,7 +6739,7 @@ DRAW._kind.splitgun = {
 };
 DRAW._kind.burstgun = {
   hold(cx, tip) { cx.fillStyle = DRAW._INK; cx.fillRect(12, -3.2, tip - 12, 1.8); cx.fillRect(12, 1.4, tip - 12, 1.8); cx.fillStyle = "#7d3a32"; cx.fillRect(13, 5, 7, 6); },   // 三根管、下面一个弹鼓
-  bullet(cx) { cx.fillStyle = "rgba(255,140,80,.6)"; cx.fillRect(-10, -1.2, 8, 2.4); cx.fillStyle = "#ffd9a8"; cx.fillRect(-3, -2.3, 5, 4.6); },
+  tiny: () => true, dots: [7, 1.8, "rgba(255,140,80,.6)", 4, 3.4, "#ffd9a8"],   // 一喷 30 颗，画小一点，一笔画完（70_draw.js 的 _bullets）
   shot(e) { DRAW._quake(2); DRAW._kind.splitgun._puff(e, 2, "#ffc08a"); }
 };
 </script>
@@ -6635,6 +6893,7 @@ const LIGHT = {
     if (fk) for (const h of g.hostages) if (!h.dead && !h.safe) s.push({ x: h.x, y: h.y, r: C.hostage, k: 0.9 * fk });
     for (const t of g.turrets) s.push({ x: t.x, y: t.y, r: C.turret, k: 0.9 });
     for (const f of g.fires || []) s.push({ x: f.x, y: f.y, r: 230, k: 0.9 });
+    for (const o of g.spec || []) if (o.k === "blaze") s.push({ x: o.x, y: o.y, r: 190, k: 0.85 * clamp(o.t / 0.6, 0, 1) });   // 燃烧弹枪
     if (g.car) s.push({ x: g.car.x, y: g.car.y, r: C.car, k: 1 });
     for (const f of L._fx) { const q = 1 - (L._clock - f.t) / f.life; if (q > 0) s.push({ x: f.x, y: f.y, r: f.r, k: f.k * (f.fade ? q : 1) }); }
   },
@@ -7295,6 +7554,44 @@ CLEAR.arrows = function (cx, g, view) {
 };
 </script>
 <script>
+/* ==================== 电磁炮的画面：两条轨、蓄力的圈和瞄准线、射出去的一道光 ==================== */
+DRAW._BARREL.rail = [34, 12, "#56628f"];
+DRAW._GUNS.rail = [[36, 11, 76, 6, "#56628f"], [36, 25, 76, 6, "#56628f"], [40, 17, 70, 8, "#8fb8ff"], [48, 9, 5, 24, "#39426b"], [68, 9, 5, 24, "#39426b"], [88, 9, 5, 24, "#39426b"], [108, 9, 6, 24, "#39426b"], [22, 12, 16, 20, "#39426b"], [6, 16, 18, 10, "#56628f"], [4, 17, 6, 17, "#39426b"], [26, 32, 10, 15, "#39426b"], [46, 33, 18, 10, "#8fb8ff"]];
+DRAW._kind.rail = {
+  _beams: [], LIFE: 0.22,   // 光留在画面上几秒
+  noFlash: true,
+  hold(cx, tip) { cx.fillStyle = DRAW._INK; cx.fillRect(13, -2.5, tip - 13, 5); cx.fillStyle = "#8fb8ff"; cx.fillRect(14, -1.2, tip - 16, 2.4); cx.fillStyle = "#39426b"; cx.fillRect(19, -7, 3, 14); cx.fillRect(tip - 6, -7, 4, 14); },
+  shot(e, g) {
+    const K = DRAW._kind.rail, p = GAME.seat(g, e.who || 0) || g.p, c = p.zap || GUNS._kind.rail.LEAST, s = GUNS.of(p, "rail"), L = GUNS._kind.rail.line(g.map, p.x, p.y, e.a, s.range);
+    K._beams.push({ x: e.x, y: e.y, x2: L.x, y2: L.y, c, w: s.wide, t: 0 }); if (K._beams.length > 12) K._beams.shift();
+    DRAW._quake(1 + 6 * c); const dx = Math.cos(e.a), dy = Math.sin(e.a);
+    for (let i = 0, n = 2 + Math.round(6 * c); i < n; i++) { const a = e.a + Math.PI + Math.random() * 1.6 - 0.8, v = 90 + Math.random() * 160; DRAW._bit(L.x, L.y, Math.cos(a) * v, Math.sin(a) * v, 0.3, 5, i % 2 ? "#dfeaff" : "#8fb8ff"); }   // 停下来的地方溅开
+    if (CONFIG.light.on && c > 0.3) for (const k of [0.15, 0.5, 0.85]) LIGHT._fx.push({ x: e.x + dx * L.len * k, y: e.y + dy * L.len * k, r: 170, k: 0.6 * c, t: LIGHT._clock, life: 0.12, fade: true });   // 照亮一下走道
+  },
+  fx(cx, g, view, dt) {
+    const K = DRAW._kind.rail, B = K._beams; cx.save(); cx.lineCap = "butt";
+    for (const p of g.ps || [g.p]) {   // 正在蓄力
+      const q = p.guns && p.guns[p.gun], c = p.charge || 0; if (!(c > 0) || p.down || !q || q.id !== "rail" || !DRAW.items._on(view, p.x, p.y, 60)) continue;
+      const full = c >= 1, ux = Math.cos(p.a), uy = Math.sin(p.a), r = p.r, on = full && Math.floor(DRAW._t * 10) % 2 === 0;
+      if ((p.n || 0) === (g.me || 0)) {   // 自己才有：会打到哪里
+        const L = GUNS._kind.rail.line(g.map, p.x, p.y, p.a, GUNS.of(p, "rail").range); cx.globalAlpha = 0.12 + 0.28 * c; cx.strokeStyle = full ? "#dfeaff" : "#8fb8ff"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(p.x + ux * (r + 26), p.y + uy * (r + 26)); cx.lineTo(L.x, L.y); cx.stroke();
+      }
+      cx.globalAlpha = 0.5; cx.strokeStyle = DRAW._INK; cx.lineWidth = 6; cx.beginPath(); cx.arc(p.x, p.y, r + 12, 0, 7); cx.stroke();
+      cx.globalAlpha = 1; cx.strokeStyle = full ? on ? "#ffffff" : "#ffd45e" : "#8fb8ff"; cx.lineWidth = 4; cx.beginPath(); cx.arc(p.x, p.y, r + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c); cx.stroke();   // 绕着人的一圈，满了变黄会闪
+      const s = 4 + 8 * c, m = r + 26; cx.fillStyle = full ? "#ffffff" : "#bcd4ff"; cx.fillRect(p.x + ux * m - s / 2, p.y + uy * m - s / 2, s, s);
+    }
+    if (B.length) {
+      for (const b of B) b.t += dt; K._beams = B.filter(b => b.t < K.LIFE);
+      for (const b of K._beams) {
+        const k = 1 - b.t / K.LIFE, w = (b.w * 2) * (0.35 + 0.65 * b.c) * (0.4 + 0.6 * k);
+        for (const [m, col, a] of [[2, "#5f8dff", 0.3], [1, "#8fb8ff", 0.9], [0.4, "#f4f8ff", 1]]) { cx.globalAlpha = a * k; cx.strokeStyle = col; cx.lineWidth = w * m; cx.beginPath(); cx.moveTo(b.x, b.y); cx.lineTo(b.x2, b.y2); cx.stroke(); }
+      }
+    }
+    cx.restore();
+  }
+};
+</script>
+<script>
 /* ==================== 炮台三种的画面：颜色、枪管、火焰、冰弹；商店小图 ==================== */
 DRAW._TUR = ["#ffab6b", "#ff5a3c", "#8fdcf2"];   // 普通、喷火、冰冻
 DRAW._turTip = function (cx, k) {                // 枪口那一块（已经转好方向，盖在原本的枪管上）
@@ -7487,6 +7784,72 @@ DRAW._spec.hole = {
     const k = this._size(o), r = o.r * k; if (r < 2) return; cx.translate(o.x, o.y); cx.rotate(-DRAW._t * 3.2); cx.strokeStyle = o.top && o.t < .6 ? "rgba(255,196,94,.8)" : "rgba(214,190,255,.5)"; cx.lineWidth = 3; cx.beginPath();
     for (let i = 0; i < 4; i++) for (let j = 0; j <= 7; j++) { const q = i * Math.PI / 2 + j * .24, d = r * (1 - j * .105); j ? cx.lineTo(Math.cos(q) * d, Math.sin(q) * d) : cx.moveTo(Math.cos(q) * d, Math.sin(q) * d); }
     cx.stroke();
+  }
+};
+</script>
+<script>
+/* ==================== 榴弹枪、地雷枪的画面：手上的枪、商店小图、飞在空中的、地上的地雷 ==================== */
+DRAW._BARREL.gren = [23, 14, "#6d8a52"];
+DRAW._BARREL.mine = [21, 13, "#a8813f"];
+DRAW._GUNS.gren = [[62, 14, 40, 14, "#6d8a52"], [98, 11, 7, 20, "#465c36"], [38, 9, 26, 26, "#465c36"], [42, 13, 6, 6, "#ffd45e"], [53, 13, 6, 6, "#ffd45e"], [42, 24, 6, 6, "#ffd45e"], [53, 24, 6, 6, "#ffd45e"], [24, 15, 14, 12, "#6d8a52"], [6, 17, 18, 9, 1], [4, 18, 5, 17, 1], [28, 27, 8, 15, 2], [72, 28, 9, 12, 1]];
+DRAW._GUNS.mine = [[30, 14, 42, 17, "#a8813f"], [72, 11, 24, 23, "#6e5228"], [96, 15, 8, 15, 2], [36, 31, 26, 14, "#6e5228"], [40, 34, 18, 4, "#e5382f"], [40, 40, 18, 3, "#cdbcb0"], [8, 17, 22, 9, "#6e5228"], [6, 17, 6, 18, "#6e5228"], [24, 27, 8, 15, 2], [44, 9, 16, 5, 2], [80, 18, 8, 8, "#ffd45e"]];
+DRAW._kind.gren = {
+  hold(cx, tip) { cx.fillStyle = "#465c36"; cx.fillRect(tip - 4, -8, 4, 16); cx.fillStyle = DRAW._INK; cx.beginPath(); cx.arc(17, 0, 7.5, 0, 7); cx.fill(); cx.fillStyle = "#ffd45e"; for (const [x, y] of [[14, -4], [18, -4], [14, 1], [18, 1]]) cx.fillRect(x, y, 3, 3); },   // 圆弹巢
+  shot(e) { DRAW._quake(3); DRAW._kind.gren._puff(e, "#c9d2b4"); },
+  _puff(e, col) { const dx = Math.cos(e.a), dy = Math.sin(e.a); for (let i = 0; i < 5; i++) { const a = e.a + Math.random() * .9 - .45, v = 60 + Math.random() * 130; DRAW._bit(e.x + dx * 4, e.y + dy * 4, Math.cos(a) * v, Math.sin(a) * v, .3, 6, col, 2); } },
+  // 飞着的：影子在地上，本人在上面（两把枪的都在这里画）
+  fx(cx, g, view) {
+    for (const o of g.lobs || []) {
+      const u = clamp(o.t / o.fly, 0, 1), x = o.x0 + (o.x - o.x0) * u, y = o.y0 + (o.y - o.y0) * u, h = Math.sin(u * Math.PI) * Math.min(52, 10 + o.fly * 52); if (!DRAW.items._on(view, x, y, 80)) continue;
+      cx.fillStyle = "rgba(20,14,17,.45)"; cx.fillRect(x - 6, y + 4, 12, 5); cx.save(); cx.translate(x, y - h); const k = 1 + h / 90; cx.scale(k, k);
+      if (o.gun === "mine") { cx.rotate(o.t * 9); DRAW._spec.mine.disc(cx, "#ffd45e"); }
+      else { cx.rotate(Math.atan2(o.y - o.y0, o.x - o.x0)); cx.fillStyle = "rgba(230,235,210,.35)"; cx.fillRect(-20, -2, 14, 4); cx.fillStyle = DRAW._INK; cx.fillRect(-7, -5.5, 15, 11); cx.fillStyle = "#6d8a52"; cx.fillRect(-5, -3.5, 7, 7); cx.fillStyle = "#ffd45e"; cx.fillRect(2, -3.5, 4, 7); }
+      cx.restore();
+    }
+  }
+};
+DRAW._kind.mine = {
+  noFlash: true,
+  hold(cx, tip) { cx.fillStyle = "#6e5228"; cx.fillRect(tip - 5, -7.5, 5, 15); cx.fillStyle = "#e5382f"; cx.fillRect(13, -3, 6, 6); },
+  shot(e) { DRAW._kind.gren._puff(e, "#cdb98d"); }
+};
+// 地上的地雷：黄灯＝刚落地还不会炸，红灯一闪一闪＝会炸了
+DRAW._spec.mine = {
+  disc(cx, light) { cx.fillStyle = DRAW._INK; cx.beginPath(); cx.arc(0, 0, 11, 0, 7); cx.fill(); cx.fillStyle = "#a8813f"; cx.beginPath(); cx.arc(0, 0, 8.5, 0, 7); cx.fill(); cx.fillStyle = "#6e5228"; cx.fillRect(-8, -1.5, 16, 3); cx.fillRect(-1.5, -8, 3, 16); cx.fillStyle = DRAW._INK; cx.fillRect(-4.5, -4.5, 9, 9); cx.fillStyle = light; cx.fillRect(-3, -3, 6, 6); },
+  ground(cx, o) {
+    const on = o.top && (DRAW._t * 1.6 + o.id * .37) % 1 < .5; cx.translate(o.x, o.y);
+    if (on) { cx.fillStyle = "rgba(255,70,55,.22)"; cx.beginPath(); cx.arc(0, 0, 19, 0, 7); cx.fill(); }
+    DRAW._spec.mine.disc(cx, !o.top ? "#ffd45e" : on ? "#ff4636" : "#7a1f1c");
+  }
+};
+</script>
+<script>
+/* ==================== 燃烧弹枪的画面：手上的枪、燃烧弹、地上的一片火 ==================== */
+DRAW._BARREL.napalm = [22, 13, "#a8573a"];
+DRAW._GUNS.napalm = [[34, 12, 58, 14, "#a8573a"], [90, 9, 12, 20, "#6e3626"], [100, 13, 6, 12, "#ffb04a"], [40, 26, 26, 22, "#6e3626"], [46, 31, 14, 12, "#ffd45e"], [8, 15, 28, 10, "#6e3626"], [5, 16, 7, 18, "#6e3626"], [28, 25, 10, 15, 2], [44, 8, 30, 4, 2]];
+DRAW._kind.napalm = {
+  hold(cx, tip) { cx.fillStyle = "#6e3626"; cx.fillRect(tip - 5, -7.5, 5, 15); cx.fillStyle = "#ffd45e"; cx.fillRect(14, 2, 7, 7); cx.fillStyle = "#e5582f"; cx.fillRect(16, 4, 3, 3); },   // 圆弹鼓露出一点黄
+  bullet(cx) { cx.fillStyle = "rgba(240,146,58,.45)"; cx.fillRect(-28, -3, 20, 6); cx.fillStyle = DRAW._INK; cx.fillRect(-9, -6, 17, 12); cx.fillStyle = "#e5582f"; cx.fillRect(-7, -4, 13, 8); cx.fillStyle = "#ffe08a"; cx.fillRect(-2, -4, 4, 8); }
+};
+DRAW._spec.blaze = {
+  _COL: ["#fff0b0", "#ffd45e", "#ffb04a", "#f0923a", "#e5582f"], _RAYS: 20, _wall: new WeakMap(),
+  // 每个方向烧到多远（墙后面不画）；半秒重算一次，因为门会开
+  _reach(g, o) {
+    let w = this._wall.get(o); const now = DRAW._t; if (w && w.r === o.r && Math.abs(now - w.t) < 0.5) return w.d;
+    const d = w ? w.d : []; for (let i = 0; i < this._RAYS; i++) { const a = i / this._RAYS * 6.2832; d[i] = o.r * MAPS.ray(g.map, o.x, o.y, o.x + Math.cos(a) * o.r, o.y + Math.sin(a) * o.r); }
+    this._wall.set(o, { r: o.r, t: now, d }); return d;
+  },
+  ground(cx, o, g, dt) {   // 画在僵尸脚下；很多团时每团少画几块，手机才不会慢
+    const N = this._RAYS, len = this._reach(g, o), most = (g.spec || []).length > 10 ? 10 : 28, t = DRAW._t; o.age = (o.age || 0) + dt;
+    const k = clamp(o.age / 0.18, 0.2, 1) * clamp(o.t / 0.5, 0.25, 1); cx.translate(o.x, o.y);
+    cx.beginPath(); for (let i = 0; i < N; i++) { const a = i / N * 6.2832, d = len[i] * k; cx.lineTo(Math.cos(a) * d, Math.sin(a) * d); } cx.closePath();
+    cx.globalAlpha = 0.3; cx.fillStyle = "#e5582f"; cx.fill(); cx.globalAlpha = 0.5; cx.strokeStyle = "#ffb04a"; cx.lineWidth = 3; cx.stroke();   // 边线：看得出烧到哪里
+    const P = [[], [], [], [], []];
+    for (let i = 0; i < most; i++) {
+      const q = t * (1.2 + DRAW._hash(i, 1, 9)) + DRAW._hash(i, o.id, 9), up = q % 1, n = Math.floor(q), a = DRAW._hash(i, n, o.id), d = Math.sqrt(DRAW._hash(i, n, 8)) * (o.r - 8) * k; if (d > len[Math.floor(a * N + 0.5) % N] - 5) continue;
+      P[Math.min(4, Math.floor(up * 5))].push(Math.cos(a * 6.2832) * d, Math.sin(a * 6.2832) * d - up * 18, (8 + 9 * DRAW._hash(i, 5, 9)) * (1 - up * 0.6));
+    }
+    P.forEach((L, j) => { if (!L.length) return; cx.globalAlpha = 0.9 - j * 0.13; cx.fillStyle = this._COL[j]; cx.beginPath(); for (let i = 0; i < L.length; i += 3) { const s = L[i + 2]; cx.rect(L[i] - s / 2, L[i + 1] - s / 2, s, s); } cx.fill(); });
   }
 };
 </script>
@@ -7693,8 +8056,8 @@ SOUND._LIST.flame = { v: .17, gap: .16, many: 3, tire: .25, t: .55, s: [["N", 1,
 SOUND._LIST.turFlame = { v: .09, gap: .2, many: 3, tire: .25, t: .5, s: [["N", 1, .1, 420, 300, { a: .09, hold: .1, tau: .28 }], ["N", .4, .1, 160, 130, { a: .09, hold: .1 }]] };
 </script>
 <script>
-/* ==================== 冰冻枪的声音：开枪是圆圆的「叮」，打中是小小的「喀」（事件 frost） ==================== */
-SOUND._LIST.ice = { v: .26, gap: .05, many: 3, tire: .25, t: .24, s: [["B", 1, .045, 660], ["N", .45, .02, 1700, 700], ["T", .5, .03, 260, 140, { tau: .02 }]] };
+/* ==================== 冰冻枪的声音：开枪是圆圆的两声「叮叮」（两发），打中是小小的「喀」（事件 frost） ==================== */
+SOUND._LIST.ice = { v: .26, gap: .05, many: 3, tire: .25, t: .24, s: [["B", 1, .045, 660], ["N", .45, .02, 1700, 700], ["T", .5, .03, 260, 140, { tau: .02 }], ["B", .8, .045, 784, 784, { at: .045 }]] };
 SOUND._LIST.frost = { v: .10, gap: .1, many: 3, tire: .4, t: .16, s: [["B", 1, .03, 880], ["N", .8, .018, 1800, 900, { hp: 300 }]] };
 </script>
 <script>
@@ -7928,7 +8291,7 @@ const WIRE = {
       const S = I.seats[p.n] || {}, q = p.guns[p.gun] || {}, take = p.taken || {}, c = p.cards;
       w.w(p.n, 2); w.w(idx(CONFIG.chars, p.char), 4); w.xy(p); w.ang(p.a, 9); w.w(Math.ceil(p.hp), 9); B(p.down); w.w((p.rev || 0) * 31, 5); B(p.safe > 0); B(p.moving); B(p.hold);
       w.w((p.fired || 0) % 1024, 10); w.w(S.ep || 0, 8); w.w((S.ack || 0) % 1024, 10);
-      w.w(p.gun, 4); w.w(Math.ceil(q.ammo || 0), 11); w.w(p.reload > 0 ? Math.ceil(p.reload * 60) : 0, 10); w.w((p.reloadMax || 0) * 60, 10); w.w(Math.ceil((p.skillCd || 0) * 4), 8);
+      w.w(p.gun, 4); w.w((p.lob || 0) / 8, 6); w.w(Math.ceil(q.ammo || 0), 11); w.w(p.reload > 0 ? Math.ceil(p.reload * 60) : 0, 10); w.w((p.reloadMax || 0) * 60, 10); w.w(Math.ceil((p.skillCd || 0) * 4), 8);
       w.w(p.wallet || 0, 24); w.w(p.spent || 0, 20); B(p.kills >= 0); if (p.kills >= 0) w.w(p.kills, 13);
       for (const d of CONFIG.cards) w.w(take[d.id] || 0, 4);
       B(c); if (c) { w.w(c.length, 2); for (const id of c.slice(0, 3)) w.w(idx(CONFIG.cards, id), 6); }
@@ -7952,7 +8315,7 @@ const WIRE = {
     w.w(N.length, 5); for (const o of N) { B(o.kind === "fire"); w.w(o.who || 0, 2); w.xy({ x: o.x0, y: o.y0 }); w.xy(o); w.w(o.t * 90, 7); }
     w.w(Q.length, 5); for (const o of Q) { w.xy(o); w.w(o.who || 0, 2); w.w(o.t * 12, 6); }
     const P = (g.spec || []).slice(0, SPEC.MAX);   // 特别武器放在地上的东西；裂王死过几只
-    w.w(P.length, 6); for (const o of P) { w.w(SPEC.K.indexOf(o.k), 2); w.w(o.id, 8); w.w(o.who || 0, 2); B(o.top); w.xy(o); w.ang(o.a, 5); w.w(o.r / 4, 6); w.w(o.t * 10, 8); }
+    w.w(P.length, 6); for (const o of P) { w.w(SPEC.K.indexOf(o.k), 3); w.w(o.id, 8); w.w(o.who || 0, 2); B(o.top); w.xy(o); w.ang(o.a, 5); w.w(o.r / 4, 6); w.w(o.t * 10, 8); }
     // 剩下的位子：先算僵尸要多少，再放事件（送过最少次的先放），最后僵尸由近到远
     let zs = g.zs.filter(z => z.hp > 0); const all = Math.floor(((max || 3800) - 2) / 2) * 13 - 13, left = () => all - w.bits;
     let ev = I.ev.slice().sort((a, b) => a.sent - b.sent || b.id - a.id);
@@ -7989,7 +8352,7 @@ const WIRE = {
     s.ps = [];
     for (let i = r.in(3, 4); i > 0 && !r.bad; i--) {
       const p = { n: r.r(2), char: (pickOf(C.chars, 4) || {}).id, ...at(), a: r.ang(9), hp: r.r(9), down: B(), rev: r.r(5) / 31, safe: B(), moving: B(), hold: B(), fired: r.r(10), ep: r.r(8), ack: r.r(10),
-        gun: r.r(4), ammo: r.r(11), reload: r.r(10) / 60, reloadMax: r.r(10) / 60, skillCd: r.r(8) / 4, wallet: r.r(24), spent: r.r(20), kills: B() ? r.r(13) : undefined, taken: {}, cards: null };
+        gun: r.r(4), lob: r.r(6) * 8, ammo: r.r(11), reload: r.r(10) / 60, reloadMax: r.r(10) / 60, skillCd: r.r(8) / 4, wallet: r.r(24), spent: r.r(20), kills: B() ? r.r(13) : undefined, taken: {}, cards: null };
       for (const d of C.cards) { const n = r.r(4); if (n) p.taken[d.id] = n; }
       if (B()) { p.cards = []; for (let k = r.r(2); k > 0; k--) p.cards.push((pickOf(C.cards, 6) || {}).id); }
       p.guns = WIRE.readKit("", r); Object.assign(p, WIRE.readGear("", r)); p.used = {}; for (const d of C.items) p.used[d.id] = r.in(3, d.max); if (r.bad || !p.guns || p.gun >= Object.keys(p.guns).length || s.ps.some(o => o.n === p.n)) return null;
@@ -8007,7 +8370,7 @@ const WIRE = {
     s.acids = list(r.r(5), () => ({ ...at(), a: r.ang(6) }));
     s.nades = list(r.r(5), () => { const kind = B() ? "fire" : "nade", who = r.r(2), a = at(); return { kind, who, x0: a.x, y0: a.y, ...at(), t: r.r(7) / 90 }; });
     s.fires = list(r.r(5), () => ({ ...at(), who: r.r(2), t: r.r(6) / 12 }));
-    s.spec = list(r.in(6, SPEC.MAX), () => ({ k: SPEC.K[r.in(2, SPEC.K.length - 1)], id: r.r(8), who: r.r(2), top: B(), ...at(), a: r.ang(5), r: r.r(6) * 4, t: r.r(8) / 10 }));
+    s.spec = list(r.in(6, SPEC.MAX), () => ({ k: SPEC.K[r.in(3, SPEC.K.length - 1)], id: r.r(8), who: r.r(2), top: B(), ...at(), a: r.ang(5), r: r.r(6) * 4, t: r.r(8) / 10 }));
     s.ev = list(r.r(6), () => {
       const e = { id: r.r(16), T: s.T - r.r(5) * 33, k: WIRE.EV[r.in(4, WIRE.EV.length - 1)] };
       if (e.k === "waveDone") { e.n = r.r(6); return e; }
@@ -8027,7 +8390,7 @@ const WIRE = {
   },
 
   // ---------- 加入的人 → 房主 ----------  计数的都只会变大（掉一两份没关系，下一份就补上）
-  _G: [["q", 24], ["n", 8], ["ep", 8], ["shots", 16], ["gun", 4], ["reload", 6], ["wall", 6], ["skill", 6], ["buy", 6], ["nade", 6], ["molo", 6], ["kit", 6], ["ammo", 6], ["far", 6], ["pick", 6], ["pickWave", 6], ["pickCard", 6]],
+  _G: [["q", 24], ["n", 8], ["ep", 8], ["shots", 16], ["gun", 4], ["reload", 6], ["wall", 6], ["skill", 6], ["buy", 6], ["nade", 6], ["molo", 6], ["kit", 6], ["ammo", 6], ["far", 6], ["pick", 6], ["pickWave", 6], ["pickCard", 6], ["chg", 5], ["cha", 10]],
   guest(o) {
     const w = WIRE.writer(); for (const [k, b] of WIRE._G) w.w((o[k] || 0) % 2 ** b, b);
     w.xy(o); w.ang(o.a, 10); w.w(o.go * 7, 3); w.ang(o.way, 7); for (const k of ["fire", "wallOn", "hide"]) w.w(o[k] ? 1 : 0, 1);
@@ -8265,9 +8628,9 @@ const SYNC = {
     if (m.gun !== p.gun && m.gun < p.guns.length && (!p.guns[m.gun].spare || SYNC._broke(g, p))) i.gun = m.gun;
     // 开枪：他开了几枪就补几枪；要一直按着的枪（例如加特林）照他有没有按
     const q = p.guns[i.gun >= 0 ? i.gun : p.gun], K = q && GUNS._kind[q.id]; let owed = (m.shots - s.ack + 65536) % 65536; if (owed > 32768) owed = 0;
-    if (K && (K.step || K.ready)) { s.ack = m.shots; s.hold = true; i.fire = on && m.fire; }
+    if (K && (K.step || K.ready) && !K.count) { s.ack = m.shots; s.hold = true; i.fire = on && m.fire; }
     else {
-      s.hold = false; i.count = true; const cap = Math.max(K && K.gap ? 10 : 4, Math.ceil(GUNS.stat(q.id, q.up).rate * (1 + ((p.mods && p.mods.rate) || 0)) * 0.6));
+      s.hold = false; i.count = true; if (K && K.got) K.got(i, m, on); const cap = Math.max(K && K.gap ? 10 : 4, Math.ceil(GUNS.stat(q.id, q.up).rate * (1 + ((p.mods && p.mods.rate) || 0)) * 0.6));
       if (now - s.shotAt > 450 && !m.fire) owed = 0; owed = Math.min(owed, cap); s.ack = (m.shots - owed + 65536) % 65536; i.fire = owed > 0;
     }
     // 走路
@@ -8285,14 +8648,14 @@ const SYNC = {
     const H = SYNC._H, g = SYNC.g, now = NET.now(); if (!H.open) return;
     if (g) {
       // 两步之间按的键先记着，不会漏
-      const e = H.edge || (H.edge = { gun: -1, wheel: 0 }); if (inp.gun >= 0) e.gun = inp.gun; if (inp.wheel) e.wheel = inp.wheel; const KEYS = ["fire", "reload", ...SYNC._KEYS]; for (const k of KEYS) e[k] = e[k] || inp[k];
+      const e = H.edge || (H.edge = { gun: -1, wheel: 0 }); if (inp.gun >= 0) e.gun = inp.gun; if (inp.wheel) e.wheel = inp.wheel; const KEYS = ["fire", "reload", "cut", ...SYNC._KEYS]; for (const k of KEYS) e[k] = e[k] || inp[k];
       H.acc = Math.min(1, H.acc + d); const list = [];
       while (H.acc >= 1 / 60) {
         H.acc -= 1 / 60; H.T += 1000 / 60;
         list[0] = { mx: inp.mx || 0, my: inp.my || 0, aim: inp.aim === undefined ? g.ps[0].a : inp.aim, gun: e.gun, wheel: e.wheel, far: inp.far }; for (const k of KEYS) list[0][k] = !!(e[k] || inp[k]);
         e.gun = -1; e.wheel = 0; for (const k of KEYS) e[k] = false;
         for (const p of g.ps) if (p.n) { const s = H.seats[p.n]; list[p.n] = s && !g.pick ? SYNC._input(g, p, s, 1 / 60, now) : null; }
-        for (const p of g.ps) p.hold = !!(list[p.n] && list[p.n].fire);
+        for (const p of g.ps) p.hold = !!(list[p.n] && (list[p.n].fire || list[p.n].held));
         SYNC._did(() => GAME.step(g, list, 1 / 60));
       }
       if (SYNC.lobby.playing === g.over) SYNC._lobby();
@@ -8413,7 +8776,7 @@ const SYNC = {
       else {
         if (q.gun !== p.gun) { p.gun = q.gun; E("swap", { gun: p.guns[q.gun].id, who: p.n }); }
         if (q.reload > 0 && !(p.reload > 0)) E("reload", { gun: p.guns[p.gun].id, who: p.n });
-        p.reload = q.reload; p.reloadMax = q.reloadMax; p.guns[p.gun].ammo = q.ammo; p.hold = q.hold;
+        p.reload = q.reload; p.reloadMax = q.reloadMax; p.guns[p.gun].ammo = q.ammo; p.hold = q.hold; p.lob = q.lob;
       }
       AMMO.got(g, p, q, me, now);
     }
@@ -8467,7 +8830,7 @@ const SYNC = {
     if (now - (G.gunAt || 0) > 500 && !pend) { if (p.gun !== q.gun) p.gun = q.gun; p.guns[p.gun].ammo = q.ammo; p.reload = q.reload; p.reloadMax = q.reloadMax; G.drift = 0; return; }
     if (q.gun !== p.gun || q.reload > 0 || p.reload > 0) { G.drift = 0; return; }
     if (ABIL.hot(p) > 0) { const all = q.guns[C.id].ammo; G.drift = 0; if (all !== undefined && C.ammo > all - pend) C.ammo = Math.max(all ? 1 : 0, all - pend); return; }   // 火力全开：弹匣一直是满的，只看总共还有几颗
-    const K = GUNS._kind[C.id], want = K && (K.step || K.ready) ? q.ammo - Math.ceil(GUNS.stat(C.id, C.up).rate * 0.15) : q.ammo - pend, slack = K && (K.step || K.ready) ? 8 : 2;   // 一直开枪时，差太多才修
+    const K = GUNS._kind[C.id], auto = K && (K.step || K.ready) && !K.count, want = auto ? q.ammo - Math.ceil(GUNS.stat(C.id, C.up).rate * 0.15) : q.ammo - pend, slack = auto ? 8 : 2;   // 一直开枪时，差太多才修
     G.drift = Math.abs(C.ammo - want) > slack ? (G.drift || 0) + 1 : 0; if (G.drift > 4) { C.ammo = Math.max(q.ammo ? 1 : 0, want); G.drift = 0; }
   },
 
@@ -8528,8 +8891,8 @@ const SYNC = {
   _mineStep(g, d, inp) {
     const G = SYNC._G, p = g.ps.find(o => o.n === SYNC.me), now = NET.now(), can = !g.over && !g.pick && !p.down && now - G.at < SYNC._c.freeze; SYNC._turn(g, p);
     p.skillCd = Math.max(0, p.skillCd - d); if (!p.down && isFinite(inp.aim)) p.a = inp.aim;
-    let left = d, i = { mx: inp.mx || 0, my: inp.my || 0, aim: p.a, fire: !!inp.fire, reload: !!inp.reload, gun: inp.gun === undefined ? -1 : inp.gun, wheel: inp.wheel || 0, ammo: !!inp.ammo };
-    if (!can) i = { mx: 0, my: 0, aim: p.a, fire: false, reload: false, gun: -1, wheel: 0 };
+    let left = d, i = { mx: inp.mx || 0, my: inp.my || 0, aim: p.a, fire: !!inp.fire, reload: !!inp.reload, gun: inp.gun === undefined ? -1 : inp.gun, wheel: inp.wheel || 0, cut: !!inp.cut, ammo: !!inp.ammo, far: inp.far };
+    if (!can) i = { mx: 0, my: 0, aim: p.a, fire: false, reload: false, gun: -1, wheel: 0, cut: true };
     const l = Math.hypot(i.mx, i.my); G.mv = { go: Math.min(1, l), way: l > 0.05 ? Math.atan2(i.my, i.mx) : 0 }; p.moving = l > 0.05; p.dx = p.moving ? i.mx / l : 0; p.dy = p.moving ? i.my / l : 0; p.hold = i.fire;
     if (!can) p.rush = null; if (p.rush) G.mv = { go: 1, way: p.rush.a };   // 冲刺：告诉房主往哪里冲
     while (left > 1e-6) {
@@ -8539,7 +8902,7 @@ const SYNC = {
       for (const q of p.guns) { const K = GUNS._kind[q.id]; if (K && K.step) K.step(g, p, i, dt); }
       if (can) {
         const gun = p.gun; GUNS._hands(g, i, dt);
-        for (let k = n; k < g.events.length; k++) { const e = g.events[k]; if (e.who === undefined && ["shot", "swap", "reload", "reloaded"].includes(e.k)) e.who = p.n; if (e.k === "shot") G.out.shots = (G.out.shots + 1) % 65536; if (["shot", "swap", "reload", "reloaded"].includes(e.k)) G.gunAt = now; }
+        for (let k = n; k < g.events.length; k++) { const e = g.events[k]; if (e.who === undefined && ["shot", "swap", "reload", "reloaded"].includes(e.k)) e.who = p.n; if (e.k === "shot") { G.out.shots = (G.out.shots + 1) % 65536; if (GUNS._kind[e.gun]?.spot) G.out.far = p.lob / 8; } if (["shot", "swap", "reload", "reloaded"].includes(e.k)) G.gunAt = now; }
         if (i.reload && p.reload > 0 && !G.held.reload) G.out.reload++;
         G.held.reload = i.reload; if (p.reload > 0 || p.gun !== gun) G.gunAt = now;
       }
@@ -8761,7 +9124,7 @@ const INPUT = {
   reset(keep) {
     if (INPUT._grab) INPUT._got(null);
     for (const k of INPUT._keys) if (keep !== true || !INPUT._MOVE[INPUT._map[k]]) INPUT._keys.delete(k);
-    INPUT._tap = false; INPUT._once = {}; INPUT._walk = INPUT._aim = null;
+    INPUT._tap = false; INPUT._once = {}; INPUT._walk = INPUT._aim = null; INPUT._cut = true;   // _cut：告诉要蓄力的枪「这次放开不算」
     INPUT._skip = typeof window !== "undefined" && window.event || null;   // 造成画面切换的那一下，不再当成操作
     if (!INPUT._own) INPUT._unlock();   // 暂停、选卡、结算：把滑鼠还给你
     INPUT._show();
@@ -8905,7 +9268,7 @@ const INPUT = {
   // ---------- 每一步读一次 ----------
   read(g, view) {
     INPUT._view = view; const o = INPUT._once, p = g.p; INPUT._once = {};
-    let mx = 0, my = 0, aim = p.a, fire = INPUT._tap; INPUT._tap = false;
+    let mx = 0, my = 0, aim = p.a, fire = INPUT._tap, cut = !!INPUT._cut; INPUT._tap = INPUT._cut = false;
     for (const k of INPUT._keys) { const a = INPUT._map[k], d = INPUT._MOVE[a]; if (d) { mx += d[0]; my += d[1]; } else if (a === "fire") fire = true; }
     mx = Math.sign(mx); my = Math.sign(my); if (mx && my) { mx *= Math.SQRT1_2; my *= Math.SQRT1_2; }   // 斜走不会比较快
     const w = INPUT._walk, a = INPUT._aim;
@@ -8916,7 +9279,7 @@ const INPUT = {
       if (push > INPUT._FIRE) fire = true;
     } else { const t = INPUT.aimAt; if (t) aim = Math.atan2(t.y - p.y, t.x - p.x); }
     const at = INPUT.aimAt;   // far：准星离你多远（丢手雷用；手机没有准星就是 0）
-    return { nade: !!o.nade, molo: !!o.molo, kit: !!o.kit, ammo: !!o.ammo, far: at ? Math.hypot(at.x - p.x, at.y - p.y) : 0, mx, my, aim, fire, reload: !!o.reload, skill: !!o.skill, buy: !!o.buy, wall: !!o.wall, gun: o.gun ?? -1, wheel: o.wheel || 0 };
+    return { cut, nade: !!o.nade, molo: !!o.molo, kit: !!o.kit, ammo: !!o.ammo, far: at ? Math.hypot(at.x - p.x, at.y - p.y) : 0, mx, my, aim, fire, reload: !!o.reload, skill: !!o.skill, buy: !!o.buy, wall: !!o.wall, gun: o.gun ?? -1, wheel: o.wheel || 0 };
   }
 };
 CONFIG.options.push({ id: "sens", name: "鼠标灵敏度", kind: "range", min: 0.2, max: 3, step: 0.1, def: 1, pc: true, show: v => Math.abs(v - 1) < 0.01 ? "原来" : v < 1 ? "慢 " + v : "快 " + v, extra: () => INPUT._tryBox() });
@@ -8990,6 +9353,23 @@ SOUND.call = (k, a) => SOUND.play("call", { vol: .22 + .78 * k, pan: clamp(Math.
   const was = SOUND.event;
   SOUND.event = function (e, g) { return e.k === "found" ? SOUND.play("found") : was.call(SOUND, e, g); };   // 谁找到的都一样大声
 }
+</script>
+<script>
+/* ==================== 榴弹枪：空空的「咚」一声；地雷枪：闷闷一声弹出去，落地轻轻「嗒」两下 ==================== */
+SOUND._LIST.gren = { v: .50, gap: .08, many: 3, t: .32, drive: 1.5, s: [["T", 1, .07, 230, 85, { tau: .035 }], ["N", .55, .045, 700, 260]] };
+SOUND._LIST.mine = { v: .40, gap: .1, many: 2, t: .28, drive: 1.3, s: [["T", 1, .05, 180, 80, { tau: .03 }], ["N", .5, .04, 650, 260]] };
+SOUND._LIST.mineSet = { v: .24, gap: .08, many: 2, t: .2, s: [["T", 1, .025, 300, 170, { tau: .015 }], ["N", .35, .015, 900, 400], ["T", .7, .02, 380, 240, { at: .08, tau: .015 }]] };
+</script>
+<script>
+/* ==================== 燃烧弹枪的声音：闷闷的「噗」打出去；落地「呼」地烧起来，小声一点，因为会一直响 ==================== */
+SOUND._LIST.napalm = { v: .42, gap: .1, many: 2, t: .3, drive: 1.5, s: [["T", 1, .05, 165, 66, { tau: .03 }], ["N", .6, .05, 700, 260, { a: .004 }]] };
+SOUND._LIST.blazeOn = { v: .24, gap: .2, many: 2, tire: .25, t: .9, drive: 1.2, s: [["N", .5, .03, 1200, 500], ["N", 1, .22, 420, 250, { at: .03, a: .06, hold: .1, tau: .26 }]] };
+</script>
+<script>
+/* ==================== 电磁炮的声音：蓄力慢慢升高的「嗯——」、蓄满轻轻「叮」一声、射出去又低又重 ==================== */
+SOUND._LIST.rail = { v: .52, gap: .08, many: 2, t: .5, drive: 1.8, s: [["T", 1, .1, 210, 42, { tau: .05 }], ["N", .55, .05, 1300, 280], ["W", .3, .12, 95, 60, { a: .004, hold: .03, lp: 700 }]] };
+SOUND._LIST.railUp = { v: .13, gap: .2, t: .75, s: [["T", 1, .1, 120, 260, { a: .12, hold: .42, tau: .5 }]] };
+SOUND._LIST.railFull = { v: .2, gap: .2, t: .3, s: [["B", 1, .08, 523]] };
 </script>
 <script>
 /* ==================== 步枪的声音：AK 又低又厚；SCAR 闷而干净；一直按会变小声 ==================== */
@@ -9544,7 +9924,8 @@ const LOAD = {
   },
   fresh(id) {
     const box = UI._id(id), s = SAVE.data, on = [s.load.side, ...s.load.mains]; if (!box.firstChild) LOAD._build(box);
-    box.hidden = Object.keys(s.guns).length < 2; box.querySelector(".gunNow").textContent = on.map((x, i) => i + 1 + " " + (byId(CONFIG.guns, x) || {}).name).join("　");   // 现在带的：一直看得到
+    box.hidden = Object.keys(s.guns).length < 2; box.classList.toggle("many", Object.keys(s.guns).length > 24);   // 超过 24 把：电脑上排挤一点
+    box.querySelector(".gunNow").textContent = on.map((x, i) => i + 1 + " " + (byId(CONFIG.guns, x) || {}).name).join("　");   // 现在带的：一直看得到
     for (const b of box.querySelectorAll("[data-load]")) {
       const n = on.indexOf(b.dataset.load), t = b.querySelector("i"); b.hidden = !s.guns[b.dataset.load]; b.setAttribute("aria-pressed", String(n >= 0));
       const d = b.dataset.load, free = KIT.free(d), left = s.ammo[d] || 0, num = b.querySelector("small"); num.textContent = free ? "∞" : left; num.classList.toggle("none", !free && !left);   // 枪的右下角：几颗子弹
@@ -9894,7 +10275,7 @@ const LOBBY = {
 
   // ---------- 多人时每一格画面（APP.frame 叫，代替 GAME.step） ----------
   frame(dt) {
-    const p = APP.g?.p, idle = { mx: 0, my: 0, aim: p?.a || 0, fire: false, reload: false, skill: false, buy: false, wall: false, gun: -1, wheel: 0 };
+    const p = APP.g?.p, idle = { mx: 0, my: 0, aim: p?.a || 0, fire: false, reload: false, skill: false, buy: false, wall: false, gun: -1, wheel: 0, cut: true };
     LOBBY.net().frame(dt, p && APP.mode === "play" ? INPUT.read(APP.g, APP.view) : idle);
     if (APP.g) APP.events();
     const g = APP.g; if (!g || !LOBBY.on) return;
