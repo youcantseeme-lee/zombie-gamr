@@ -567,7 +567,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       <div class="block" id="blockChar"><h2>角色</h2><div class="opts" id="optChar"></div></div>
       <div class="block" id="blockMap"><h2>地图</h2><div class="opts" id="optMap"></div></div>
       <div id="pickSide">
-        <div class="block" id="blockLevel"><h2>难度</h2><div class="opts" id="optLevel"></div></div>
+        <div class="block" id="blockLevel"><h2>难度（× 是金币倍数）</h2><div class="opts" id="optLevel"></div></div>
         <div class="block" id="optGun" hidden></div>
       </div>
     </div>
@@ -603,7 +603,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
       <div id="lobRoom" hidden><div id="lobTop"><span>房间号码</span><b id="lobNum"></b></div><div id="lobSeats"></div></div>
       <p id="lobHow">把网址发给朋友，再告诉他号码。不用账号，最多 4 个人，开打后别人就进不来。</p>
       <div class="block"><div id="lobHead"><h2>我</h2><label id="lobMine">名字 <input id="lobName" maxlength="24" autocomplete="off" placeholder="最多 8 个字"></label></div><div class="opts" id="lobChar"></div><div id="lobGun" hidden></div></div>
-      <div class="block" id="lobGame" hidden><h2>地图和难度</h2><p id="lobSee"></p><div class="opts" id="lobMap"></div><div class="opts" id="lobLevel"></div></div>
+      <div class="block" id="lobGame" hidden><h2>地图和难度（× 是金币倍数）</h2><p id="lobSee"></p><div class="opts" id="lobMap"></div><div class="opts" id="lobLevel"></div></div>
     </div>
     <div class="bar">
       <button id="lobBack" data-act="lobbyBack" type="button">返回</button>
@@ -1016,10 +1016,10 @@ const CONFIG = {
 
   // ---------- 难度 ----------  （这里是一个人玩的数字，人多了照每一行的 join 再加）num 现在没用到, waves 发狂后有几波, burst 第一波冲出来几只, grow 每一波多几只, waveTime 一波几秒, hp 僵尸血量倍数, speed 速度倍数, bosses 几个首领, pay 撤离奖励倍数
   levels: [
-    { id: "easy",   name: "简单", num: 1.5, walk: 0.9, trickle: 1.3 / 1.2, board: 0.67, waves: 4, burst: 15, grow: 5, late: 3, waveTime: 18, hp: 1, speed: 1, bosses: 1, pay: 1,   join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, tough: 0, walk: 0.5 } },
-    { id: "normal", name: "普通", num: 1.15, walk: 0.6, trickle: 1 / 1.2, board: 0.87, waves: 6, burst: 25, grow: 8, late: 4, waveTime: 18, hp: 1.3, speed: 1,    bosses: 3, pay: 1.8, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, tough: 1, walk: 0.8 } },
-    { id: "hard",   name: "困难", num: 1.15, walk: 0.5, trickle: 0.7 / 1.2, board: 0.87, waves: 8, burst: 30, grow: 9, late: 5, waveTime: 18, hp: 1.4, speed: 1.08, bosses: 6, pay: 2.5, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, tough: 1.5, walk: 1 } },
-    { id: "extreme", name: "极限", num: 1.495, walk: 0.4, trickle: 0.4 / 1.2, board: 0.67, waves: 10, burst: 55, grow: 15, late: 6, waveTime: 18, hp: 2, speed: 1.15, bosses: 9, split: true, pay: 3.5, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, tough: 1.8, walk: 1 } }
+    { id: "easy",   name: "简单", num: 1.5, walk: 0.9, trickle: 1.3 / 1.2, board: 0.67, waves: 4, burst: 15, grow: 5, late: 3, waveTime: 18, hp: 1, speed: 1, bosses: 1, pay: 1, kill: 1,   join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, tough: 0, walk: 0.5 } },
+    { id: "normal", name: "普通", num: 1.15, walk: 0.6, trickle: 1 / 1.2, board: 0.87, waves: 6, burst: 25, grow: 8, late: 4, waveTime: 18, hp: 1.3, speed: 1,    bosses: 3, pay: 1.8, kill: 1.1, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, tough: 1, walk: 0.8 } },
+    { id: "hard",   name: "困难", num: 1.15, walk: 0.5, trickle: 0.7 / 1.2, board: 0.87, waves: 8, burst: 30, grow: 9, late: 5, waveTime: 18, hp: 1.4, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, tough: 1.5, walk: 1 } },
+    { id: "extreme", name: "极限", num: 1.495, walk: 0.4, trickle: 0.4 / 1.2, board: 0.67, waves: 10, burst: 55, grow: 15, late: 6, waveTime: 18, hp: 2, speed: 1.15, bosses: 9, split: true, pay: 3.5, kill: 1.3, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, tough: 1.8, walk: 1 } }
   ],
   // split 最后一波的首领换成裂王，赢了拿碎片；没写就是普通的首领
   // join 多人加成，都是一个人的数字再加几成（.5 = 多 50%）：num 防守的数量, hp 防守的血，各写三个：[第 2 个人, 第 3 个人, 第 4 个人] 进来各加多少（四个人 = 1 + 三个加起来）
@@ -4074,7 +4074,7 @@ const ZOMBIES = {
     if (z.hp > 0) return;
     z.hp = 0; g.kills++; if (g.co) g.p.kills = (g.p.kills || 0) + 1; g.killsBy[z.kind] = (g.killsBy[z.kind] || 0) + 1;
     const f = this.form(z.kind, z.small, z.gen), base = f.coin === null ? (Math.random() < 0.5 ? 1 : 0) : f.coin;
-    const all = (g.coinFrac || 0) + base * (1 + g.mods.coin);
+    const all = (g.coinFrac || 0) + base * ROUNDS.level(g).kill * (1 + g.mods.coin);   // 难度的倍数；不到一个的留在 coinFrac，下一只再加
     const coin = Math.floor(all + 1e-6);
     g.coinFrac = Math.max(0, all - coin); g.coins += coin;
     GAME.emit(g, "kill", { x: z.x, y: z.y, kind: z.kind, r: z.r, coin, small: z.small, gen: z.gen, more: f.more });
@@ -8789,6 +8789,7 @@ const UI = {
   },
 
   // ---------- 选角色、地图、难度 ----------
+  _levelNote(d) { return d.waves + " 波 撤离×" + d.pay + " 打死×" + d.kill; },   // × 是金币的倍数（标题写了），再长会排成三行
   _split(box, d) { if (d.split) UI._id(box).lastChild.querySelector("span").append(UI._el("small", "", "有裂王，赢了拿碎片")); },   // 有裂王的难度多写一行
   _buildPick() {
     const add = (box, what, d, pic, note) => {
@@ -8798,7 +8799,7 @@ const UI = {
     };
     for (const d of CONFIG.chars) add("optChar", "char", d, UI._pic(120, 90, x => DRAW.person(x, d.id, 60, 46, -Math.PI / 2, 28)), d.desc);
     for (const d of CONFIG.maps) add("optMap", "map", d, UI._later(UI._pic(220, 154, () => {}), (x, w, h) => DRAW.mapThumb(x, d.id, w, h), 220, 154), d.desc);
-    for (const d of CONFIG.levels) add("optLevel", "level", d, null, d.waves + " 波，撤离奖励 ×" + d.pay), UI._split("optLevel", d);
+    for (const d of CONFIG.levels) add("optLevel", "level", d, null, UI._levelNote(d)), UI._split("optLevel", d);
   },
   _pickFresh() {
     const s = SAVE.data;
@@ -9357,7 +9358,7 @@ const LOBBY = {
       }
     };
     add("lobChar", "char", CONFIG.chars, d => d.desc, d => UI._pic(120, 80, x => DRAW.person(x, d.id, 60, 42, -Math.PI / 2, 26)));
-    add("lobMap", "map", CONFIG.maps, d => d.desc); add("lobLevel", "level", CONFIG.levels, d => d.waves + " 波，撤离奖励 ×" + d.pay); UI._split("lobLevel", CONFIG.levels[CONFIG.levels.length - 1]);
+    add("lobMap", "map", CONFIG.maps, d => d.desc); add("lobLevel", "level", CONFIG.levels, UI._levelNote); UI._split("lobLevel", CONFIG.levels[CONFIG.levels.length - 1]);
     const crew = UI._el("div"), help = UI._el("div"), hb = UI._el("div"), hi = UI._el("i"), ht = UI._el("span"); crew.id = "crew"; crew.setAttribute("aria-label", "队友"); id("mates").after(crew);
     help.id = "help"; help.setAttribute("role", "status"); ht.id = "helpText"; hi.id = "helpIn"; hb.append(hi); help.append(ht, hb); id("hud").append(help);
     for (let i = 0; i < 3; i++) {   // 队友状态，最多三个
