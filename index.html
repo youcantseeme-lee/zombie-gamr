@@ -125,11 +125,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .gunHead canvas{width:112px;height:56px}
 .gunHead b{display:block;font:400 26px/1.1 var(--title)}
 .gunHead small{font-size:14px;color:var(--soft)}
+.abilUp{grid-column:1/-1;margin:0;font-size:14px;color:var(--soft)}
 .ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .up{display:grid;grid-template:"n p" auto "l v" auto/1fr auto;gap:4px 8px;align-items:center;padding:8px 12px;min-height:64px;background:var(--ground);text-align:left;font-size:16px}
 .up .n{grid-area:n}.up .p{grid-area:p;color:var(--gold);text-align:right;white-space:nowrap;font-size:18px}
 .up .l{grid-area:l;display:flex;gap:3px}.up .v{grid-area:v;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up .l i{width:14px;height:12px;background:#6b5660}.up .l i.on{background:var(--good)}
+.up .l.ten,.att .l.ten{display:grid;grid-template-columns:repeat(5,minmax(0,14px));gap:3px;min-width:0}.att .l.ten{width:72px}.up .l.ten i,.att .l.ten i{width:auto;height:7px}   /* 十级：两排，一排五格 */
+.up[data-gear] .n{white-space:nowrap}   /* 名字最多四个字，不折行 */
+.turNow{grid-column:1/-1;margin:0;font-size:16px;color:var(--soft)}
 .turPick{grid-column:span 2;display:flex;gap:6px}.turPick button{flex:1;min-width:0;padding:8px 4px}
 .turPick [aria-pressed=true]{background:var(--ink);color:var(--bar)}.turPick [aria-disabled]{color:var(--soft)}
 .up:not([aria-disabled]) {background:var(--lift)}
@@ -1015,7 +1019,7 @@ const CONFIG = {
 
   // ---------- 角色 ----------  血量、速度、能力的数字和说明的字，全部在 01_chars.js（chars 和 abil）
   player: { size: 16, safeTime: 0.25 },                                   // safeTime 被咬后几秒内不再受伤
-  turret: { cooldown: 18, life: 20, max: 2, range: 420, dmg: 14, rate: 5 }, // 炮台：隔几秒能再放, 存在几秒, 免费的最多几座
+  turret: { cooldown: 8, life: 40, max: 5, range: 420, dmg: 24, rate: 5 }, // 炮台：隔几秒能再放, 存在几秒, 免费的同时最多几座（也算在那个人的总数里）
 
   // ---------- 5 把枪 ----------  dmg 伤害, rate 一秒几发, mag 弹匣, reload 换弹几秒, pellets 一次几颗, spread 散开, speed 弹速, range 射程, pierce 能穿几只, blast 爆炸半径, push 推开
   guns: [
@@ -1100,7 +1104,7 @@ const CONFIG = {
   // ---------- 金币 ----------
   coins: { perHostage: 130, allSafeBonus: 130, winKeep: 1, loseKeep: 1 }, // 每救出一个人质, 全部救出再加, 赢/输时打僵尸的金币留几成；难度的 pay 只乘撤离奖励
   // ---------- 路上摆的东西（花金币）----------
-  build: { wall: { name: "路障", price: 12, hp: 260 }, turret: { name: "炮台", price: 60 }, reach: 70, maxWalls: 24, maxTurrets: 6 },  // maxTurrets 花钱的炮台最多几座（工兵免费的另外算，看上面 turret.max）
+  build: { wall: { name: "路障", price: 12, hp: 260 }, turret: { name: "炮台", price: 60 }, reach: 70, maxWalls: 24, maxTurrets: 4 },  // maxTurrets 每个人场上最多几座炮台（工兵在 01_chars.js 自己写 turrets；强化卡送的不算）
 
   // ---------- 随机强化卡：发狂前选一次，之后每守住 cardEvery 波三选一，只在这一局有效 ----------  add 加到 g.mods 里, max 最多拿几次
   cardEvery: 2,   // 隔几波选一次卡（1 = 每一波都选；改小的话，下面的数字也要调低，不然太容易）
@@ -1134,49 +1138,52 @@ const CONFIG = {
    2. shape 选一个形状：triangle square diamond hexagon cross（新形状要在 70_draw.js 的 _shape 加画法）。
    3. skill 选一个现成的能力，数字写在 abil：
         "wall" 免费路障 {cool}，还要写 wall: true        "kit" 放血包 {cool, max, life}
-        "free" 免费炮台（数字在 CONFIG.turret），还要写 turret: true
+        "free" 免费炮台（数字在 CONFIG.turret），还要写 turret: true；turrets = 场上最多几座（买的加免费的，没写就跟大家一样，看 CONFIG.build.maxTurrets）
         "hot" 火力全开 {time, cool, dmg, rate}（time + cool 不能超过 63）
+        "dash" 冲刺 {cool, far 冲多远, fast 冲的时候一秒多远}
         没有能力就不要写 skill。
+      up = 能力升到满级时的数字（中间每一级平均分；几级、价钱在 69_abil_up.js）。没写到的那几样不会升。
       另外 abil 里写 {near, heal} = 身边的人质慢慢回血；{ammo} = 子弹价钱几倍。这两样什么角色都可以有。
       全新的能力才要写程式：68_abil.js 的 ABIL.use（规则）、94_abil_ui.js 的 _NAME（按钮的字）、90_ui.js 的 _sign（小图）。
-   4. pick 是选角色时那两行字，book 是图鉴里的字；数字从 c（这个角色）、A（他的 abil）拿，不要手写，改了数字字就会跟着变。
+   4. pick 是选角色时那两行字，book 是图鉴里的字；数字从 c（这个角色）、A（他的能力现在的数字，升级算进去）拿，不要手写，改了数字字就会跟着变。
    血量升满级（多四成）加上卡片不能超过 511。加完跑 node test/chars.js。
 
    hp 血量, speed 走路速度, dmg 枪伤害倍数, regen 每秒回血, turret 会不会放免费炮台, wall 能不能放路障 */
 CONFIG.chars = [
   {
     id: "runner", name: "快腿", desc: "跑得最快", shape: "triangle", color: "#ffffff", hp: 90, speed: 290, dmg: 1, regen: 0, turret: false,
+    skill: "dash", abil: { cool: 8, far: 180, fast: 900 }, up: { cool: 4, far: 300 },   // 冲刺：隔几秒一次, 冲多远（一个人宽 32）, 冲的时候一秒多远
     // [适合谁, 特长]；key = 「按 E」或「能力」
-    pick: () => ["爱跑位的人", "跑得最快，能引开僵尸"],
+    pick: (c, A, key) => ["爱跑位的人", "跑得最快。" + key + "：往前冲一段，每 " + A.cool + " 秒一次"],
     // [能力, 怎么玩, 适合谁]；k 现在的数字（升级算进去）；key(手机上按钮的字, 电脑的按键) = 「按 E」或「点「路障」」
-    book: () => ["没有要按的能力，走路就是最快的。", "先跑去找人质，再把僵尸引开，让队友好好打。血不多，不要停在僵尸堆里。", "爱到处跑的人"]
+    book: (c, A, k, key) => [key("冲刺", "skill") + "往走的方向冲一段，大约 " + Math.round(A.far / 32 * 10) / 10 + " 个人宽，每 " + A.cool + " 秒一次。穿不过墙、关着的门和路障。", "先跑去找人质，再把僵尸引开，让队友好好打。血不多，被围住就冲出去。", "爱到处跑的人"]
   },
   {
     id: "tank", name: "铁壁", desc: "血最厚", shape: "square", color: "#8ec9ff", hp: 190, speed: 215, dmg: 1, regen: 0, turret: false, wall: true,
-    skill: "wall", abil: { cool: 12 },                                 // 免费路障隔几秒一个（要更多就花金币，价钱在 CONFIG.build.wall）
+    skill: "wall", abil: { cool: 12, more: 1 }, up: { cool: 6, more: 2 },                                 // 免费路障隔几秒一个（要更多就花金币，价钱在 CONFIG.build.wall）, more 免费的那个耐打几倍
     pick: (c, A, key) => ["顶在前面的人", "只有他能放路障。" + key + "：每 " + A.cool + " 秒一个免费的"],
-    book: (c, A, k, key) => [key("路障", "skill") + "，放一个免费路障，每 " + A.cool + " 秒一次。想多放就" + key("路障", "wall", true) + "，一个 " + CONFIG.build.wall.price + " 金币。只有他能放路障。", "站在人质前面挡着，用路障堵住门口。走得慢，要早一点动身。", "喜欢顶在前面的人"]
+    book: (c, A, k, key) => [key("路障", "skill") + "，放一个免费路障，每 " + A.cool + " 秒一次" + (A.more > 1 ? "，耐打 " + A.more + " 倍" : "") + "。想多放就" + key("路障", "wall", true) + "，一个 " + CONFIG.build.wall.price + " 金币。只有他能放路障。", "站在人质前面挡着，用路障堵住门口。走得慢，要早一点动身。", "喜欢顶在前面的人"]
   },
   {
     id: "sharp", name: "神枪", desc: "枪伤害高", shape: "diamond", color: "#ffd45e", hp: 100, speed: 230, dmg: 1.4, regen: 0, turret: false,
-    skill: "hot", abil: { time: 8, cool: 20, dmg: 1.5, rate: 0.1, ammo: 1.3 },   // 火力全开 time 秒：伤害总共几倍、射速多几成、不用换弹；结束后等 cool 秒；ammo 子弹价钱几倍（往上进位）
+    skill: "hot", abil: { time: 8, cool: 20, dmg: 1.5, rate: 0.1, ammo: 1.3 }, up: { time: 12, cool: 14 },   // 火力全开 time 秒：伤害总共几倍、射速多几成、不用换弹；结束后等 cool 秒；ammo 子弹价钱几倍（往上进位）
     pick: (c, A, key) => ["瞄得准的人", "伤害 " + c.dmg + " 倍，子弹贵" + "一二三四五六七八九"[Math.round((A.ammo - 1) * 10) - 1] + "成多。" + key + "：" + A.time + " 秒 " + A.dmg + " 倍、不换弹"],
     book: (c, A, k, key) => [key("火力", "skill") + "开火力全开 " + A.time + " 秒：伤害变 " + A.dmg + " 倍，射速快 " + Math.round(A.rate * 100) + "%，不用换弹。结束后等 " + A.cool + " 秒才能再开。", "平时先打最危险的，一大群或首领来了才开火力全开。子弹贵 " + Math.round((A.ammo - 1) * 100) + "%，不要乱开枪，开局手枪的子弹不用钱。", "瞄得准的人"]
   },
   {
-    id: "engi", name: "工兵", desc: "会放炮台", shape: "hexagon", color: "#ffab6b", hp: 100, speed: 230, dmg: 1, regen: 0, turret: true,
-    skill: "free",                                                     // 炮台的数字在 CONFIG.turret
-    pick: (c, A, key) => ["喜欢守着打的人", key + "：每 " + CONFIG.turret.cooldown + " 秒放一座免费炮台，站 " + CONFIG.turret.life + " 秒"],
-    book: (c, A, k, key) => [key("炮台", "skill") + "，放一座免费炮台，会自己打僵尸，站 " + CONFIG.turret.life + " 秒。每 " + CONFIG.turret.cooldown + " 秒放一次，最多同时 " + CONFIG.turret.max + " 座。", "人质到了撤离点，就把炮台放在僵尸进来的路口，能放就再放。", "喜欢守着打的人"]
+    id: "engi", name: "工兵", desc: "会放炮台", shape: "hexagon", color: "#ffab6b", hp: 100, speed: 230, dmg: 1, regen: 0, turret: true, turrets: 8,
+    skill: "free", up: { cool: 6, max: 8, life: 60 },                 // 免费炮台：隔几秒一座, 同时几座, 站几秒；没升级的数字在 CONFIG.turret（cooldown 就是 cool）。站几秒加上「更久更远」不能超过 126（连线）
+    pick: (c, A, key) => ["喜欢守着打的人", "能放 " + ABIL.most(c) + " 座炮台（别人 " + ABIL.most() + " 座）。" + key + "：每 " + A.cool + " 秒一座免费的"],
+    book: (c, A, k, key) => [key("炮台", "skill") + "，放一座免费炮台，会自己打僵尸，站 " + A.life + " 秒。每 " + A.cool + " 秒放一次，免费的最多同时 " + A.max + " 座。也可以花金币买，加起来最多 " + ABIL.most(c) + " 座，别人只能放 " + ABIL.most() + " 座。", "人质到了撤离点，就把炮台放在僵尸进来的路口，能放就再放。", "喜欢守着打的人"]
   },
   {
     id: "medic", name: "医生", desc: "慢慢回血", shape: "cross", color: "#b9f2c8", hp: 110, speed: 230, dmg: 1, regen: 2.5, turret: false,
-    skill: "kit", abil: { cool: 25, max: 2, life: 90, near: 200, heal: 1.5 },    // 放血包：同时最多几个, 放着几秒会不见；near 身边多近的人质每秒回 heal 血
+    skill: "kit", abil: { cool: 25, max: 2, life: 90, near: 200, heal: 1.5, more: 1 }, up: { cool: 14, more: 2 },    // 放血包：同时最多几个, 放着几秒会不见, more 补的血是急救包的几倍；near 身边多近的人质每秒回 heal 血
     pick: (c, A, key) => ["照顾大家的人", "自己和身边人质慢慢回血。" + key + "：每 " + A.cool + " 秒一个血包"],
-    book: (c, A, k, key) => ["自己每秒回 " + k.regen + " 血，身边的人质每秒回 " + A.heal + " 血。" + key("血包", "skill") + "放一个血包，捡的人和他身边的人质各回 " + CONFIG.medkit.heal + " 血，每 " + A.cool + " 秒一次，地上最多 " + A.max + " 个。", "跟着人质走，不要离太远。谁的血少了，就把血包放在他旁边。", "喜欢照顾大家的人"]
+    book: (c, A, k, key) => ["自己每秒回 " + k.regen + " 血，身边的人质每秒回 " + A.heal + " 血。" + key("血包", "skill") + "放一个血包，捡的人和他身边的人质各回 " + ABIL.kitHeal(A) + " 血，每 " + A.cool + " 秒一次，地上最多 " + A.max + " 个。", "跟着人质走，不要离太远。谁的血少了，就把血包放在他旁边。", "喜欢照顾大家的人"]
   }
 ];
-CONFIG.abil = {};   // 能力的数字：CONFIG.abil.medic.cool 就是上面医生的 abil.cool
+CONFIG.abil = {};   // 没升级的能力数字：CONFIG.abil.medic.cool 就是上面医生的 abil.cool。局里要用 ABIL.now(p)，才会算升级
 for (const c of CONFIG.chars) if (c.abil) CONFIG.abil[c.id] = c.abil;
 // 会放路障（"wall"）、免费炮台（"turret"）的角色叫什么名字，说明文字用
 const CHARS_WITH = k => CONFIG.chars.filter(c => c[k]).map(c => c.name).join("、");
@@ -1191,7 +1198,7 @@ const GAME = {
   // opt = { char, map, level, wallet 带进来的金币, guns: {pistol:{dmg:0,rate:0,mag:0}, ...买过的枪} }
   create(opt) {
     const map = MAPS.build(opt.map);
-    const g = { v: 2, co: !!(opt.players && opt.players.length), me: 0, pick: null, t: 0, opt, map, over: false, win: false, nextId: 1,
+    const g = { v: 2, ten: 1, co: !!(opt.players && opt.players.length), me: 0, pick: null, t: 0, opt, map, over: false, win: false, nextId: 1,
       stage: "escort", stageT: 0,         // escort 护送 -> frenzy 发狂防守 -> board 上车 -> done
       carIn: null,                         // 发狂后，全部波的时间还剩几秒（null = 还没开始算）；最后一波不看时间，打完才算
       wave: 0,
@@ -1301,7 +1308,7 @@ const GAME = {
    升级（买了一直有）写在 CONFIG.gear，道具（用掉就没了）写在 CONFIG.items；商店照这两张表自己排出来。
    每一类各有一个文件，把自己的东西 push 进来：
    CONFIG.gearRows.push({ id, tab: "char"|"host"|"tur", name, desc })                  商店里的一行
-   CONFIG.gear.push({ id, row: 哪一行, name, prices: [每一级的价钱], show(lv) 回那一级的数字 })   一行里的一个升级，最多 7 级
+   CONFIG.gear.push({ id, row: 哪一行, name, prices: [每一级的价钱], show(lv) 回那一级的数字 })   一行里的一个升级，最多 15 级（写 3、4 级的先用 12_ten.js 换成 10 级，old: 换过的记号）
    CONFIG.items.push({ id, name, desc, price, max })                                   道具，最多带 max 个（≤7）
    GEAR.pic[行或道具的 id] = (x, w, h) => {}                                             小图（不给就没有图）
    一局里：p.gear = {升级id: 几级}，p.items = {道具id: 还剩几个}；用 GEAR.lv(p, id) 读，全队共用的用 GEAR.best(g, id) */
@@ -1325,11 +1332,66 @@ CONFIG.gunKinds = [["副枪", ["pistol", "glock", "deagle"]], ["冲锋枪", ["sm
   ["狙击和重枪", ["sniper", "rocket", "gatling"]], ["火冰电", ["flame", "ice", "shock"]], ["特别武器", ["laser", "hole", "chain", "gas", "bot"]]];
 </script>
 <script>
+/* ==================== 十级升级：以前只有 3 级、4 级的升级，全部在这里换成 10 级 ====================
+   要改强弱、价钱，只改 CONFIG.ten 这一段：
+     strong  升满 10 级，是以前升满（3 级或 4 级）的几倍。1 = 一样强，1.6 = 再强六成。每一级都一样多
+     price   每一级的价钱 = 以前升满总共要的钱 × 这个数（往上进到 5 的倍数）。前 7 个加起来是 1 = 跟以前升满一样多钱
+     most    加太多会坏掉的数字，10 级全部加起来最多多少（没写 = 不限）
+   各个表里的 prices 还是写以前那 3 个（4 个）价钱，mul、plus、add 还是写「以前每一级加多少」，TEN.grow 会换算好。
+   写 5 级、10 级或 1 级的不会动，照写的算。
+
+   以前买过的：换成「不会比以前弱」的最低一级（3 级的 1 2 3 → 3 5 7，4 级的 1 2 3 4 → 2 4 5 7），改了 strong 会自己重新算。
+   存档：旧的栏位 gear、atts 照旧写 3 级、4 级的数字，十级的另外放在 ten。所以旧存档、旧存档码都读得到，还没重新整理的旧网页也不会把十级弄丢 */
+CONFIG.ten = {
+  strong: 1.6,
+  price: [0.06, 0.08, 0.11, 0.14, 0.18, 0.2, 0.23, 0.35, 0.45, 0.6],
+  most: { spread: 0.9, steady: 1, quiet: 0.85, warm: 0.9, view: 0.25, drag: 0.7, daze: 0.7, slow: 0.35, slowBoss: 0.35, edge: 0.6, jump: 1 }
+};
+const TEN = {
+  // d.prices 有 3 个或 4 个就换成十级；parts 里的数字是「每一级加多少」，一起换（没给就是 d 自己）
+  grow(d, parts = [d]) {
+    const C = CONFIG.ten, n = d.prices.length, N = C.price.length; if (n < 3 || n > 4) return d;
+    let s = C.strong; for (const o of parts) for (const k in o) if (typeof o[k] === "number" && C.most[k]) s = Math.min(s, C.most[k] / Math.abs(o[k] * n));
+    for (const o of parts) for (const k in o) if (typeof o[k] === "number") o[k] = Math.round(o[k] * n * s / N * 1e6) / 1e6;
+    const all = d.prices.reduce((a, b) => a + b, 0); let last = 0;
+    d.old = { n, s }; d.prices = C.price.map(k => last = Math.max(last + 5, Math.ceil(all * k / 5 - 1e-9) * 5));
+    return d;
+  },
+  // 以前的 lv 级 → 现在几级；反过来：现在的 lv 级，用以前的级数写是几级（往小的算）
+  now(d, lv) { const N = d.prices.length; if (!d.old) return Math.min(N, lv); return lv > 0 ? Math.min(N, Math.ceil(Math.min(lv, d.old.n) * N / (d.old.n * d.old.s) - 1e-9)) : 0; },
+  was(d, lv) { if (!d.old) return lv; let v = 0; for (let i = 1; i <= d.old.n; i++) if (TEN.now(d, i) <= lv) v = i; return v; },
+  // 要放进 ten 的有哪些：换过的，还有一开始就写很多级的（旧网页不认识，会丢掉）。f(存档的哪一栏, 编号, 那一项)
+  each(f) {
+    for (const d of CONFIG.gear) if (d.old || d.prices.length > 7) f("gear", d.id, d);
+    for (const g in CONFIG.atts) for (const a of CONFIG.atts[g]) if (a.old || a.prices.length > 7) f("atts", g + "." + a.id, a);
+  },
+  _num: v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0,
+  // 刚读到的存档 → 里面全部是现在的级数（两边都有就取高的）
+  open(d) {
+    const o = k => d[k] && typeof d[k] === "object" ? d[k] : {}, T = o("ten"), r = { ...d, gear: { ...o("gear") }, atts: { ...o("atts") } }; delete r.ten;
+    TEN.each((k, id, u) => { const v = Math.max(TEN.now(u, TEN._num(r[k][id])), TEN._num((T[k] || {})[id])); if (v) r[k][id] = v; else delete r[k][id]; });
+    return r;
+  },
+  // 要存的时候：分成旧栏位（以前的级数）和 ten（现在的级数）
+  split(d) {
+    const r = { gear: { ...d.gear }, atts: { ...d.atts }, ten: { gear: {}, atts: {} } };
+    TEN.each((k, id, u) => { const v = r[k][id]; if (!v) return; r.ten[k][id] = v; const w = TEN.was(u, v); if (w) r[k][id] = w; else delete r[k][id]; });
+    return r;
+  },
+  // 网页更新时正在玩的那一局（一个人玩）：那一局里记的还是以前的级数
+  game(g) {
+    if (g.ten) return; g.ten = 1;
+    for (const p of new Set([...(g.ps || []), g.p])) { if (!p) continue; if (p.gear) p.gear = TEN.open({ gear: p.gear }).gear; for (const q of p.guns || []) for (const id in (q.up && q.up.att) || {}) { const a = KIT.att(q.id, id); if (a && a.old) q.up.att[id] = TEN.now(a, q.up.att[id]); } }
+  }
+};
+</script>
+<script>
 /* ==================== 这一局带哪几把枪、装哪些配件、有多少子弹 ====================
    一局最多带 1 把副枪（CONFIG.guns 里有 side: true 的）＋ 2 把主枪。买过的枪一直都是你的，只是每局挑着带。
    存档里：load = { side: "pistol", mains: ["smg", "shotgun"] } 上次带的；
           atts = { "smg.grip": 几级 } 买过的配件；fit = { smg: ["grip", …] } 装着的（最多 KIT.FIT 个）；ammo = { smg: 几颗 }
    配件写在 CONFIG.atts.枪id = [{ id, name, desc, prices: [每级价钱], mul: { spread: -0.1 }, plus: { pierce: 1 } }]：
+     （写以前三级的价钱和每一级加多少，48_ten.js 会一起换成十级，看 12_ten.js）
      mul 每一级乘多少（-0.1 = 少一成）, plus 每一级加多少；可以改这把枪的任何数字，除了 伤害 射速 弹匣 装弹时间 这四样（那是升级管的）
    带进一局的样子（opt.guns，照顺序就是 1 2 3 号）：{ 枪id: { dmg, rate, mag, reload 四样升级, att: { 配件id: 几级 }, ammo: 几颗（没写 = 不用钱）, spare: true（备用手枪，平常看不到） } } */
 CONFIG.atts = {};
@@ -2816,6 +2878,7 @@ const PEOPLE = {
     if (isFinite(inp.aim)) p.a = inp.aim;
     p.safe = Math.max(0, p.safe - dt);
     if (regen && p.hp > 0) p.hp = Math.min(p.max, p.hp + regen * dt);
+    if (ABIL.dash(g, p, dt)) return;   // 正在冲刺：这一步不照按的方向走（69_dash.js）
     p.moving = l > 0.05; p.dx = p.moving ? mx / l : 0; p.dy = p.moving ? my / l : 0;   // 走的方向，人质让路时要看
     if (p.moving) {   // 斜走时长度缩回 1；摇杆轻推可以慢走
       const v = PEOPLE.speed(g, p) * dt / Math.max(1, l);
@@ -3023,11 +3086,11 @@ const PEOPLE = {
 </script>
 <script>
 /* ==================== 角色升级：每个角色各自升 血量、速度、回血（在商店「角色」买，一直有）====================
-   想改数字、价钱只改这一块：add 每一级加多少，prices 每一级的价钱（写几个就有几级，最多 7 级） */
+   想改数字、价钱只改这一块：add 每一级加多少，prices 每一级的价钱（写几个就有几级）。速度、回血写的是以前的 4 级，TEN.grow 换成 10 级（12_ten.js） */
 CONFIG.charUp = {
   hp:    { name: "血量", add: 0.08, prices: [80, 140, 220, 320, 450] },   // 每级多 8%（按那个角色原本的血算）
-  speed: { name: "速度", add: 0.03, prices: [100, 180, 300, 450] },       // 每级快 3%
-  regen: { name: "回血", add: 0.5,  prices: [100, 180, 300, 450] }        // 每级每秒多回 0.5（医生加在自己的 2.5 上面）
+  speed: TEN.grow({ name: "速度", add: 0.03, prices: [100, 180, 300, 450] }),       // 以前每级快 3%
+  regen: TEN.grow({ name: "回血", add: 0.5,  prices: [100, 180, 300, 450] })        // 以前每级每秒多回 0.5（医生加在自己的 2.5 上面）
 };
 // 角色 c 的某一项升到 lv 级是多少（商店和规则都用这个）
 PEOPLE.stat = (c, k, lv) => {
@@ -3040,7 +3103,7 @@ for (const c of CONFIG.chars) {
   const row = "char." + c.id; CONFIG.gearRows.push({ id: row, tab: "char", name: c.name, desc: c.desc });
   for (const k in CONFIG.charUp) {
     const u = CONFIG.charUp[k];
-    CONFIG.gear.push({ id: c.id + "." + k, row, name: u.name, prices: u.prices, show: lv => k === "regen" ? PEOPLE.stat(c, k, lv).toFixed(1) : Math.round(PEOPLE.stat(c, k, lv)) });
+    CONFIG.gear.push({ id: c.id + "." + k, row, name: u.name, prices: u.prices, old: u.old, show: lv => k === "regen" ? PEOPLE.stat(c, k, lv).toFixed(1) : Math.round(PEOPLE.stat(c, k, lv)) });
   }
   GEAR.pic[row] = (x, w, h) => DRAW.person(x, c.id, w / 2, h / 2 + 4, -Math.PI / 2, 18);
 }
@@ -3051,7 +3114,7 @@ GEAR.onArm.push(p => { p.max = p.hp = PEOPLE.now(p, "hp"); });   // 一开局满
    多人时看全队最高的一级，不叠加。要改强弱、价钱，只改下面这几行 */
 const HOSTGEAR = {
   vest: { add: 0.07, prices: [60, 110, 180, 280, 400] },   // 防弹衣：每级少受伤多少
-  shoes: { add: 0.04, prices: [50, 90, 150, 240] },         // 跑鞋：每级走快多少
+  shoes: TEN.grow({ add: 0.04, prices: [50, 90, 150, 240] }),   // 跑鞋：以前每级走快多少，换成 10 级（12_ten.js）
   maxArmor: 0.6,   // 防弹衣加「护甲」卡，最多少受伤多少
 
   // 人质走路快多少（「快跑」卡加跑鞋）
@@ -3070,7 +3133,7 @@ const HOSTGEAR = {
   CONFIG.gearRows.push({ id: "hostage", tab: "host", name: "人质", desc: "多人时用全队最高的一级" });
   CONFIG.gear.push(
     { id: "hostVest", row: "hostage", name: "防弹衣", prices: HOSTGEAR.vest.prices, show: pct(HOSTGEAR.vest.add) },
-    { id: "hostShoes", row: "hostage", name: "跑鞋", prices: HOSTGEAR.shoes.prices, show: pct(HOSTGEAR.shoes.add) });
+    { id: "hostShoes", row: "hostage", name: "跑鞋", prices: HOSTGEAR.shoes.prices, old: HOSTGEAR.shoes.old, show: pct(HOSTGEAR.shoes.add) });
   GEAR.pic.hostage = (x, w, h) => DRAW.hostage(x, w / 2, h / 2, 0, 18);
 }
 </script>
@@ -3668,7 +3731,7 @@ const ATTS_A = {
     if (b.from !== "p") return;
     const p = GAME.seat(g, b.who) || g.p, q = (p.guns || []).find(o => o.id === b.gun); if (!q || !q.up || !q.up.att) return;
     const s = GUNS.stat(q.id, q.up);
-    if (s.thru && Math.random() < s.thru) b.pierce++;
+    if (s.thru) b.pierce += Math.floor(s.thru + Math.random());   // 超过 1：一定多穿一只，再抽一次
     if (s.drag) b.drag = s.drag;
     if (s.steady && p.moving && s.pellets === 1) {   // 走动时把散开的角度收回来一点
       const v = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx), off = Math.atan2(Math.sin(a - p.a), Math.cos(a - p.a)), n = p.a + off * Math.max(0, 1 - s.steady);
@@ -3677,7 +3740,7 @@ const ATTS_A = {
   },
   hit(b, z) { if (b.drag) { z.dragT = ATTS_A.DRAG; z.dragK = ZOMBIES.tough(z) ? b.drag / 2 : b.drag; } },
   // 睡着的僵尸会醒的距离剩几成
-  loud(p) { const q = p && p.guns && p.guns[p.gun]; return q && q.up && q.up.att ? Math.max(0.2, 1 - (GUNS.stat(q.id, q.up).quiet || 0)) : 1; }
+  loud(p) { const q = p && p.guns && p.guns[p.gun]; return q && q.up && q.up.att ? Math.max(0.15, 1 - (GUNS.stat(q.id, q.up).quiet || 0)) : 1; }
 };
 </script>
 <script>
@@ -3715,7 +3778,7 @@ CONFIG.atts.shotgun = [
 ];
 CONFIG.atts.sniper = [
   { id: "scope",  name: "狙击镜", desc: "看得更远",       prices: [80, 120, 180], plus: { view: 0.05 } },
-  { id: "drill",  name: "穿甲弹", desc: "多穿一只",       prices: [90, 140, 200], plus: { pierce: 1 } },
+  { id: "drill",  name: "穿甲弹", desc: "多穿几只",       prices: [90, 140, 200], plus: { pierce: 1 } },
   { id: "fat",    name: "粗弹头", desc: "更容易打中",     prices: [90, 140, 200], plus: { fat: 1 } },
   { id: "ram",    name: "重弹头", desc: "推得更远",       prices: [70, 100, 140], mul: { push: 0.25 } },
   { id: "daze",   name: "震慑弹", desc: "打中会慢一下",   prices: [80, 120, 170], plus: { daze: 0.12 } },
@@ -3740,7 +3803,7 @@ CONFIG.atts.gatling = [
 </script>
 <script>
 /* ==================== 三把特别枪的配件：喷火枪、冰冻枪、电击枪 ====================
-   写法看 13_kit.js。mul / plus 都是「每一级」加多少，满级 3 级。原本没有的新栏位（那把枪的文件会去读）：
+   写法看 13_kit.js。mul / plus 都是「以前三级的每一级」加多少（换成十级看 12_ten.js）。原本没有的新栏位（那把枪的文件会去读）：
      喷火枪 burn 离开火以后多烧几秒（原本就会烧，看 41）
      冰冻枪 chill 打中时旁边多近的也变慢；pierce 有小数 = 多穿一只的机会
      电击枪 stun 电到的停几秒（首领不会）, jump 多跳到扇形外面一只，伤害剩几成 */
@@ -3868,6 +3931,10 @@ const SPEC = {
     s.coins -= c.coin; SPEC._book(1, c.n); const lv = SPEC.lv(s.guns[id]) + 1; for (const k in CONFIG.upgrades) s.guns[id][k] = lv; SAVE.save(); return true;
   }
 };
+</script>
+<script>
+/* 全部枪的配件（45、46、47、48 那几个文件）从 3 级换成 10 级；怎么换看 12_ten.js */
+for (const id in CONFIG.atts) for (const a of CONFIG.atts[id]) TEN.grow(a, [a.mul || {}, a.plus || {}]);
 </script>
 <script>
 /* ==================== 自爆机器人枪：放出小机器人，自己绕墙去找僵尸，碰到就炸 ====================
@@ -4682,10 +4749,10 @@ const ROUNDS = {
   },
 
   // ---------- 补血包 ----------
-  // 你和身边的人质回血；没有人受伤就回 false
-  _heal(g) {
+  // 你和身边的人质回血（n 补多少，没给就是急救包的）；没有人受伤就回 false
+  _heal(g, n = CONFIG.medkit.heal) {
     const who = [g.p, ...SEARCH.out(g).filter(h => !h.dead && !h.safe && dist(h, g.p) <= ROUNDS._near)].filter(o => o.hp < o.max);
-    for (const o of who) o.hp = Math.min(o.max, o.hp + CONFIG.medkit.heal);
+    for (const o of who) o.hp = Math.min(o.max, o.hp + n);
     return who.length > 0;
   },
   medkits(g, dt) {
@@ -4890,8 +4957,10 @@ const EXTRAS = {
   },
 
   // ---------- 能不能放 ----------  type："wall" 路障, "turret" 花钱的炮台, "free" 工兵免费的炮台, "wallfree" 铁壁免费的路障。回 {ok, why 为什么不行, x, y, price, free}
-  // g.p 在场上有几座：免费的、花钱的、送的分开算，互相不占位子
-  count(g, type) { return g.turrets.filter(t => g.co && t.who !== g.p.n ? false : type === "free" ? t.free : !t.free && !t.gift).length; },
+  // g.p 在场上有几座：type "free" 免费的, "turret" 花钱的, "all" 两种加起来；强化卡送的都不算
+  count(g, type) { return g.turrets.filter(t => g.co && t.who !== g.p.n || t.gift ? false : type === "all" || (type === "free" ? t.free : !t.free)).length; },
+  // 这个人场上最多几座（买的加免费的）：角色的数字 + 「数量」升级，半座不算
+  turMost(p) { return Math.floor((byId(CONFIG.chars, p.char).turrets || CONFIG.build.maxTurrets) + GEAR.lv(p, "turMore") * CONFIG.turret.more.add + 1e-9); },
   canBuild(g, type) {
     const p = g.p, B = CONFIG.build, reach = B.reach;
     const a = EXTRAS._check(g, type, p.x + Math.cos(p.a) * reach, p.y + Math.sin(p.a) * reach);
@@ -4903,17 +4972,17 @@ const EXTRAS = {
     }
     return mate || a;
   },
-  _WHY: { money: "金币不够", spot: "这里放不下", body: "有人挡着", mate: "人质挡着", tank: "只有" + CHARS_WITH("wall") + "能放路障", zombie: "有僵尸挡着", walls: "路障太多了", turrets: "买的炮台满了", free: "免费炮台满了", engi: CHARS_WITH("turret") + "才有免费炮台" },
+  _WHY: { money: "金币不够", spot: "这里放不下", body: "有人挡着", mate: "人质挡着", tank: "只有" + CHARS_WITH("wall") + "能放路障", zombie: "有僵尸挡着", walls: "路障太多了", free: "免费炮台满了", engi: CHARS_WITH("turret") + "才有免费炮台" },
   _check(g, type, x, y) {
-    const W = EXTRAS._WHY, m = g.map, T = m.tile, B = CONFIG.build, C = CONFIG.turret, wall = type === "wall" || type === "wallfree", free = type === "free" || type === "wallfree";
+    const W = EXTRAS._WHY, m = g.map, T = m.tile, B = CONFIG.build, wall = type === "wall" || type === "wallfree", free = type === "free" || type === "wallfree";
     if (wall) { x = (Math.floor(x / T) + 0.5) * T; y = (Math.floor(y / T) + 0.5) * T; }
     const price = free ? 0 : B[type].price, no = why => ({ ok: false, why, x, y, price, free });
     if (!CONFIG.features.build && !free) return no(""); if (wall && !byId(CONFIG.chars, g.p.char).wall) return no(free ? "" : W.tank);
     if (type === "free" && !byId(CONFIG.chars, g.p.char).turret) return no(W.engi);
     if (free && g.p.skillCd > 0) return no((wall ? "免费路障还要 " : "免费炮台还要 ") + Math.ceil(g.p.skillCd) + " 秒");
-    if (type === "free" && EXTRAS.count(g, "free") >= C.max) return no(W.free);
+    if (type === "free" && EXTRAS.count(g, "free") >= ABIL.now(g.p).max) return no(W.free);
     if (wall && g.walls.length >= B.maxWalls) return no(W.walls);
-    if (type === "turret" && EXTRAS.count(g, "turret") >= B.maxTurrets) return no(W.turrets);
+    if (!wall) { const n = EXTRAS.turMost(g.p); if (EXTRAS.count(g, "all") >= n) return no("炮台满了，最多 " + n + " 座"); }
     const why = EXTRAS._spot(g, wall, x, y);
     if (why) return no(why);
     if (!MAPS.see(m, g.p.x, g.p.y, x, y)) return no(W.spot);        // 不能隔着墙放
@@ -4961,12 +5030,12 @@ const EXTRAS = {
   _put(g, type, c) {
     g.spent += c.price; g.p.spent = g.spent;
     if (type === "wall") {
-      const hp = CONFIG.build.wall.hp;
+      const hp = Math.round(CONFIG.build.wall.hp * (c.more || 1));   // more 铁壁升级过的免费路障
       g.walls.push({ x: c.x, y: c.y, hp, max: hp, hitT: 0 }); EXTRAS._barr(g, c, 1);
     } else {
       g.turrets.push({ x: c.x, y: c.y, a: g.p.a, t: null, cool: 0, free: !!c.free, gift: !!c.gift, seek: 0, to: 0, who: g.p.n || 0, ...EXTRAS.turMark(g.p) });
       if (c.free) { const t = g.turrets[g.turrets.length - 1]; t.t = t.life; }
-      if (c.free) g.p.skillCd = CONFIG.turret.cooldown;
+      if (c.free) g.p.skillCd = ABIL.now(g.p).cool;
     }
     GAME.emit(g, "built", { type: type === "wall" ? "wall" : "turret", x: c.x, y: c.y });
     return true;
@@ -4992,14 +5061,14 @@ const EXTRAS = {
     let gone = false;
     for (const t of g.turrets) {
       if (t.t !== null && (t.t -= dt) <= 0) { gone = true; continue; }
-      t.cool = Math.max(0, t.cool - dt); t.seek -= dt;
+      t.cool = Math.max(-dt, t.cool - dt); t.seek -= dt;
       let z = t.to ? g.zs.find(o => o.id === t.to && o.hp > 0) : null;
       if (!z || t.seek <= 0) { t.seek = 0.12; z = EXTRAS._target(g, t); t.to = z ? z.id : 0; }
       if (!z) continue;
       const want = Math.atan2(z.y - t.y, z.x - t.x), d = Math.atan2(Math.sin(want - t.a), Math.cos(want - t.a)), k = EXTRAS._turn * dt;
       t.a += clamp(d, -k, k);
-      if (t.cool > 0 || Math.abs(d) > k + 0.1) continue;
-      t.cool = 1 / EXTRAS.turRate(t);
+      if (t.cool > 1e-9 || Math.abs(d) > k + 0.1) continue;
+      t.cool += 1 / EXTRAS.turRate(t);   // 用加的，才会真的一秒 5 下（不然每一下都多等一格，少一成）
       EXTRAS.turFire(g, t);
     }
     if (gone) g.turrets = g.turrets.filter(t => t.t === null || t.t > 0);
@@ -5121,25 +5190,33 @@ const ITEMS = {
 /* ==================== 炮台升级：伤害、更久更远、喷火和冰冻 ====================
    放下去时把那个人当时的升级记在炮台身上：t.k 种类（0 普通 1 喷火 2 冰冻）、t.up 伤害乘多少、t.far 射程乘多少、t.life 免费的站几秒；旧的局没有这些就当没升级。
    现在用哪一种是设置：SAVE.data.tur → p.tur；没解锁的当普通 */
-CONFIG.turret.up = { dmg: 0.08, range: 0.04, life: 3 };       // 每一级：伤害 +8%，射程 +4%，免费的多站 3 秒
-CONFIG.turret.flame = { range: 200, dmg: 9, rate: 8, width: 110, near: 60, far: 0.5, push: 0.4 };   // 一下烧到前面整片；far 最远剩几成伤害
+CONFIG.turret.long = TEN.grow({ range: 0.04, life: 3, prices: [60, 130, 240, 400] });   // 更久更远：以前每一级射程 +4%，免费的多站 3 秒；换成 10 级（12_ten.js）
+CONFIG.turret.up = { dmg: 0.3, range: CONFIG.turret.long.range, life: CONFIG.turret.long.life };       // 每一级：伤害 +30%（一座每秒 120，5 级 300）；射程、免费的站多久看上面
+CONFIG.turret.more = { add: 0.5, prices: [80, 110, 150, 200, 260, 330, 420, 540, 700, 900] };   // 数量：每一级多放半座（两级多一座，满级多 5 座），每一级的价钱。一开始几座：CONFIG.build.maxTurrets，工兵的在 01_chars.js
+CONFIG.turret.flame = { range: 200, dmg: 15.4, rate: 8, width: 110, near: 60, far: 0.5, push: 0.4 };   // 一下烧到前面整片；far 最远剩几成伤害
 CONFIG.turret.ice = { dmg: 0.6, slow: 0.5, slowBoss: 0.25, slowTime: 2 };   // dmg 伤害是普通的几成；后面是慢几成、首领慢几成、慢几秒
 CONFIG.gearRows.push(
-  { id: "turUp", tab: "tur", name: "炮台", desc: "更久更远：射程加 4%，免费的多站 3 秒" },
+  { id: "turUp", tab: "tur", name: "炮台", desc: "更久更远：每级射程加 " + (CONFIG.turret.up.range * 100).toFixed(1) + "%，免费的多站 " + CONFIG.turret.up.life.toFixed(1) + " 秒", build(box) { EXTRAS._turNow = UI._el("p", "turNow"); box.append(EXTRAS._turNow); }, fresh() { EXTRAS._turNow.textContent = EXTRAS.turSay(SAVE.data); } },
   { id: "turKind", tab: "tur", name: "种类", desc: "喷火近近打一片，冰冻让僵尸变慢", build(box) { EXTRAS.turBuild(box); }, fresh() { EXTRAS.turFresh(); } });
 CONFIG.gear.push(
-  { id: "turDmg", row: "turUp", name: "伤害", prices: [60, 110, 200, 330, 500], show: lv => "+" + lv * 8 + "%" },
-  { id: "turLong", row: "turUp", name: "更久更远", prices: [60, 130, 240, 400], show: lv => "+" + lv * 4 + "%" },
+  { id: "turDmg", row: "turUp", name: "伤害", prices: [60, 110, 200, 330, 500], show: lv => "+" + Math.round(lv * CONFIG.turret.up.dmg * 100) + "%" },
+  { id: "turLong", row: "turUp", name: "更久更远", prices: CONFIG.turret.long.prices, old: CONFIG.turret.long.old, show: lv => "+" + Math.round(lv * CONFIG.turret.up.range * 100) + "%" },
+  { id: "turMore", row: "turUp", name: "数量", prices: CONFIG.turret.more.prices, show: lv => "+" + lv * CONFIG.turret.more.add },
   { id: "turFlame", row: "turKind", name: "喷火", prices: [320], kind: 1 },
   { id: "turIce", row: "turKind", name: "冰冻", prices: [260], kind: 2 });
 
 GUNS._kind.turIce = { hit(g, b, z) { GUNS._kind.ice.hit(g, b, z); } };   // 冰冻炮台的子弹打中一只
 Object.assign(EXTRAS, {
+  // 商店：现在场上最多放几座
+  turSay(s) {
+    const B = CONFIG.build.maxTurrets, n = c => EXTRAS.turMost({ char: c, gear: s.gear }), L = CONFIG.chars.filter(c => c.turrets && c.turrets !== B), half = GEAR.lv(s, "turMore") * CONFIG.turret.more.add % 1 > 0;
+    return "现在一个人最多放 " + n(CONFIG.chars.find(c => !L.includes(c)).id) + " 座" + L.map(c => "，" + c.name + " " + n(c.id) + " 座").join("") + (half ? "（还有半座，再升一级就多一座）" : "");
+  },
   // 这个人现在放的是哪一种
   turKind(p) { const d = p && p.tur && CONFIG.gear.find(d => d.kind === p.tur); return d && GEAR.lv(p, d.id) ? d.kind : 0; },
   turMark(p) {
     const U = CONFIG.turret.up, n = GEAR.lv(p, "turLong");
-    return { k: EXTRAS.turKind(p), up: 1 + U.dmg * GEAR.lv(p, "turDmg"), far: 1 + U.range * n, life: CONFIG.turret.life + U.life * n };
+    return { k: EXTRAS.turKind(p), up: 1 + U.dmg * GEAR.lv(p, "turDmg"), far: 1 + U.range * n, life: ABIL.turLife(p) + U.life * n };
   },
   turRange(t) { return (t.k === 1 ? CONFIG.turret.flame : CONFIG.turret).range * (t.far || 1); },   // 从炮台中心算
   turRate(t) { return (t.k === 1 ? CONFIG.turret.flame : CONFIG.turret).rate; },
@@ -5176,7 +5253,7 @@ Object.assign(EXTRAS, {
 </script>
 <script>
 /* ==================== 角色的能力：同一个能力键（inp.skill），等多久都记在 p.skillCd ====================
-   工兵：免费炮台（65_extras.js）  铁壁：免费路障  医生：血包  神枪：火力全开  快腿：没有。数字在 01_chars.js。
+   工兵：免费炮台（65_extras.js）  铁壁：免费路障  医生：血包  神枪：火力全开  快腿：冲刺（69_dash.js）。数字在 01_chars.js，升级在 69_abil_up.js，这个人现在的数字用 ABIL.now(p) 拿。
    神枪：一开就把 p.skillCd 设成「开着的秒数＋要等的秒数」，还比「要等的」多的那一段就是正开着，所以连线不用另外送。
    医生的血包放在 g.medkits，多一个 who（几号放的）；自己和身边人质都满血就不会捡走。 */
 const ABIL = {
@@ -5184,15 +5261,15 @@ const ABIL = {
   skill(p) { return byId(CONFIG.chars, p.char).skill || ""; },
   has(p) { return !!ABIL.skill(p); },
   // 火力全开还剩几秒
-  hot(p) { const A = CONFIG.abil[p.char]; return A && A.time ? Math.max(0, (p.skillCd || 0) - A.cool) : 0; },
-  rate(p) { return ABIL.hot(p) > 0 ? 1 + CONFIG.abil[p.char].rate : 1; },
-  dmg(p) { return ABIL.hot(p) > 0 ? CONFIG.abil[p.char].dmg : byId(CONFIG.chars, p.char).dmg; },
+  hot(p) { const A = ABIL.now(p); return A.time ? Math.max(0, (p.skillCd || 0) - A.cool) : 0; },
+  rate(p) { return ABIL.hot(p) > 0 ? 1 + ABIL.now(p).rate : 1; },
+  dmg(p) { return ABIL.hot(p) > 0 ? ABIL.now(p).dmg : byId(CONFIG.chars, p.char).dmg; },
   // 用完到能再用，一共几秒
-  cool(p) { return (CONFIG.abil[p.char] || CONFIG.turret).cool || CONFIG.turret.cooldown; },
-  // 每种能力：can 现在能不能用（{ok, why 为什么不行}；cd 还要等几秒）, press 用下去（c 是 can 的结果, A 是这个角色的 abil）。角色用哪一种写在 01_chars.js 的 skill
+  cool(p) { return ABIL.now(p).cool || 1; },
+  // 每种能力：can 现在能不能用（{ok, why 为什么不行}；cd 还要等几秒）, press 用下去（c 是 can 的结果, A 是这个人现在的数字）。角色用哪一种写在 01_chars.js 的 skill
   use: {
     free: { can: g => EXTRAS.canBuild(g, "free"), press(g, p, c) { EXTRAS._put(g, "free", c); } },
-    wall: { can: g => EXTRAS.canBuild(g, "wallfree"), press(g, p, c, A) { EXTRAS._put(g, "wall", c); p.skillCd = A.cool; } },
+    wall: { can: g => EXTRAS.canBuild(g, "wallfree"), press(g, p, c, A) { EXTRAS._put(g, "wall", { ...c, more: A.more }); p.skillCd = A.cool; } },
     kit: {
       can(g, p, cd, A) { return cd > 0 ? { ok: false, why: "血包还要 " + cd + " 秒" } : g.medkits.filter(k => k.who === (p.n || 0)).length >= A.max ? { ok: false, why: "地上还有 " + A.max + " 个血包" } : { ok: true }; },
       press(g, p, c, A) {
@@ -5201,7 +5278,7 @@ const ABIL = {
           const a = p.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4, x = p.x + Math.cos(a) * ABIL._DROP, y = p.y + Math.sin(a) * ABIL._DROP;
           if (!MAPS.blocked(g.map, x, y, 10) && MAPS.see(g.map, p.x, p.y, x, y)) { at = { x, y }; break; }
         }
-        g.medkits.push({ ...at, t: A.life, who: p.n || 0 }); p.skillCd = A.cool; GAME.emit(g, "drop", { ...at, who: p.n || 0 });
+        g.medkits.push({ ...at, t: A.life, who: p.n || 0, heal: ABIL.kitHeal(A) }); p.skillCd = A.cool; GAME.emit(g, "drop", { ...at, who: p.n || 0 });
       }
     },
     hot: {
@@ -5209,10 +5286,10 @@ const ABIL = {
       press(g, p, c, A) { p.skillCd = A.time + A.cool; GAME.emit(g, "hot", { x: p.x, y: p.y, who: p.n || 0 }); }
     }
   },
-  can(g) { const p = g.p, U = ABIL.use[ABIL.skill(p)]; return U ? U.can(g, p, Math.ceil(p.skillCd || 0), CONFIG.abil[p.char]) : { ok: false, why: "" }; },
+  can(g) { const p = g.p, U = ABIL.use[ABIL.skill(p)]; return U ? U.can(g, p, Math.ceil(p.skillCd || 0), ABIL.now(p)) : { ok: false, why: "" }; },
   press(g) {
     const p = g.p, c = ABIL.can(g); if (!c.ok) { if (c.why) GAME.emit(g, "nobuild", { why: c.why }); return; }
-    ABIL.use[ABIL.skill(p)].press(g, p, c, CONFIG.abil[p.char]);
+    ABIL.use[ABIL.skill(p)].press(g, p, c, ABIL.now(p));
   },
   step(g, dt) {   // 有 heal 的角色（医生）身边的人质慢慢回血；两个医生也只算一份
     const L = GAME.men(g).filter(p => !p.down && CONFIG.abil[p.char] && CONFIG.abil[p.char].heal); if (!L.length) return;
@@ -5225,7 +5302,7 @@ const ABIL = {
   _kits(g, L, dt) {
     const out = L.filter(m => {
       if ((m.t -= dt) <= 0) return false;
-      for (const p of GAME.men(g)) if (!p.down && dist(m, p) <= p.r + ROUNDS._pickup) { GAME.turn(g, p); if (!ROUNDS._heal(g)) continue; GAME.emit(g, "medkit", { x: m.x, y: m.y }); return false; }
+      for (const p of GAME.men(g)) if (!p.down && dist(m, p) <= p.r + ROUNDS._pickup) { GAME.turn(g, p); if (!ROUNDS._heal(g, m.heal)) continue; GAME.emit(g, "medkit", { x: m.x, y: m.y }); return false; }
       return true;
     });
     GAME.back(g); return out;
@@ -5239,6 +5316,66 @@ const ABIL = {
     g.medkits = [...ABIL._kits(g, mine, dt), ...g.medkits];   // 医生的排前面：送的时候一定送得到
   };
 }
+</script>
+<script>
+/* ==================== 能力升级：每个角色的能力各自升，在商店「角色」买，一直有 ====================
+   想改几级、价钱，只改这一块；没升级和升满的数字在 01_chars.js（abil 和 up），中间每一级平均分。
+   存档和连线里叫 角色id.abil，例如 runner.abil */
+CONFIG.abilUp = { prices: [80, 110, 150, 200, 260, 330, 420, 540, 700, 900] };   // 每一级的价钱，写几个就有几级（最多 15）；跟炮台的「数量」一样，满级一共 3690
+CONFIG.abilUp.levels = CONFIG.abilUp.prices.length;
+Object.assign(ABIL, {
+  // 角色 id 的能力升到 lv 级时的全部数字（没给 lv 就看存档里几级）
+  num(id, lv = GEAR.lv(SAVE.data, id + ".abil")) {
+    const c = byId(CONFIG.chars, id), T = CONFIG.turret, o = { ...(c.skill === "free" ? { cool: T.cooldown, max: T.max, life: T.life } : c.abil) }, k = Math.min(1, lv / CONFIG.abilUp.levels);
+    for (const n in c.up) { const v = o[n] + (c.up[n] - o[n]) * k; o[n] = n === "max" ? Math.floor(v + 1e-9) : Math.round(v * 10) / 10; }   // max 几座、几个：要整个才算
+    return o;
+  },
+  now(p) { return ABIL.num(p.char, GEAR.lv(p, p.char + ".abil")); },   // 局里这个人现在的数字（房主替朋友算也用这个）
+  kitHeal(A) { return Math.round(CONFIG.medkit.heal * A.more); },
+  turLife(p) { return p && ABIL.skill(p) === "free" ? ABIL.now(p).life : CONFIG.turret.life; },   // 免费炮台站几秒
+  most(c = CONFIG.chars.find(c => !c.turrets)) { return EXTRAS.turMost({ char: c.id, gear: SAVE.data && SAVE.data.gear }); },   // 说明用：场上最多几座炮台，存档里的「数量」升级算进去；没给角色就是一般人
+  // 商店里写的一行：每样现在多少，下一级多少
+  _WHAT: { cool: ["等", " 秒"], time: ["开着", " 秒"], far: ["冲", " 个人宽", v => Math.round(v / 3.2) / 10], max: ["同时", " 座"], life: ["站", " 秒"] },
+  upText(id, lv) {
+    const c = byId(CONFIG.chars, id), a = ABIL.num(id, lv), b = lv < CONFIG.abilUp.levels ? ABIL.num(id, lv + 1) : a;
+    return Object.keys(c.up).map(k => {
+      const [name, unit, f = v => v] = k === "more" ? c.skill === "kit" ? ["补", " 血", v => Math.round(CONFIG.medkit.heal * v)] : ["耐打", " 倍"] : ABIL._WHAT[k];
+      return name + " " + f(a[k]) + (f(b[k]) === f(a[k]) ? "" : " → " + f(b[k])) + unit;
+    }).join("，");
+  }
+});
+for (const c of CONFIG.chars) if (c.skill && c.up) {
+  CONFIG.gear.push({ id: c.id + ".abil", row: "char." + c.id, name: "能力", prices: CONFIG.abilUp.prices, show: lv => ABIL.num(c.id, lv).cool });   // 按钮上写要等几秒
+  // 升级按钮下面写清楚：现在几级、每样变多少
+  const row = byId(CONFIG.gearRows, "char." + c.id); let line = null;
+  row.build = box => { line = UI._el("p", "abilUp"); box.append(line); };
+  row.fresh = () => { const lv = GEAR.lv(SAVE.data, c.id + ".abil"); line.textContent = "能力「" + ABIL._NAME[c.skill][2] + "」" + lv + " 级：" + ABIL.upText(c.id, lv); };
+}
+</script>
+<script>
+/* ==================== 快腿的冲刺：往走的方向冲一段（站着不动就往面对的方向） ====================
+   p.rush = {left 还要冲多远, a 方向}，冲完就没了。冲的时候照样会被咬，也能开枪。
+   连线：加入的人按下去自己马上冲（不等房主回话），房主收到后也冲一次，位置跟平常走路一样对齐；朋友看冷却突然变长就知道他冲了。 */
+ABIL.use.dash = {
+  // 朋友按的：路上慢了一点点，差 0.35 秒以内就算他好了
+  can: (g, p) => { const cd = p.skillCd || 0; return cd > (g.co && p.n !== (g.me || 0) ? 0.35 : 0) ? { ok: false, why: "冲刺还要 " + Math.ceil(cd) + " 秒" } : { ok: true }; },
+  press(g, p, c, A) { p.skillCd = A.cool; p.rush = { left: A.far, a: p.moving ? Math.atan2(p.dy, p.dx) : p.a }; GAME.emit(g, "rush", { x: p.x, y: p.y, who: p.n || 0 }); }
+};
+Object.assign(ABIL, {
+  // 走这一步。回 true = 正在冲，不要再照按键走。墙、关着的门、地图边、路障都会挡住
+  dash(g, p, dt) {
+    const R = p.rush; if (!R) return false; if (p.down || p.hp <= 0) { p.rush = null; return false; }
+    const d = Math.min(R.left, ABIL.now(p).fast * dt), x = p.x, y = p.y; p.moving = true; p.dx = Math.cos(R.a); p.dy = Math.sin(R.a);
+    MAPS.move(g.map, p, p.dx * d, p.dy * d, p.r, true); R.left -= d;
+    if (R.left <= 1e-6 || Math.hypot(p.x - x, p.y - y) < d * 0.2) p.rush = null;   // 冲完了，或撞到东西冲不动
+    return true;
+  },
+  // ---------- 连线用 ----------
+  dashNow(g, p, now) { if (ABIL.skill(p) !== "dash") return; ABIL.use.dash.press(g, p, null, ABIL.now(p)); p.rushAt = now; },   // 加入的人自己先冲
+  dashWait(p, now) { return now - p.rushAt < 1200; },                                                  // 刚冲完，房主旧的资料还写着「能用」：先不要信
+  dashFar(p) { return ABIL.skill(p) === "dash" ? ABIL.now(p).far : 0; },                               // 网络慢时，他可能已经冲到前面这么远，不要拉回去
+  dashed(p, was) { return ABIL.skill(p) === "dash" && p.skillCd > was + 1 && p.skillCd > ABIL.now(p).cool - 1.5; }   // 队友刚刚冲了
+});
 </script>
 <script>
 /* ==================== 画面：地面、墙、人、僵尸、子弹、特效 ==================== */
@@ -6998,7 +7135,7 @@ for (const d of CONFIG.items) if (["nade", "fire", "kit"].includes(d.id)) GEAR.p
   DRAW._player = function (cx, p, ...a) {
     const h = p.down ? 0 : ABIL.hot(p);
     if (h > 0) {
-      const r = (p.r || 16) + 13, k = Math.min(1, h / CONFIG.abil[p.char].time), w = Math.sin(DRAW._t * 9) * .5 + .5; cx.save(); cx.lineCap = "butt";
+      const r = (p.r || 16) + 13, k = Math.min(1, h / ABIL.now(p).time), w = Math.sin(DRAW._t * 9) * .5 + .5; cx.save(); cx.lineCap = "butt";
       cx.globalAlpha = .16 + .12 * w; cx.fillStyle = "#ffb04a"; cx.beginPath(); cx.arc(p.x, p.y, r + 5, 0, 7); cx.fill(); cx.globalAlpha = 1;
       for (const [b, c] of [[8, DRAW._INK], [4.5, h < 2 && Math.floor(DRAW._t * 6) % 2 ? "#fff4cf" : "#ffd45e"]]) { cx.lineWidth = b; cx.strokeStyle = c; cx.beginPath(); cx.arc(p.x, p.y, r, -1.571, -1.571 + k * 6.283); cx.stroke(); }
       cx.restore();
@@ -7008,6 +7145,32 @@ for (const d of CONFIG.items) if (["nade", "fire", "kit"].includes(d.id)) GEAR.p
   DRAW.event = function (e, g, ...a) {
     if (e.k === "hot") { DRAW._ring(e.x, e.y, 14, 90, 0.4, "#ffd45e", 9); DRAW._burst(e.x, e.y, 14, 200, 6, ["#ffd45e", "#ffb04a"], 0.5); return; }
     if (e.k === "drop") { DRAW._ring(e.x, e.y, 8, 40, 0.35, "#8fcf5f", 5); return; }
+    return ev.call(DRAW, e, g, ...a);
+  };
+}
+</script>
+<script>
+/* ==================== 冲刺的画面：身后留几个慢慢变淡的影子（自己和朋友都看得到） ==================== */
+{
+  const man = DRAW._player, ev = DRAW.event, LAST = 0.7, FADE = 0.3, at = new Map();   // 几号玩家 → {t 开始, pts 走过的点}
+  DRAW._player = function (cx, p, ...a) {
+    const R = at.get(p.n || 0), T = DRAW._t;
+    if (R) {
+      const l = R.pts[R.pts.length - 1];
+      if (T - R.t > LAST + FADE || T < R.t || p.down) at.delete(p.n || 0);
+      else {
+        // 走得比平常快很多才留影子，所以朋友的画面慢一点点到也对得上
+        if (!R.t0 || Math.hypot(p.x - R.x, p.y - R.y) > 500 * Math.max(1 / 240, T - R.t0) && T > R.t0) { if (!l || Math.hypot(p.x - l.x, p.y - l.y) > 26) R.pts.push({ x: p.x, y: p.y, t: T }); }
+        R.x = p.x; R.y = p.y; R.t0 = T;
+        cx.save(); cx.fillStyle = byId(CONFIG.chars, p.char).color;
+        for (const q of R.pts) { const k = 1 - (T - q.t) / FADE; if (k <= 0 || Math.hypot(q.x - p.x, q.y - p.y) < 8) continue; cx.globalAlpha = 0.4 * k; cx.beginPath(); cx.arc(q.x, q.y, (p.r || 16) * (0.6 + 0.35 * k), 0, 7); cx.fill(); }
+        cx.restore();
+      }
+    }
+    return man.call(DRAW, cx, p, ...a);
+  };
+  DRAW.event = function (e, g, ...a) {
+    if (e.k === "rush") { at.set(e.who || 0, { t: DRAW._t, pts: [] }); return; }
     return ev.call(DRAW, e, g, ...a);
   };
 }
@@ -7658,6 +7821,7 @@ const WIRE = {
   STAGE: ["escort", "frenzy", "board", "done"], WHY: ["", "player", "hostages", "saved"],
   ST: ["walk", "windup", "dash", "fuse", "cast", "asleep"],
   EV: ["kill", "boom", "healed", "spit", "dash", "summon", "wake", "medkit", "waveDone", "stomp"],   // 只有这些要当「事件」送，其他的加入的人自己从状态的变化看出来
+  LV: 4,                                       // 配件、角色、人质、炮台的升级，一项几级用几个 0/1（4 = 最多 15 级）
   Z_BITS: 69, EV_BITS: 69,                     // 一只僵尸、一件事最多几个 0/1
 
   bytes(o) { const s = JSON.stringify(o); let n = s.length; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c > 127) n += c > 2047 && (c < 0xD800 || c > 0xDFFF) ? 2 : 1; } return n; },
@@ -7718,7 +7882,7 @@ const WIRE = {
     for (const id of ids) {
       const u = own[id], A = CONFIG.atts[id] || [], fit = A.filter(a => u.att && u.att[a.id]).slice(0, KIT.FIT);
       w.w(CONFIG.guns.findIndex(d => d.id === id), 5); w.w(u.spare ? 1 : 0, 1); for (const k of U) w.w(u[k] || 0, 3);
-      w.w(fit.length, 2); for (const a of fit) { w.w(A.indexOf(a), 3); w.w(u.att[a.id], 3); } w.w(u.ammo === undefined || u.ammo === null ? 8191 : Math.min(8190, u.ammo), 13);
+      w.w(fit.length, 2); for (const a of fit) { w.w(A.indexOf(a), 3); w.w(u.att[a.id], WIRE.LV); } w.w(u.ammo === undefined || u.ammo === null ? 8191 : Math.min(8190, u.ammo), 13);
     }
     return W ? null : w.end();
   },
@@ -7727,20 +7891,20 @@ const WIRE = {
     for (let n = r.r(4); n > 0 && !r.bad; n--) {
       const d = CONFIG.guns[r.in(5, CONFIG.guns.length - 1)]; if (r.bad || own[d.id]) { r.bad = true; break; }
       const o = own[d.id] = { spare: r.r(1) === 1, att: {} }, A = CONFIG.atts[d.id] || []; if (!o.spare) delete o.spare; for (const k in U) o[k] = r.in(3, U[k].prices.length);
-      for (let f = r.r(2); f > 0 && !r.bad; f--) { const a = A[r.r(3)]; if (!a) { r.bad = true; break; } o.att[a.id] = r.in(3, a.prices.length); }
+      for (let f = r.r(2); f > 0 && !r.bad; f--) { const a = A[r.r(3)]; if (!a) { r.bad = true; break; } o.att[a.id] = r.in(WIRE.LV, a.prices.length); }
       const m = r.r(13); if (m !== 8191) o.ammo = m;
     }
     return (R ? !r.bad : r.ok()) ? own : null;
   },
-  // 买的升级和道具：每样 3 个 0/1
+  // 买的升级（每样 WIRE.LV 个 0/1）和道具（每样 3 个）
   gear(p, W = null) {
-    const w = W || WIRE.writer(); for (const [list, o] of [[CONFIG.gear, p.gear], [CONFIG.items, p.items]]) for (const d of list) w.w((o && o[d.id]) || 0, 3);
+    const w = W || WIRE.writer(); for (const [list, o, b] of [[CONFIG.gear, p.gear, WIRE.LV], [CONFIG.items, p.items, 3]]) for (const d of list) w.w((o && o[d.id]) || 0, b);
     w.w(p.tur || 0, 2);   // 用哪一种炮台
     return W ? null : w.end();
   },
   readGear(s, R = null) {
     const r = R || WIRE.reader(s), o = { gear: {}, items: {} }; if (!r) return null;
-    for (const d of CONFIG.gear) { const n = r.in(3, d.prices.length); if (n) o.gear[d.id] = n; }
+    for (const d of CONFIG.gear) { const n = r.in(WIRE.LV, d.prices.length); if (n) o.gear[d.id] = n; }
     for (const d of CONFIG.items) { const n = r.in(3, d.max); if (n) o.items[d.id] = n; }
     o.tur = r.in(2, 2);
     return (R ? !r.bad : r.ok()) ? o : null;
@@ -7778,8 +7942,8 @@ const WIRE = {
     w.w(D.length, 7); for (const d of D) { B(d.open); if (!d.open) w.w(Math.ceil(d.hp / d.max * 15), 4); }
     w.w(L.length, 7); for (const o of L) B(o.got);
     // 炮台、路障、急救包、酸液
-    const T = g.turrets.slice(0, 63); w.w(T.length, 6);
-    for (const t of T) { w.xy(t); w.ang(t.a, 6); w.w(t.who < 0 ? 7 : t.who || 0, 3); B(t.free); B(t.gift); w.w(t.t === null || t.t === undefined ? 63 : Math.min(62, Math.ceil(t.t)), 6); w.w((t.fired || 0) % 16, 4); w.w(t.k || 0, 2); }
+    const T = g.turrets.slice(0, 127); w.w(T.length, 7);
+    for (const t of T) { w.xy(t); w.ang(t.a, 6); w.w(t.who < 0 ? 7 : t.who || 0, 3); B(t.free); B(t.gift); if (t.free) w.w(t.t === null || t.t === undefined ? 127 : Math.min(126, Math.ceil(t.t)), 7); w.w((t.fired || 0) % 16, 4); w.w(t.k || 0, 2); }
     const m = g.map, F = g.walls.slice(0, 63); w.w(F.length, 6);
     for (const o of F) { w.w(Math.floor(o.y / m.tile) * m.cols + Math.floor(o.x / m.tile), 15); w.w(Math.ceil(o.hp / o.max * 15), 4); }
     const M = g.medkits.slice(0, 31); w.w(M.length, 5); for (const o of M) { w.xy(o); w.w(Math.ceil(o.t || 0), 5); B(o.who >= 0); if (o.who >= 0) w.w(o.who, 2); }   // who = 哪个医生放的
@@ -7837,7 +8001,7 @@ const WIRE = {
     s.car = B() ? { ...at(), a: r.ang(8), there: B() } : null;
     s.doors = list(r.r(7), () => B() ? -1 : r.r(4) / 15);          // -1 = 开了，其他 = 还剩几成
     s.loot = list(r.r(7), B);
-    s.turrets = list(r.r(6), () => ({ ...at(), a: r.ang(6), who: [0, 1, 2, 3, 0, 0, 0, -1][r.r(3)], free: B(), gift: B(), t: r.r(6), fired: r.r(4), k: r.in(2, 2) }));
+    s.turrets = list(r.r(7), () => { const t = { ...at(), a: r.ang(6), who: [0, 1, 2, 3, 0, 0, 0, -1][r.r(3)], free: B(), gift: B() }; t.t = t.free ? r.r(7) : 127; t.fired = r.r(4); t.k = r.in(2, 2); return t; });   // 只有免费的会到时间，才送剩几秒（127 = 一直在）
     s.walls = list(r.r(6), () => ({ c: r.in(15, Math.ceil(W / MAPS._T) * Math.ceil(H / MAPS._T) - 1), hp: r.r(4) / 15 }));
     s.medkits = list(r.r(5), () => ({ ...at(), t: r.r(5), who: B() ? r.r(2) : undefined }));
     s.acids = list(r.r(5), () => ({ ...at(), a: r.ang(6) }));
@@ -8111,7 +8275,7 @@ const SYNC = {
     const v = PEOPLE.speed(g, p), go = on ? m.go : 0, ahead = Math.min(age, 0.15) * go * v;
     const ex = m.x + Math.cos(m.way) * ahead - p.x, ey = m.y + Math.sin(m.way) * ahead - p.y, e = Math.hypot(ex, ey);
     s.off = e > SYNC._c.stuck ? s.off + dt : 0;
-    if (e > SYNC._c.far || s.off > 1.2) { s.ep = (s.ep + 1) % 256; s.off = 0; return i; }   // 差太远：叫他回到房主算的位置
+    if (e > SYNC._c.far + ABIL.dashFar(p) || s.off > 1.2) { s.ep = (s.ep + 1) % 256; s.off = 0; return i; }   // 差太远：叫他回到房主算的位置
     if (go > 0) { i.mx = Math.cos(m.way) * go; i.my = Math.sin(m.way) * go; }
     if (e > 1) { const k = Math.min(e * 0.18, v * dt * 1.2) / e; MAPS.move(g.map, p, ex * k, ey * k, p.r); }
     return i;
@@ -8240,7 +8404,7 @@ const SYNC = {
       if (!p) { delete G.shown[q.n]; p = SYNC._body(q); g.ps.push(p); g.ps.sort((a, b) => a.n - b.n); E("join", { who: p.n, name: p.name }); }
       if (q.hp < p.hp - 0.5) E("hurt", { dmg: p.hp - q.hp, who: p.n });
       if (q.down && !p.down) { E("down", { who: p.n, x: q.x, y: q.y }); p.reload = p.reloadMax = 0; } else if (!q.down && p.down) E("up", { who: p.n, x: q.x, y: q.y });
-      const hot = ABIL.hot(p); Object.assign(p, { hp: q.hp, down: q.down, rev: q.rev, safe: q.safe ? 0.2 : 0, skillCd: Math.abs(q.skillCd - p.skillCd) > 0.3 ? q.skillCd : p.skillCd, wallet: q.wallet, spent: q.spent }); if (!hot && ABIL.hot(p) > 0 && ABIL.hot(p) > CONFIG.abil[p.char].time - 1.5) E("hot", { x: q.x, y: q.y, who: p.n });
+      const hot = ABIL.hot(p), cd = p.skillCd; Object.assign(p, { hp: q.hp, down: q.down, rev: q.rev, safe: q.safe ? 0.2 : 0, skillCd: Math.abs(q.skillCd - p.skillCd) > 0.3 && !(me && ABIL.dashWait(p, now)) ? q.skillCd : p.skillCd, wallet: q.wallet, spent: q.spent }); if (!hot && ABIL.hot(p) > 0 && ABIL.hot(p) > ABIL.now(p).time - 1.5) E("hot", { x: q.x, y: q.y, who: p.n }); if (!me && ABIL.dashed(p, cd)) E("rush", { x: q.x, y: q.y, who: p.n });
       if (q.kills !== undefined) p.kills = q.kills; if ((q.items.kit || 0) < ITEMS.left(p, "kit")) E("firstaid", { x: q.x, y: q.y, who: p.n }); p.items = q.items; p.used = q.used;
       let more = false; for (const d of CONFIG.cards) { const a = p.taken[d.id] || 0, b = q.taken[d.id] || 0; if (a !== b) more = true; if (b > a) E("card", { id: d.id, who: p.n }); }
       if (more) { p.taken = q.taken; p.mods = SYNC._mods(q.taken); }
@@ -8270,7 +8434,7 @@ const SYNC = {
     g.turrets = s.turrets.map(q => {
       let t = g.turrets.find(o => o.x === q.x && o.y === q.y);
       if (!t) { t = { x: q.x, y: q.y, a: q.a, cool: 0, fired: q.fired, seek: 0, to: 0, ...EXTRAS.turMark(g.ps.find(p => p.n === q.who)) }; E("built", { type: "turret", x: q.x, y: q.y, who: q.who }); }
-      t.want = q.a; t.free = q.free; t.gift = q.gift; t.who = q.who; t.k = q.k; t.t = q.t === 63 ? null : t.t > 0 && Math.abs(t.t - q.t) < 1.5 ? t.t : q.t; t.goal = q.fired; return t;
+      t.want = q.a; t.free = q.free; t.gift = q.gift; t.who = q.who; t.k = q.k; t.t = q.t === 127 ? null : t.t > 0 && Math.abs(t.t - q.t) < 1.5 ? t.t : q.t; t.goal = q.fired; return t;
     });
     const T = m.tile, was = new Map(g.walls.map(w => [w.c, w]));
     g.walls = s.walls.map(q => {
@@ -8367,9 +8531,10 @@ const SYNC = {
     let left = d, i = { mx: inp.mx || 0, my: inp.my || 0, aim: p.a, fire: !!inp.fire, reload: !!inp.reload, gun: inp.gun === undefined ? -1 : inp.gun, wheel: inp.wheel || 0, ammo: !!inp.ammo };
     if (!can) i = { mx: 0, my: 0, aim: p.a, fire: false, reload: false, gun: -1, wheel: 0 };
     const l = Math.hypot(i.mx, i.my); G.mv = { go: Math.min(1, l), way: l > 0.05 ? Math.atan2(i.my, i.mx) : 0 }; p.moving = l > 0.05; p.dx = p.moving ? i.mx / l : 0; p.dy = p.moving ? i.my / l : 0; p.hold = i.fire;
+    if (!can) p.rush = null; if (p.rush) G.mv = { go: 1, way: p.rush.a };   // 冲刺：告诉房主往哪里冲
     while (left > 1e-6) {
       const dt = Math.min(left, 1 / 30), n = g.events.length; left -= dt;
-      if (p.moving) { const v = PEOPLE.speed(g, p) * dt / Math.max(1, l); MAPS.move(g.map, p, i.mx * v, i.my * v, p.r); }
+      if (!ABIL.dash(g, p, dt) && p.moving) { const v = PEOPLE.speed(g, p) * dt / Math.max(1, l); MAPS.move(g.map, p, i.mx * v, i.my * v, p.r); }
       if (g.car && !g.car.there) { const c = g.car, fx = Math.cos(c.a), fy = Math.sin(c.a), x = p.x - c.x, y = p.y - c.y, u = x * fx + y * fy, w = -x * fy + y * fx, H = PEOPLE._c.carHalf || 48; if (Math.abs(u) < H + p.r && Math.abs(w) < 26 + p.r) { const k = (w < 0 ? -1 : 1) * 260 * dt; MAPS.move(g.map, p, -fy * k, fx * k, p.r); } }   // 车来了会被推开
       for (const q of p.guns) { const K = GUNS._kind[q.id]; if (K && K.step) K.step(g, p, i, dt); }
       if (can) {
@@ -8382,7 +8547,7 @@ const SYNC = {
     }
     // 放路障、炮台：先在这里看能不能放（马上有提示），真的放由房主做
     for (const [k, type] of [["wall", "wall"], ["skill", "free"], ["buy", "turret"]]) {
-      const on = can && !!inp[k]; if (on && !G.held[k]) { const c = k === "skill" ? ABIL.can(g) : EXTRAS.canBuild(g, type); if (c.ok) G.out[k]++; else if (c.why) SYNC._emit(g, "nobuild", { why: c.why, who: p.n }); }
+      const on = can && !!inp[k]; if (on && !G.held[k]) { const c = k === "skill" ? ABIL.can(g) : EXTRAS.canBuild(g, type); if (c.ok) { G.out[k]++; if (k === "skill") ABIL.dashNow(g, p, now); } else if (c.why) SYNC._emit(g, "nobuild", { why: c.why, who: p.n }); }
       G.held[k] = on;
     }
     if (ITEMS.press(g, p, G, can, inp)) SYNC._guestSend(true);
@@ -8809,10 +8974,10 @@ Object.assign(SOUND._LIST, {
 SOUND._LIST.shard = { v: .4, gap: .3, t: .6, s: [["B", 1, .14, 523]], notes: [[0, 1], [.12, 1.5], [.24, 2]] };
 </script>
 <script>
-/* 能力的声音：都用现成的。放血包 = 放东西，火力全开 = 选卡（只有自己听到） */
+/* 能力的声音：都用现成的。放血包 = 放东西，火力全开 = 选卡（只有自己听到），冲刺 = 冲撞的风声 */
 {
   const was = SOUND.event;
-  SOUND.event = function (e, g) { return was.call(SOUND, e.k === "drop" ? { ...e, k: "built" } : e.k === "hot" ? { ...e, k: "card" } : e, g); };
+  SOUND.event = function (e, g) { return was.call(SOUND, e.k === "drop" ? { ...e, k: "built" } : e.k === "hot" ? { ...e, k: "card" } : e.k === "rush" ? { ...e, k: "dash" } : e, g); };
 }
 </script>
 <script>
@@ -9065,7 +9230,7 @@ const UI = {
     for (const r of CONFIG.gearRows) {
       const row = line(r.tab, r), ups = UI._el("div", "ups"); row.append(ups);
       for (const d of CONFIG.gear) if (d.row === r.id) {
-        const b = UI._el("button", "up"), l = UI._el("span", "l"); b.type = "button"; b.dataset.gear = d.id; for (let i = 0; i < d.prices.length; i++) l.append(UI._el("i"));
+        const b = UI._el("button", "up"), l = UI._lv(d.prices.length); b.type = "button"; b.dataset.gear = d.id;
         b.append(UI._el("span", "n", d.name), UI._el("span", "p"), l, UI._el("span", "v"));
         b.addEventListener("click", () => { const price = d.prices[SAVE.data.gear[d.id] || 0]; UI._buy(UI.app.buyGear(d.id), price, d.prices.length > 1 ? r.name + "的" + d.name + "升级了" : d.name + "买到了"); });
         ups.append(b);
@@ -9241,6 +9406,7 @@ const UI = {
       else if (kind === "turret" || kind === "free") { box("#cdbcb0", [9, 1, 3, 9]); box(kind === "free" ? "#8fcf5f" : "#ffab6b", [4, 7, 12, 8]); box("#cdbcb0", [2, 15, 16, 3]); }
       else if (kind === "kit") { box("#f6ead9", [1, 4, 18, 14]); box("#5da63a", [8, 6, 4, 10], [5, 9, 10, 4]); }
       else if (kind === "hot") for (const a of [1, 7, 13]) { box("#ffd45e", [a, 7, 5, 11]); box("#e5382f", [a + 1, 2, 3, 5]); }
+      else if (kind === "dash") for (const a of [2, 10]) line("#8ec9ff", [a, 3, 1], [a + 6, 10], [a, 17]);
       else if (kind === "ammo") for (const a of [2, 8, 14]) { box("#ffd45e", [a, 8, 4, 9]); box("#e08a4a", [a + 1, 4, 2, 4]); }
       else if (kind === "dead") line("#ff6a5e", [4, 4, 1], [16, 16], [16, 4, 1], [4, 16]);
       else if (kind === "safe") line("#231b20", [3, 10, 1], [8, 15], [17, 5]);
@@ -9293,12 +9459,12 @@ const UI = {
     T("ammoNum", re ? "换弹" : String(q.ammo)); T("ammoMax", "/" + (q.res === null ? "∞" : q.res)); UI._flag("ammo", "low", q.res !== null && q.res < UI._mag); UI._bar("ammoIn", re ? 1 - p.reload / (p.reloadMax || p.reload) : q.ammo / UI._mag);
     UI._flag("ammo", "reload", re); UI._flag("ammo", "empty", !re && q.ammo <= 0);
     // 路障和炮台
-    const B = CONFIG.build, on = CONFIG.features.build, engi = ABIL.has(p), full = EXTRAS.count(g, "turret");
+    const B = CONFIG.build, on = CONFIG.features.build, engi = ABIL.has(p), full = EXTRAS.count(g, "all"), most = EXTRAS.turMost(p);
     const keys = UI._c.touch ? ["", "", "", ""] : ["wall", "skill", "buy", "ammo"].map(a => INPUT.label(a, true));   // 手机没有键盘，不写字母
     const tool = (id, show, k, price, n, poor, say) => { UI._put("s" + id, show, v => { UI._id(id).hidden = !v; }); if (!show) return; T(id + "k", k); T(id + "p", price); T(id + "n", n); UI._flag(id, "poor", poor); UI._put("a" + id, say, v => UI._id(id).setAttribute("aria-label", v)); };
     tool("toolQ", !!on && !!byId(CONFIG.chars, p.char).wall, keys[0], String(B.wall.price), "", money < B.wall.price, "路障");
     ABIL.hud(p, tool, keys[1]);   // 能力（94_abil_ui.js）
-    tool("toolF", !!on, keys[2], String(B.turret.price), full + "/" + B.maxTurrets, money < B.turret.price || full >= B.maxTurrets, "买炮台");
+    tool("toolF", !!on, keys[2], String(B.turret.price), full + "/" + most, money < B.turret.price || full >= most, "买炮台");
     const pk = AMMO.pack(q.id, p.char), sell = !!pk && q.res !== null; tool("toolV", sell && !UI._c.touch, keys[3], sell ? String(pk.price) : "", "", sell && money < pk.price, "买子弹");
     if (INPUT._dom) UI._put("padAmmo", sell ? pk.price : 0, v => { const b = INPUT._dom.ammo; b.style.display = v ? "" : "none"; b.textContent = "买子弹\n" + v; });   // 手机：价钱写在按钮上
     DRAW.items.hud(g);
@@ -9396,7 +9562,7 @@ Object.assign(UI, {
   _btn(cls, text, fn) { const b = UI._el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; },
   // 买到或解锁了：没有自动带上（两把主枪满了、或是副枪）就说去哪里换
   _got: (d, did) => { const L = SAVE.data.load; return d.name + did + (L.side === d.id || L.mains.includes(d.id) ? "" : "，去选枪画面换上"); },
-  _lv(n) { const l = UI._el("span", "l"); for (let i = 0; i < n; i++) l.append(UI._el("i")); return l; },
+  _lv(n) { const l = UI._el("span", n > 7 ? "l ten" : "l"); for (let i = 0; i < n; i++) l.append(UI._el("i")); return l; },
   _buildGuns() {
     const box = UI._id("shopList"), pic = d => UI._pic(112, 56, (x, w, h) => DRAW.gun(x, d.id, w, h));
     const rest = CONFIG.guns.filter(d => !CONFIG.gunKinds.some(k => k[1].includes(d.id))).map(d => d.id);
@@ -9847,8 +10013,8 @@ const SAVECODE = {
 Object.assign(ABIL, {
   // 选角色时的两行字；每个角色的字在 01_chars.js 的 pick
   say(id) {
-    const c = byId(CONFIG.chars, id), touch = INPUT.isTouch || UI._coarse, [who, good] = c.pick ? c.pick(c, c.abil, touch ? "能力" : "按 " + (INPUT.keys ? INPUT.label("skill", true) : "E")) : ["", c.desc];
-    return ["血量 " + c.hp + "，速度 " + c.speed + (who ? "，适合" + who : ""), good];
+    const c = byId(CONFIG.chars, id), touch = INPUT.isTouch || UI._coarse, [who, good] = c.pick ? c.pick(c, ABIL.num(id), touch ? "能力" : "按 " + (INPUT.keys ? INPUT.label("skill", true) : "E")) : ["", c.desc];
+    return ["血量 " + c.hp + "，速度 " + c.speed + (who ? "，适合" + who : "") + (c.up ? "，能力 " + GEAR.lv(SAVE.data, id + ".abil") + " 级" : ""), good];
   },
   // 写在「角色」「我」标题的右边（手机放不下就排到下一行），写现在选着的那个
   fresh(box) {
@@ -9861,14 +10027,14 @@ Object.assign(ABIL, {
     const [a, b] = ABIL.say(SAVE.data.char); p.textContent = ""; p.append(UI._el("div", "say1", a), UI._el("div", "", b));
   },
   // 每种能力：[小图（UI._sign）, 图示下面的字, 念的名字, 手机按钮的字]
-  _NAME: { wall: ["wall", "免费", "免费路障", "路障"], hot: ["hot", "火力全开", "火力全开", "火力"], kit: ["kit", "血包", "放血包", "血包"], free: ["free", "免费", "免费炮台", "炮台"] },
+  _NAME: { wall: ["wall", "免费", "免费路障", "路障"], hot: ["hot", "火力全开", "火力全开", "火力"], kit: ["kit", "血包", "放血包", "血包"], free: ["free", "免费", "免费炮台", "炮台"], dash: ["dash", "冲刺", "冲刺", "冲刺"] },
   // 打的时候：图示外面一圈。开着 = 金色、一直变短；等着 = 慢慢补满；能用 = 满的绿圈
   hud(p, tool, key) {
     const N = ABIL._NAME[ABIL.skill(p)] || ABIL._NAME.free, has = ABIL.has(p), hot = ABIL.hot(p), cd = p.skillCd || 0, sec = Math.ceil(hot || cd);
     tool("toolE", has, key, sec ? sec + " 秒" : N[1], "", !hot && cd > 0, N[2] + (hot ? "开着" : "")); if (!has) return;
     UI._put("abilPic", N[0], v => { const E = UI._id("toolE"), c = E.querySelector("canvas"); let r = E.querySelector(".ring"); if (!r) { r = UI._el("i", "ring"); c.before(r); } r.append(UI._sign(v)); c.remove(); });
     UI._flag("toolE", "hot", hot > 0);
-    const k = Math.round((hot ? hot / CONFIG.abil[p.char].time : 1 - Math.min(1, cd / ABIL.cool(p))) * 60) / 60, D = INPUT._dom && INPUT._dom.free;
+    const k = Math.round((hot ? hot / ABIL.now(p).time : 1 - Math.min(1, cd / ABIL.cool(p))) * 60) / 60, D = INPUT._dom && INPUT._dom.free;
     UI._put("abilRing", k, v => { UI._id("toolE").style.setProperty("--k", v); if (D) D.style.setProperty("--k", v); });
     if (D) UI._put("padAbil", N[3] + (sec ? "\n" + sec + " 秒" : "") + (hot ? "!" : ""), () => { D.textContent = N[3] + (sec ? "\n" + sec + " 秒" : ""); D.style.fontSize = "13px"; D.className = "padAbil" + (hot ? " hot" : cd > 0 ? " wait" : ""); });
   }
@@ -9892,8 +10058,8 @@ const BOOK = {
   text(id) {
     const c = byId(CONFIG.chars, id), k = BOOK.stat(c), touch = INPUT.isTouch || UI._coarse;
     const key = (btn, act, buy) => touch ? "点" + (buy ? "放路障的按钮" : "「" + btn + "」") : "按 " + (INPUT.keys ? INPUT.label(act, true) : { skill: "E", wall: "Q" }[act]) + (buy || btn === "路障" || btn === "炮台" ? "" : " ");
-    const [abil, play, who] = c.book ? c.book(c, c.abil, k, key) : ["", c.desc, ""];
-    return { name: c.name, abil: abil + (!c.regen && k.regen ? "升级后自己每秒回 " + k.regen + " 血。" : ""), play, who,
+    const [abil, play, who] = c.book ? c.book(c, ABIL.num(id), k, key) : ["", c.desc, ""];
+    return { name: c.name, abil: (c.up ? "（" + GEAR.lv(SAVE.data, id + ".abil") + " 级，最高 " + CONFIG.abilUp.levels + " 级）" : "") + abil + (!c.regen && k.regen ? "升级后自己每秒回 " + k.regen + " 血。" : ""), play, who,
       bars: [["血量", k.hp, k.base.hp, String(k.hp)], ["速度", k.speed, k.base.speed, String(k.speed)], ["伤害", k.dmg, k.base.dmg, k.dmg + " 倍"]] };
   },
   _build() {
@@ -10215,7 +10381,7 @@ const SAVE = {
   KEY: "circle-zombie-save", SUM: ["coins", "wins", "rounds"], WAIT: 10000,
   fresh() { return { v: 1, ts: 0, coins: 0, guns: { pistol: Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, 0])) }, gear: {}, items: {}, load: { side: "pistol", mains: [] }, atts: {}, fit: {}, ammo: {}, sg: {}, tur: 0, turOk: false, char: "runner", map: "plaza", level: "easy", wins: 0, rounds: 0, best: {}, muted: false, keys: INPUT.preset(), opts: {} }; },
   tidy(d) {   // 坏掉或旧的存档也不会让游戏打不开
-    const f = SAVE.fresh(); if (!d || typeof d !== "object") return f;
+    const f = SAVE.fresh(); if (!d || typeof d !== "object") return f; d = TEN.open(d);   // 3 级、4 级的旧升级换成 10 级（12_ten.js）
     const o = Object.assign(f, d), num = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0;
     o.coins = num(o.coins); o.ts = num(o.ts); o.wins = num(o.wins); o.rounds = num(o.rounds);
     const guns = {};
@@ -10251,7 +10417,7 @@ const SAVE = {
   // 写成文字：本机那份多写 who（谁的）和 dev（哪个浏览器）
   pack(local) {
     const sort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
-    return JSON.stringify({ ...SAVE.data, led: sort(SAVE.led), at: sort(SAVE.at), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
+    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
   },
   read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
   write(key, text) { try { localStorage.setItem(key, text); } catch (e) {} },
@@ -10458,7 +10624,7 @@ const APP = {
     window.addEventListener("blur", () => { if (!LOBBY.on && !FULL.busy) APP.pause(); });   // 多人时游戏不停，所以也不用开菜单
     document.addEventListener("visibilitychange", () => { if (document.hidden && !LOBBY.on) APP.pause(); });
     if (old && old.g && old.g.v === 2 && !old.g.over) {   // 网页更新时正在玩的那一局会留着
-      APP.g = old.g; APP.g.events = [];
+      APP.g = old.g; APP.g.events = []; TEN.game(APP.g);
       const m = APP.g.map; for (const k of ["doors", "loot", "nests", "route"]) m[k] = m[k] || []; m.doorAt = m.doorAt || new Array(m.solid.length).fill(0); m.base = m.base || null;   // 旧版存下来的地图没有这些
       APP.paid = false; DRAW.setMap(APP.g.map); LIGHT.setMap(APP.g.map); APP.camera(1); APP.go("pause");
     } else { APP.go("menu"); if (!LOBBY.clean(SAVE.data.name)) LOBBY.ask(); }   // 第一次来：先取名字
