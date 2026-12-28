@@ -969,24 +969,25 @@ const CONFIG = {
   // 设置画面里可以调的东西：range 是拉条（最小, 最大, 一格多少），switch 是开关；def 是原本的值。现在的值在 SAVE.data.opts
   options: [],
 
-  // ---------- 11 种僵尸 ----------  size 大小, hp 血, speed 速度, bite 咬一口扣多少, coin 金币, threat 出现顺序(1 最早), weight 出现多不多
+  // ---------- 11 种僵尸 ----------  size 大小, hp 血, speed 速度, bite 咬一口扣多少, coin 金币, luck 打死有几成机会给（1 = 一定给）, threat 出现顺序(1 最早), weight 出现多不多
   zombies: [
-    { id: "normal",  name: "普通",   desc: "没有特别",           size: 14, hp: 69,   speed: 80,  bite: 8,  coin: 1,  threat: 1, weight: 10,  color: "#a3cf62" },
-    { id: "fast",    name: "快跑",   desc: "跑得很快",           size: 12, hp: 50,   speed: 165, bite: 7,  coin: 1,  threat: 1.5, weight: 5, color: "#d3de55" },
-    { id: "split",   name: "分裂",   desc: "死了变成三只小的",   size: 22, hp: 188,   speed: 76,  bite: 10, coin: 2,  threat: 2, weight: 3,   color: "#f0cf4a", into: 3 },
-    { id: "spit",    name: "吐酸",   desc: "远远吐酸液",         size: 19, hp: 150,   speed: 74,  bite: 8,  coin: 3,  threat: 2.5, weight: 3, color: "#f2b035", range: 330, acid: 11, every: 2.4 },
-    { id: "bomb",    name: "自爆",   desc: "靠近或被打死会爆炸", size: 18, hp: 113,   speed: 105, bite: 0,  coin: 3,  threat: 3, weight: 2.5, color: "#f0923a", blast: 95, boom: 30, fuse: 0.55 },
-    { id: "ghost",   name: "隐身",   desc: "有时几乎看不见",     size: 17, hp: 156,   speed: 100, bite: 12, coin: 3,  threat: 4, weight: 2,   color: "#d9cfe6", hide: 2.6, showFor: 1.8 },
-    { id: "heal",    name: "治疗",   desc: "帮旁边的僵尸回血",   size: 24, hp: 298,   speed: 70,  bite: 8,  coin: 5,  threat: 4, weight: 1.2, color: "#f08fae", range: 150, power: 9 },
-    { id: "charge",  name: "冲撞",   desc: "停一下就猛冲过来",   size: 28, hp: 469,  speed: 72,  bite: 20, coin: 5,  threat: 5, weight: 1.8, color: "#ea6638", range: 340, windup: 0.7, dash: 520, dashTime: 0.7, every: 4 },
-    { id: "fat",     name: "肉多",   desc: "血很厚，走得慢",     size: 40, hp: 630,  speed: 52,  bite: 24, coin: 8,  threat: 5, weight: 1.3, color: "#db392f" },
-    { id: "boss",    name: "首领",   desc: "会叫小僵尸出来",     size: 60, hp: 2250, speed: 50,  bite: 36, coin: 40, threat: 99, weight: 0,  color: "#a5122a", boss: true, every: 7, calls: 4,
+    { id: "normal",  name: "普通",   desc: "没有特别",           size: 14, hp: 69,   speed: 80,  bite: 8,  coin: 1, luck: .3,  threat: 1, weight: 10,  color: "#a3cf62" },
+    { id: "fast",    name: "快跑",   desc: "跑得很快",           size: 12, hp: 50,   speed: 165, bite: 7,  coin: 1, luck: .3,  threat: 1.5, weight: 5, color: "#d3de55" },
+    { id: "split",   name: "分裂",   desc: "死了变成三只小的",   size: 22, hp: 188,   speed: 76,  bite: 10, coin: 2, luck: .4,  threat: 2, weight: 3,   color: "#f0cf4a", into: 3 },
+    { id: "spit",    name: "吐酸",   desc: "远远吐酸液",         size: 19, hp: 150,   speed: 74,  bite: 8,  coin: 3, luck: .45,  threat: 2.5, weight: 3, color: "#f2b035", range: 330, acid: 11, every: 2.4 },
+    { id: "bomb",    name: "自爆",   desc: "靠近或被打死会爆炸", size: 18, hp: 113,   speed: 105, bite: 0,  coin: 3, luck: .45,  threat: 3, weight: 2.5, color: "#f0923a", blast: 95, boom: 30, fuse: 0.55 },
+    { id: "ghost",   name: "隐身",   desc: "有时几乎看不见",     size: 17, hp: 156,   speed: 100, bite: 12, coin: 3, luck: .45,  threat: 4, weight: 2,   color: "#d9cfe6", hide: 2.6, showFor: 1.8 },
+    { id: "heal",    name: "治疗",   desc: "帮旁边的僵尸回血",   size: 24, hp: 298,   speed: 70,  bite: 8,  coin: 5, luck: .5,  threat: 4, weight: 1.2, color: "#f08fae", range: 150, power: 9 },
+    { id: "charge",  name: "冲撞",   desc: "停一下就猛冲过来",   size: 28, hp: 469,  speed: 72,  bite: 20, coin: 5, luck: .5,  threat: 5, weight: 1.8, color: "#ea6638", range: 340, windup: 0.7, dash: 520, dashTime: 0.7, every: 4 },
+    { id: "fat",     name: "肉多",   desc: "血很厚，走得慢",     size: 40, hp: 630,  speed: 52,  bite: 24, coin: 8, luck: .6,  threat: 5, weight: 1.3, color: "#db392f" },
+    { id: "boss",    name: "首领",   desc: "会叫小僵尸出来",     size: 60, hp: 2250, speed: 50,  bite: 36, coin: 40, luck: 1, threat: 99, weight: 0,  color: "#a5122a", boss: true, every: 7, calls: 4,
       mini: { chance: 0.04, most: 1, hp: 0.5, coin: 0.5, size: 0.72 } },   // 最后两波起，每只「普通」有几成机会换成小一号的首领（0 = 关掉）, 同时最多几只, 血、金币、大小的倍数
     // 裂王：只有难度写了 split 的才有（现在是极限），一只，在最后一波。打死分成 into 只，血一直除，直到「没乘难度和人数的血」低于 until 的才真的死
     // coin 整只打完总共几个, shrink 每一层大小和伤害的倍数, quick 每一层速度的倍数, 重踩：stomp 伤害, reach 半径是身体几倍, windup 预告几秒, every 隔几秒, stompers 前几层会踩
-    { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 15000, speed: 46, bite: 30, coin: 120, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
+    { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 15000, speed: 46, bite: 30, coin: 120, luck: 1, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
       into: 2, until: 500, shrink: 0.8, quick: 1.1, stomp: 24, reach: 2.4, windup: 0.8, every: 4, stompers: 4 }
   ],
+  smallCoin: { coin: 1, luck: 0.15 },                        // 小只的（分裂出来的、首领叫出来的）：给几个金币、几成机会
   maxZombies: 110,                                          // 一个人玩时，场上最多同时几只（再多就排队）
   perPlayer: { hp: 0.15, room: 30 },   // 多人：每多一个人，护送路上的僵尸血多几成, 场上最多多几只；其他的每个难度自己写，看下面 levels 的 join
 
@@ -4122,7 +4123,7 @@ const ZOMBIES = {
     }
     if (z.hp > 0) return;
     z.hp = 0; g.kills++; if (g.co) g.p.kills = (g.p.kills || 0) + 1; g.killsBy[z.kind] = (g.killsBy[z.kind] || 0) + 1;
-    const f = this.form(z.kind, z.small, z.gen), base = f.coin === null ? (Math.random() < 0.5 ? 1 : 0) : f.coin;
+    const f = this.form(z.kind, z.small, z.gen), base = Math.random() < f.luck ? f.coin : 0;   // 有几成机会才给；只有房主会走到这里，加入的人收结果
     const all = (g.coinFrac || 0) + base * ROUNDS.level(g).kill * (1 + g.mods.coin);   // 难度的倍数；不到一个的留在 coinFrac，下一只再加
     const coin = Math.floor(all + 1e-6);
     g.coinFrac = Math.max(0, all - coin); g.coins += coin;
@@ -4351,16 +4352,16 @@ Object.assign(ZOMBIES, {
   // 首领那种硬的：推不动、不会被电晕、冰和减速只有一半。裂王只有会踩的那几层算
   tough(z) { const d = this._d(z.kind); return !!d.boss && !(z.gen >= d.stompers); },
   // 一只僵尸原本的样子（没乘难度和人数）。small 小的、gen 裂王分过几次。房主做僵尸、加入的人画僵尸都用这个，才会一样
-  // coin：null = 小的，看运气；more = 打死还会再分
+  // coin 给几个金币, luck 几成机会给；more = 打死还会再分
   form(kind, small, gen) {
     const d = this._d(kind), K = this._k;
     if (d.until) {
       const n = gen || 0, p = d.into ** n, k = d.shrink ** n, hp = d.hp / p;
-      return { hp, r: d.size * k, sp: d.speed * d.quick ** n, bite: d.bite * k, coin: d.coin / this.layers(d) / p, more: hp >= d.until };
+      return { hp, r: d.size * k, sp: d.speed * d.quick ** n, bite: d.bite * k, coin: d.coin / this.layers(d) / p, luck: d.luck, more: hp >= d.until };
     }
-    if (small && d.mini) return { hp: d.hp * d.mini.hp, r: d.size * d.mini.size, sp: d.speed, bite: d.bite, coin: d.coin * d.mini.coin };
-    return small ? { hp: d.hp * K.childHp, r: d.size * K.childSize, sp: d.speed * K.childSpeed, bite: d.bite / 2, coin: null }
-      : { hp: d.hp, r: d.size, sp: d.speed, bite: d.bite, coin: d.coin };
+    if (small && d.mini) return { hp: d.hp * d.mini.hp, r: d.size * d.mini.size, sp: d.speed, bite: d.bite, coin: d.coin * d.mini.coin, luck: d.luck };
+    return small ? { hp: d.hp * K.childHp, r: d.size * K.childSize, sp: d.speed * K.childSpeed, bite: d.bite / 2, ...CONFIG.smallCoin }
+      : { hp: d.hp, r: d.size, sp: d.speed, bite: d.bite, coin: d.coin, luck: d.luck };
   },
   layers(d) { let n = 1; for (let h = d.hp; h >= d.until; h /= d.into) n++; return n; },   // 总共几层（15000 → 6 层）
 
@@ -9001,7 +9002,7 @@ const UI = {
     const top = k => Math.max(...CONFIG.zombies.map(z => z[k])), H = top("hp"), V = top("speed");
     for (const d of CONFIG.zombies) {
       const row = UI._el("div", "zom"), t = UI._el("div"), h = UI._el("h3", "", d.name), c = UI._el("span", "coin", "金币 ");
-      c.append(UI._el("b", "", d.coin)); h.append(c);
+      c.append(UI._el("b", "", d.coin), d.luck < 1 ? "，" + Math.round(d.luck * 100) + "% 机会给" : "，一定给"); h.append(c);
       const bar = (name, v, part, color) => {
         const s = UI._el("div", "stat"), i = UI._el("i"); i.style.setProperty("--v", part); i.style.setProperty("--c", color);
         s.append(UI._el("span", "", name), i, UI._el("em", "", v)); return s;
