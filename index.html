@@ -987,13 +987,14 @@ const CONFIG = {
 
   // ---------- 人质和救援车 ----------
   hostages: { count: 4, hp: 100, size: 11, speed: 205, follow: 60, lose: 420, color: "#7fd4ea" }, // follow 跟着你时离多远, lose 离你超过多远就停下等
-  // 找人质：on 改成 false 就回到人质一开始就在身边。touch 碰到多近算找到, hear 多近听得到呼救（地图自己有写 hear 就用地图的）, more 听到过一次后范围乘几, calls 隔几秒叫一次, walk 找人时僵尸出来的间隔乘几（越大越少）
-  search: { on: true, touch: 70, hear: 800, more: 1.5, calls: 3.2, walk: 1.8 },
+  // 找人质：on 改成 false 就回到人质一开始就在身边。touch 碰到多近算找到, hear 多近听得到呼救（地图自己有写 hear 就用地图的）, big 四倍大的地图听得到的范围乘几, more 听到过一次后范围乘几, calls 隔几秒叫一次, walk 找人时僵尸出来的间隔乘几（越大越少）
+  search: { on: true, touch: 70, hear: 800, big: 2, more: 1.5, calls: 3.2, walk: 1.8 },
   car: { speed: 260 },
   door: { hp: 160, noise: 700, wake: 230 },   // 门多耐打；打破门时多远的僵尸会听到；睡着的僵尸离多近会醒
   loot: { coins: 15 },                         // 死路里一堆金币有几个
 
   // ---------- 3 张地图 ----------
+  big: true,   // 地图是不是原本的四倍大（2×2 接起来，看 29_big.js）；false = 旧的小地图
   maps: [
     { id: "plaza",    name: "空旷广场", desc: "大停车场，绕着矮墙走", W: 3900, H: 2800, hear: 1100 },
     { id: "city",     name: "废弃城市", desc: "穿街走巷，有死胡同",         W: 4200, H: 3000, hear: 1000 },
@@ -1383,13 +1384,16 @@ const MAPS = {
     return near;
   },
   // 摆法合格吗：拿一个两格宽(100)的方块从起点滑出去，要能盖满所有空格（= 没有窄缝，也没有走不到的地方）；再用三格宽(150)的方块试，要到得了目的地（= 有主路）
+  _stack: new Int32Array(0),
   _fits(m) {
-    const S = m.solid, C = m.cols, n = S.length, a = MAPS._cell(m, m.start.x, m.start.y), st = [];
-    const slide = ok => { const seen = new Uint8Array(n); if (!ok(a)) return seen; seen[a] = 1; st.length = 0; st.push(a); while (st.length) { const c = st.pop(); for (const d of [-1, 1, -C, C]) if (!seen[c + d] && ok(c + d)) { seen[c + d] = 1; st.push(c + d); } } return seen; };
-    const two = slide(i => !(S[i] || S[i + 1] || S[i + C] || S[i + C + 1]));
+    const S = m.solid, C = m.cols, n = S.length, a = MAPS._cell(m, m.start.x, m.start.y), st = MAPS._stack.length < n ? MAPS._stack = new Int32Array(n) : MAPS._stack, D = [-1, 1, -C, C];
+    const slide = no => { const seen = new Uint8Array(n); if (no[a]) return seen; let k = 1; seen[a] = 1; st[0] = a; while (k) { const c = st[--k]; for (let q = 0; q < 4; q++) { const d = c + D[q]; if (d >= 0 && d < n && !seen[d] && !no[d]) { seen[d] = 1; st[k++] = d; } } } return seen; };
+    const no2 = new Uint8Array(n), no3 = new Uint8Array(n);   // 方块放在这一格会不会碰到东西
+    for (let i = 0; i < n; i++) if (S[i]) { no2[i] = no3[i] = 1; if (i) no2[i - 1] = no3[i - 1] = 1; if (i >= C) no2[i - C] = no3[i - C] = 1; if (i > C) no2[i - C - 1] = no3[i - C - 1] = 1; no3[i + 1] = 1; if (i >= C) no3[i - C + 1] = 1; no3[i + C - 1] = no3[i + C] = no3[i + C + 1] = 1; }
+    const two = slide(no2);
     for (let i = C; i < n - C; i++) if (!S[i] && !two[i] && !two[i - 1] && !two[i - C] && !two[i - C - 1]) return false;
-    const wide = slide(i => !(S[i] || S[i - 1] || S[i + 1] || S[i - C] || S[i + C] || S[i - C - 1] || S[i - C + 1] || S[i + C - 1] || S[i + C + 1]));
-    return MAPS.face(m).ends.every(e => wide[MAPS._cell(m, e.goal.x, e.goal.y)]);
+    const wide = slide(no3);
+    return MAPS.face(m).ends.every(e => wide[MAPS._cell(m, e.goal.x, e.goal.y)]) && (m.mouth || []).every(c => wide[c]);   // mouth：四倍大地图通路里面那一格
   },
   // 起点走到目的地经过的格子和路长
   _walk(m) {
@@ -1402,14 +1406,17 @@ const MAPS = {
   // 不能放东西的格子：起点、目的地加一圈、停车点、车开的路
   _keep(m) {
     const near = (a, b, x, y) => { const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1, t = clamp(((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / L2, 0, 1); return Math.hypot(a.x + (b.x - a.x) * t - x, a.y + (b.y - a.y) * t - y); };
-    const V = MAPS.face(m), hold = [...m.doors, ...(V.base ? V.base.gates : [])], spot = [...m.loot, ...m.nests], R = V.route;   // 三个地点一视同仁
-    const T = m.tile, out = new Uint8Array(m.solid.length), gap = (px, py, x, y) => Math.hypot(Math.max(x - px, 0, px - x - T), Math.max(y - py, 0, py - y - T));
+    const V = MAPS.face(m), hold = [...m.doors, ...(m.pass || []), ...(V.base ? V.base.gates : [])], spot = [...m.loot, ...m.nests], R = V.route;   // 三个地点一视同仁
+    const T = m.tile, out = new Uint8Array(m.solid.length), gap = (px, py, x, y) => { const u = x > px ? x - px : px - x - T > 0 ? px - x - T : 0, v = y > py ? y - py : py - y - T > 0 ? py - y - T : 0; return u * u + v * v; };   // 距离的平方（Math.hypot 很慢，盖图一半的时间都花在这里）
     for (let j = 0; j < m.rows; j++) for (let i = 0; i < m.cols; i++) {
       const x = i * T, y = j * T;
-      if (gap(m.start.x, m.start.y, x, y) < 125 || V.ends.some(({ goal, car, carPath: [A, B] }) => gap(goal.x, goal.y, x, y) < 235 || gap(car.x, car.y, x, y) < 130 ||
+      if (gap(m.start.x, m.start.y, x, y) < 15625 || V.ends.some(({ goal, car, carPath: [A, B] }) => gap(goal.x, goal.y, x, y) < 55225 || gap(car.x, car.y, x, y) < 16900 ||
         (x < Math.max(A.x, B.x) + 80 && x + T > Math.min(A.x, B.x) - 80 && y < Math.max(A.y, B.y) + 80 && y + T > Math.min(A.y, B.y) - 80)) ||
-        hold.some(h => x < h.x + h.w + 110 && x + T > h.x - 110 && y < h.y + h.h + 110 && y + T > h.y - 110) || spot.some(o => gap(o.x, o.y, x, y) < 60) ||
-        R.some((q, k) => k && near(R[k - 1], q, x + T / 2, y + T / 2) < 110)) out[j * m.cols + i] = 1;   // 主路、门、宝物旁边也不放
+        hold.some(h => x < h.x + h.w + 110 && x + T > h.x - 110 && y < h.y + h.h + 110 && y + T > h.y - 110) || spot.some(o => gap(o.x, o.y, x, y) < 3600)) out[j * m.cols + i] = 1;   // 门、宝物旁边也不放
+    }
+    for (let k = 1; k < R.length; k++) {   // 主路旁边也不放（只看路附近的格子，快很多）
+      const a = R[k - 1], b = R[k], x0 = Math.max(0, Math.floor((Math.min(a.x, b.x) - 110) / T)), x1 = Math.min(m.cols - 1, Math.floor((Math.max(a.x, b.x) + 110) / T)), y0 = Math.max(0, Math.floor((Math.min(a.y, b.y) - 110) / T)), y1 = Math.min(m.rows - 1, Math.floor((Math.max(a.y, b.y) + 110) / T));
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (!out[j * m.cols + i] && near(a, b, (i + .5) * T, (j + .5) * T) < 110) out[j * m.cols + i] = 1;
     }
     return out;
   },
@@ -1454,12 +1461,12 @@ const MAPS = {
 
   // 撤退地点每局随机：布局里写 ends: [{ goal, car, gate, from, route, base, len, dig, solid, doors, loot, nests }, …]，照种子抽一个（同一个种子一定同一个，所以多人时大家一样）。
   // dig solid doors loot nests 是「多加的」，接在共用的后面；其他是换掉。pick 可以指定第几个（测试用）。bare = 选图小图：只有共用的部分，不透露撤退地点
-  _end(L, seed, bare, pick) {
+  _end(L, seed, bare, pick, part) {
     const E = L.ends; if (!E || !E.length) return bare ? { ...L, gate: null } : L;
     const e = E[pick === undefined ? (seed >>> 3) % E.length : pick]; if (bare) return { ...E[0], ...L, dig: L.dig, solid: L.solid || [], doors: L.doors, loot: [], nests: [], gate: null };
     // 找人质（CONFIG.search.on）：三个地点全部盖好，路也全部通，只差抽中哪一个，所以事先看不出来。
     // 布局里写 same: { dig, solid, doors, loot, nests, len }，用它代替每个 ends 自己多加的；ends 里的 same = 这时候要换掉的位置
-    const S = CONFIG.search && CONFIG.search.on && L.same, o = { ...L, ...e, ...(S ? { ...e.same, len: S.len || L.len, sites: E.map(q => ({ ...q, ...q.same })) } : {}) }, x = S || e;
+    const S = CONFIG.search && (CONFIG.search.on || part) && L.same, o = { ...L, ...e, ...(S ? { ...e.same, len: S.len || L.len, sites: E.map(q => ({ ...q, ...q.same })) } : {}) }, x = S || e;
     for (const k of ["dig", "solid", "doors", "loot", "nests"]) if (L[k] || x[k]) o[k] = [...(L[k] || []), ...(x[k] || [])]; return o;
   },
   // 不透露撤退地点的样子：画地面、画小地图、摆零碎时用它代替 m。route 三条主路连成一笔（走到底再走回来）, base.gates 三个地点的门口, ends 三个地点, gates 三个大门
@@ -1468,21 +1475,23 @@ const MAPS = {
   face(m) {
     let v = MAPS._faces.get(m); if (v) return v; const S = m.sites; v = Object.create(m);
     v.ends = S || [{ goal: m.goal, car: m.car, gate: m.gate, carPath: m.carPath }]; v.gates = v.ends.map(e => e.gate).filter(g => g);
-    if (S) { v.route = S.flatMap((e, i) => i < S.length - 1 ? [...e.route, ...e.route.slice(0, -1).reverse()] : e.route); v.base = { gates: S.flatMap(e => e.gates) }; }
+    if (m.roads) { v.route = m.roads; v.base = { gates: S.flatMap(e => e.gates) }; }   // 四倍大的地图：四块的路已经连成一笔
+    else if (S) { v.route = S.flatMap((e, i) => i < S.length - 1 ? [...e.route, ...e.route.slice(0, -1).reverse()] : e.route); v.base = { gates: S.flatMap(e => e.gates) }; }
     MAPS._faces.set(m, v); return v;
   },
   // seed 不给就每局不同；同一个 seed 摆法一样。bare = 只要固定的骨架（选图画面的小图用）
-  build(id, seed = Math.floor(Math.random() * 2147483647), bare = false, pick) {
-    const c = byId(CONFIG.maps, id), L = MAPS._end(MAPS._lay[id], seed, bare, pick), T = MAPS._T, cols = L.size ? L.size[0] : c.W / T, rows = L.size ? L.size[1] : c.H / T, n = cols * rows;
+  build(id, seed = Math.floor(Math.random() * 2147483647), bare = false, pick, part) {   // part = 四倍大地图的其中一块（29_big.js）：{ cut 要挖通的长方形, raw 只要骨架 }，回传还没接起来的 { m, K, obj, L }
+    const c = byId(CONFIG.maps, id), L = MAPS._end(MAPS._lay[id], seed, bare, pick, part), T = MAPS._T, cols = L.size ? L.size[0] : c.W / T, rows = L.size ? L.size[1] : c.H / T, n = cols * rows;
     const kind = new Array(n).fill(L.dig ? "rock" : "");
     const fill = (a, k) => { for (let y = a[1]; y < a[1] + a[3]; y++) for (let x = a[0]; x < a[0] + a[2]; x++) kind[y * cols + x] = k; };
     for (const a of L.dig || []) fill(a, "");
-    for (const a of L.solid) fill(a, a[4]);
+    for (const a of L.solid) if (!part || !MAPS._loose(a) || !part.cut.some(b => MAPS._meet(a, b))) fill(a, a[4]);
+    if (part) for (const a of part.cut) fill(a, "");
     for (let i = 0; i < n; i++) if (i < cols || i >= n - cols || i % cols === 0 || i % cols === cols - 1) kind[i] = "edge";
     for (const e of L.sites || [L]) if (e.gate) fill(e.gate, "gate");
     for (const a of L.doors || []) fill(a, "");
     const box = a => ({ x: a[0] * T, y: a[1] * T, w: a[2] * T, h: a[3] * T }), mid = a => ({ x: (a[0] + .5) * T, y: (a[1] + .5) * T });
-    const m = { id, seed, W: cols * T, H: rows * T, tile: T, cols, rows,
+    const m = { id, seed, ...(part ? { pass: part.cut.map(box), mouth: part.mouth } : null), W: cols * T, H: rows * T, tile: T, cols, rows,
       solid: kind.map(k => k ? 1 : 0), barr: new Array(n).fill(0), walls: [],
       gate: L.gate ? { x: L.gate[0] * T, y: L.gate[1] * T, w: L.gate[2] * T, h: L.gate[3] * T } : null,   // 大门：走不出去，只有救援车能过，不放进 walls
       start: { x: L.start[0], y: L.start[1] }, goal: { x: L.goal[0], y: L.goal[1], r: 150 }, car: { x: L.car[0], y: L.car[1] },
@@ -1493,10 +1502,11 @@ const MAPS = {
       loot: (L.loot || []).map(a => ({ ...mid(a), kind: a[2], got: false })), nests: (L.nests || []).map(a => ({ ...mid(a), n: a[2] })) };
     if (L.sites) { m.sites = L.sites.map(e => ({ goal: { x: e.goal[0], y: e.goal[1], r: 150 }, car: { x: e.car[0], y: e.car[1] }, gate: box(e.gate), gates: e.base.gates.map(box), carPath: [{ x: e.from[0], y: e.from[1] }, { x: e.car[0], y: e.car[1] }], route: e.route.map(mid) })); }
     let K = kind, obj = null;
+    if (part && (bare || part.raw)) return { m, K, obj, L };
     if (!bare) {
       const S0 = m.solid, rnd = MAPS._rnd(seed), X = MAPS._mix[id];
       for (let t = 0; t <= MAPS._tries; t++) {   // 最后一次是保底：只放几个
-        const few = t === MAPS._tries ? 4 : 0; m.solid = S0.slice(); K = kind.slice(); obj = new Array(n).fill(0); m.things = MAPS._dress(m, K, obj, X, rnd, few); m.tries = t;
+        const few = t === MAPS._tries ? 4 : 0; m.solid = S0.slice(); K = kind.slice(); obj = new Array(n).fill(0); m.things = MAPS._dress(m, K, obj, X, rnd, few); m.tries = t; if (part) return { m, K, obj, L };   // 接好以后才看路长、出生点
         const len = MAPS._walk(m).len, R = L.len || MAPS._len; if (len >= R[0] && len <= R[1] && MAPS._doors(m) >= 2 && MAPS._spots(m)) break;
       }
     } else MAPS._spots(m);
@@ -1509,11 +1519,11 @@ const MAPS = {
   // 从布局的 dens（房间、死路、石头旁边）抽一个：离起点至少主路的 _den.start 成（直线 _den.near），整段路最多是主路的 _den.total 倍，离抽中的撤退地点至少 _den.goal，离睡着的僵尸窝至少 _den.nest，四个人都站得下。
   // 用另外一条乱数，不影响地图本来的样子。m.den 中心, m.hide 每个人质一个位置（以后可以分散）
   _den: { start: 0.5, near: 700, goal: 1120, total: 2.2, nest: 195, loot: 70, r: 38, body: 20 },
-  _hide(m, cells, seed) {
-    const T = m.tile, D = MAPS._den, rnd = MAPS._rnd(seed ^ 0x3c6ef372), N = Math.max(1, CONFIG.hostages.count), thru = m.solid.map((v, i) => v && !m.doorAt[i] ? 1 : 0), M = { ...m, solid: thru }, near = MAPS._nearOf(M);
+  _hide(m, cells, seed, big) {   // big（29_big.js）= { ok 哪些地方可以, first 离起点至少多远, sum 整段路最多多远, goal }
+    const T = m.tile, D = { ...MAPS._den, ...big }, rnd = MAPS._rnd(seed ^ 0x3c6ef372), N = Math.max(1, CONFIG.hostages.count), thru = m.solid.map((v, i) => v && !m.doorAt[i] ? 1 : 0), M = { ...m, solid: thru }, near = MAPS._nearOf(M);
     const flow = a => { const f = { d: new Int32Array(thru.length), next: new Int32Array(thru.length) }; MAPS._flow(M, near, f, [MAPS._cell(m, a.x, a.y)], false); return p => f.d[MAPS._cell(m, p.x, p.y)] * 5; }, A = flow(m.start), B = flow(m.goal), all = A(m.goal);
     const stand = p => { const a0 = rnd() * 6.283; for (let k = 0; k < 12; k++) { const out = []; for (let i = 0; i < N; i++) { const a = a0 + k * Math.PI / 24 + i / N * Math.PI * 2, x = Math.round(p.x + Math.cos(a) * D.r), y = Math.round(p.y + Math.sin(a) * D.r); if (MAPS.blocked(m, x, y, D.body) || !MAPS.see(m, p.x, p.y, x, y)) break; out.push({ x, y }); } if (out.length === N) return out; } return null; };
-    const fits = (p, k, far) => !m.solid[MAPS._cell(m, p.x, p.y)] && A(p) < 1e8 && A(p) >= all * D.start * k && B(p) >= D.goal * k && A(p) + B(p) <= all * far && dist(p, m.start) >= D.near * k && !m.nests.some(o => dist(o, p) < D.nest) && !m.loot.some(o => dist(o, p) < D.loot) && !(m.sites || []).some(e => dist(e.goal, p) < 450);
+    const fits = (p, k, far) => !m.solid[MAPS._cell(m, p.x, p.y)] && A(p) < 1e8 && (!big || big.ok(p)) && A(p) >= (big ? D.first : all * D.start) * k && B(p) >= D.goal * k && A(p) + B(p) <= (big ? D.sum * (far > 3 ? 2 : far / D.total) : all * far) && dist(p, m.start) >= D.near * k && !m.nests.some(o => dist(o, p) < D.nest) && !m.loot.some(o => dist(o, p) < D.loot) && !(m.sites || []).some(e => dist(e.goal, p) < 450);
     const list = cells.map(a => ({ x: (a[0] + .5) * T, y: (a[1] + .5) * T }));
     for (const [L, k, far] of [[list, 1, D.total], [list, 1, D.total * 1.4], [null, 1, D.total], [null, .6, 9], [null, 0, 99]]) {   // 都不行（几乎不会）才放宽，再不行就随便一个空地
       const ok = (L || MAPS._open(m)).filter(p => fits(p, k, far)); while (ok.length) { const p = ok.splice(Math.floor(rnd() * ok.length), 1)[0], h = stand(p); if (h) { m.den = p; m.hide = h; return; } }
@@ -1531,7 +1541,7 @@ const MAPS = {
     while (m.spawns.length < 14) {
       let b = -1; for (let i = 0; i < open.length; i++) if (b < 0 || D[i] > D[b]) b = i;
       if (b < 0 || D[b] < 50) return false;
-      const q = open[b]; m.spawns.push(q); for (let i = 0; i < open.length; i++) D[i] = Math.min(D[i], dist(open[i], q));
+      const q = open[b]; m.spawns.push(q); for (let i = 0; i < open.length; i++) { const o = open[i]; if (Math.abs(o.x - q.x) < D[i] && Math.abs(o.y - q.y) < D[i]) D[i] = Math.min(D[i], dist(o, q)); }
     }
     return true;
   },
@@ -2393,7 +2403,7 @@ const DOORS = {
     const m = g.map, S = DOORS._k.spread, all = MAPS.far(g, "goal", m.start.x, m.start.y) || 1;
     for (const o of m.nests || []) {
       const top = 1.5 + clamp(SEARCH.hidden(g) ? dist(o, m.start) / m.W / .8 : 1 - MAPS.far(g, "goal", o.x, o.y) / all, 0, 1);   // 越靠近目的地，种类越多一点；还没找到人质就看离起点多远，不漏出目的地
-      for (let i = 0; i < o.n && g.zs.length < CONFIG.maxZombies / 2; i++) {
+      for (let i = 0; i < o.n && g.zs.length < CONFIG.maxZombies * 0.7; i++) {
         const kind = ROUNDS._pick(top), r = byId(CONFIG.zombies, kind).size, a = (i + Math.random() * 0.6) / o.n * 6.283, l = S[0] + Math.random() * (S[1] - S[0]);
         let x = o.x + Math.cos(a) * l, y = o.y + Math.sin(a) * l;
         if (MAPS.blocked(m, x, y, r) || !MAPS.see(m, o.x, o.y, x, y)) { x = o.x; y = o.y; }
@@ -2461,6 +2471,146 @@ const DOORS = {
     o.got = true; g.coins += CONFIG.loot.coins;
     GAME.emit(g, "loot", { x: o.x, y: o.y, kind: "coins", n: CONFIG.loot.coins });
   }
+};
+</script>
+<script>
+/* ==================== 四倍大的地图：原本的小地图（一块）盖四次，2×2 接起来 ====================
+   左上原样、右上转 180°、左下转 180°、右下原样；每一块用自己的种子摆零散的东西。CONFIG.big = false 就回到旧的小地图。
+   每条接缝挖 2–3 个通路（MAPS._gap 格宽）：先在骨架上挑好、挖好，再摆零散的东西，所以每一块照旧合格，接起来也就没有走不到的地方。
+   起点在左上那块。撤离点只从「大门在新图外圈、不在左上那块」的据点里抽（m.sites 是全部可能的，画面靠它不透露）；其他据点的大门当普通外墙。人质在另外两块里。
+   m 上多出来的：
+     big 真（有这个就是四倍大的）, parts [{ x, y, w, h, turn }] 四块在哪里、有没有转 180°
+     passes [{ x, y, w, h }] 每个通路（跨在接缝上的长方形）, roads [{x,y}…] 四块的主路加上通路，一笔走完（MAPS.face(m).route 就是它）
+     route 起点到抽中的撤离点（走在 roads 上面，不可以画出来给人看）
+     sites[i].part 在第几块
+   MAPS.at(m, 第几块, x, y)：布局里的座标（像素）→ 新图的座标；MAPS.from(m, x, y)：新图的座标 → { part, x, y } */
+Object.assign(MAPS, {
+  _one: MAPS.build,
+  _gap: 5,             // 通路几格宽（单数）
+  _far2: { near: 3200, first: 3600, goal: 2900, sum: 15000, line: 1900 },   // near 撤离点、first 人质离起点至少走多远, goal 人质到撤离点至少走多远, sum 起点→人质→撤离点最多, line 起点到撤离点直线至少
+  _firm: new Set(["wall", "house", "ruin", "rock", "log", "stone", "plank", "fence", "rail"]),
+  _loose: a => !MAPS._firm.has(a[4]),                          // 整件拿掉也没关系的东西（车、床、箱子）；墙和房子只挖掉挡住的那几格
+  _meet: (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3],
+  dims(id) { const c = byId(CONFIG.maps, id), L = MAPS._lay[id], k = CONFIG.big && L.same ? 2 : 1; return { W: (L.size ? L.size[0] * MAPS._T : c.W) * k, H: (L.size ? L.size[1] * MAPS._T : c.H) * k }; },
+  at(m, i, x, y) { const p = m.parts[i]; return p.turn ? { x: p.x + p.w - x, y: p.y + p.h - y } : { x: p.x + x, y: p.y + y }; },
+  from(m, x, y) { const i = (x >= m.W / 2 ? 1 : 0) + (y >= m.H / 2 ? 2 : 0), p = m.parts[i]; return { part: i, x: p.turn ? p.x + p.w - x : x - p.x, y: p.turn ? p.y + p.h - y : y - p.y }; },
+
+  // ---------- 通路 ----------
+  // 四条接缝两边都是布局的同一边（一块原样、一块转了 180°），所以在 p 挖，另一边就是 len - 宽 - p。
+  // 每个位置要挖多深、挖掉多少，每张图只算一次。回传 { right, left, bottom, top }：[{ p, cost, a, b }]，a / b 是两边各要挖的几个长方形（布局的格子）
+  _gapMemo: {},
+  _gaps(id) {
+    if (MAPS._gapMemo[id]) return MAPS._gapMemo[id];
+    const { m, K, L } = MAPS._one(id, 1, false, 0, { cut: [], raw: true }), { cols: C, rows: R, solid: S } = m, W = MAPS._gap, out = {}, T = m.tile;
+    const wide = new Uint8Array(S.length), st = [MAPS._cell(m, m.start.x, m.start.y)]; wide[st[0]] = 1;   // 三格宽的身体走得到的地方
+    const ok = i => { for (let y = -C; y <= C; y += C) for (let x = -1; x < 2; x++) if (S[i + x + y] !== 0) return false; return true; };
+    while (st.length) { const c = st.pop(); for (const d of [-1, 1, -C, C]) if (!wide[c + d] && ok(c + d)) { wide[c + d] = 1; st.push(c + d); } }
+    const cost = new Float64Array(S.length);
+    for (let i = 0; i < S.length; i++) if (S[i]) { const x = (i % C + .5) * T, y = (Math.floor(i / C) + .5) * T; cost[i] = { house: 3, rock: 1.5, edge: 0 }[K[i]] ?? 1;
+      if (m.sites.some(e => Math.max(Math.abs(e.goal.x - x), Math.abs(e.goal.y - y)) < 400) || m.doors.some(d => x > d.x - 110 && x < d.x + d.w + 110 && y > d.y - 110 && y < d.y + d.h + 110)) cost[i] = 1e6; }   // 据点的墙、门旁边的墙不挖
+    // 拿 5×5 的方块从那些地方往外挖（经过的石头、墙越少越便宜），q[格] = 挖到那里多贵，by[格] = 从哪一格来
+    const h = W >> 1, dig = new Float64Array(S.length).fill(1e9), q = new Float64Array(S.length).fill(1e9), by = new Int32Array(S.length).fill(-1), list = [];
+    for (let y = h + 1; y < R - h - 1; y++) for (let x = h + 1; x < C - h - 1; x++) { let v = 0; for (let j = -h; j <= h; j++) for (let i = -h; i <= h; i++) v += cost[(y + j) * C + x + i]; const c = y * C + x; dig[c] = v / W; if (wide[c]) { q[c] = 0; list.push(c); } }
+    for (let i = 0; i < list.length; i++) { const c = list[i]; for (const d of [-1, 1, -C, C]) { const v = q[c] + dig[c + d] + .2; if (dig[c + d] < 1e4 && v < q[c + d] - 1e-6) { q[c + d] = v; by[c + d] = c; list.push(c + d); } } }
+    const way = c => {   // 从接缝旁边那一格一路挖进去，变成几个长方形（布局的格子）
+      if (q[c] > 1e4 || dig[c] > 1e4) return null; const P = [c]; for (let k = by[c]; k >= 0 && by[k] >= 0; k = by[k]) P.push(k); const out = [];
+      for (let i = 0; i < P.length;) { let j = i; while (j + 1 < P.length && P[j + 1] - P[j] === P[Math.min(i + 1, P.length - 1)] - P[i]) j++; const a = P[i], b = P[j], x = Math.min(a % C, b % C), y = Math.min(Math.floor(a / C), Math.floor(b / C)); out.push([x - h, y - h, Math.abs(a % C - b % C) + W, Math.abs(Math.floor(a / C) - Math.floor(b / C)) + W]); i = j + 1; }
+      return { sum: by[c] < 0 ? dig[c] : q[c], box: out, at: c }; };
+    const side = (len, cell) => { const a = []; for (let p = 0; p <= len - W; p++) a.push(p < 1 || p > len - W - 1 ? null : way(cell(p + h))); return a; };
+    const S4 = { right: side(R, p => p * C + C - 2 - h), left: side(R, p => p * C + 1 + h), bottom: side(C, p => (R - 2 - h) * C + p), top: side(C, p => (1 + h) * C + p) };
+    const fine = (b, c) => MAPS._fits(MAPS._one(id, 1, false, 0, { cut: b, mouth: [c], raw: true }).m);
+    const known = MAPS._gapOk && MAPS._gapOk[id], sure = known && known.key === MAPS._gapKey(id);   // 29_big_gaps.js：先算好的答案，布局改过就不算数
+    for (const s in S4) {
+      const A = S4[s], n = A.length, all = []; for (let p = 0; p < n; p++) if (A[p] && A[n - 1 - p]) all.push({ p, cost: A[p].sum + A[n - 1 - p].sum, a: A[p].box, b: A[n - 1 - p].box, am: A[p].at, bm: A[n - 1 - p].at });
+      all.sort((x, y) => x.cost - y.cost || x.p - y.p);
+      const min = Math.max(12, Math.floor((n + W) * .28)), good = []; let far = -1; if (sure) { for (const p of known[s]) good.push(all.find(o => o.p === p)); all.length = 0; }   // 便宜的都留着；直到有离得够远的两个
+      for (const o of all) { if (far >= 0 && o.cost > far * 1.4 + 6) break; if (!fine(o.a, o.am) || !fine(o.b, o.bm)) continue; good.push(o); if (far < 0 && good.some(q => Math.abs(q.p - o.p) >= min)) far = o.cost; }
+      good.min = min; out[s] = good;
+    }
+    return MAPS._gapMemo[id] = out;
+  },
+  _pickGaps(list, rnd) {   // 抽 2–3 个，离得够远；第一个要有得配
+    const min = list.min, far = (a, b) => Math.abs(a.p - b.p) >= min, one = list.filter(a => list.some(b => far(a, b))), a = one[Math.floor(rnd() * one.length)], out = [a];
+    for (let n = rnd() < .5 ? 2 : 3; out.length < n;) { const rest = list.filter(b => out.every(q => far(q, b))); if (!rest.length) break; out.push(rest[Math.floor(rnd() * rest.length)]); }
+    return out;
+  },
+
+  // ---------- 盖 ----------
+  build(id, seed = Math.floor(Math.random() * 2147483647), bare = false, pick) {
+    if (!CONFIG.big || !MAPS._lay[id].same) return MAPS._one(id, seed, bare, pick);
+    const T = MAPS._T, rnd = MAPS._rnd(seed ^ 0x51ab3c77), G = MAPS._gaps(id), seams = ["right", "bottom", "top", "left"].map(s => MAPS._pickGaps(G[s], rnd));
+    // 接缝：0 上面那条（左上｜右上）, 1 左边那条（左上／左下）, 2 右边那条（右上／右下）, 3 下面那条（左下｜右下）。每条：[没转的那块, 转了的那块]
+    const pair = [[0, 1], [0, 2], [3, 1], [3, 2]], cut = [[], [], [], []], mouth = [[], [], [], []]; seams.forEach((g, s) => { for (const o of g) { cut[pair[s][0]].push(...o.a); cut[pair[s][1]].push(...o.b); mouth[pair[s][0]].push(o.am); mouth[pair[s][1]].push(o.bm); } });
+    const P = cut.map((c, i) => MAPS._one(id, i ? (Math.imul(seed + i * 7919, 0x2545f491) ^ seed >>> 7) >>> 1 : seed, bare, 0, { cut: c, mouth: mouth[i] })), c = P[0].m.cols, r = P[0].m.rows, C = c * 2, R = r * 2, n = C * R, w = c * T, h = r * T, W = MAPS._gap;
+    const K = new Array(n), obj = new Array(n).fill(0), flip = { bedh: "bedf", bedf: "bedh" };
+    const m = { id, seed, big: true, W: C * T, H: R * T, tile: T, cols: C, rows: R, parts: [0, 1, 2, 3].map(i => ({ x: i % 2 * w, y: (i >> 1) * h, w, h, turn: i === 1 || i === 2 })), passes: [],
+      solid: null, barr: new Array(n).fill(0), walls: [], gate: null, start: null, goal: null, car: null, carPath: [], spawns: [], route: [], roads: null, base: null, doors: [], doorAt: new Array(n).fill(0), loot: [], nests: [], things: 0, tries: 0 };
+    const put = (i, o) => ({ ...o, ...MAPS.at(m, i, o.x, o.y) }), box = (i, b) => { const q = MAPS.at(m, i, b.x, b.y); return m.parts[i].turn ? { ...b, x: q.x - b.w, y: q.y - b.h } : { ...b, ...q }; }, sites = [];
+    P.forEach((Q, i) => {
+      const t = m.parts[i].turn, at = k => { if (t) k = c * r - 1 - k; return (Math.floor(k / c) + (i >> 1) * r) * C + k % c + i % 2 * c; };
+      Q.K.forEach((k, a) => { K[at(a)] = t && flip[k] || k; if (Q.obj && Q.obj[a]) obj[at(a)] = Q.obj[a] * 4 + i; });
+      const q = Q.m; m.doors.push(...q.doors.map(d => box(i, d))); m.loot.push(...q.loot.map(o => put(i, o))); m.nests.push(...q.nests.map(o => put(i, o))); m.things += q.things || 0; m.tries = Math.max(m.tries, q.tries || 0);
+      for (const e of q.sites || []) sites.push({ ...e, part: i, goal: put(i, e.goal), car: put(i, e.car), gate: box(i, e.gate), gates: e.gates.map(b => box(i, b)), carPath: e.carPath.map(o => put(i, o)), route: e.route.map(o => put(i, o)) });
+      if (!i) { m.start = { ...q.start }; m.goal = { ...q.goal }; m.car = { ...q.car }; m.carPath = q.carPath.map(o => ({ ...o })); }
+    });
+    seams.forEach((g, s) => { const [i] = pair[s], up = s === 0 || s === 3; for (const o of g) {   // 打通接缝的两层外墙
+      const e = up ? [i ? 0 : c - 1, o.p, 1, W] : [o.p, i ? 0 : r - 1, W, 1], b = box(i, { x: e[0] * T, y: e[1] * T, w: e[2] * T, h: e[3] * T });
+      if (up) { b.x = w - T; b.w = 2 * T; } else { b.y = h - T; b.h = 2 * T; } m.passes.push({ ...b, seam: s }); for (const k of MAPS._doorCells(m, b)) K[k] = ""; } });
+    const outer = g => g.x === 0 || g.y === 0 || g.x + g.w === m.W || g.y + g.h === m.H, can = sites.filter(e => e.part && outer(e.gate));
+    for (let k = 0; k < n; k++) if (K[k] === "gate") K[k] = "edge"; for (const e of can) for (const k of MAPS._doorCells(m, e.gate)) K[k] = "gate";
+    m.solid = K.map(k => k ? 1 : 0);
+    if (bare) { MAPS._spots(m); m.walls = MAPS._rects(K, C, R, null); m.doors.forEach((d, i) => { for (const k of MAPS._doorCells(m, d)) { m.solid[k] = 1; m.doorAt[k] = i + 1; } }); return m; }
+    // 撤离点：离起点太近的不抽
+    const near = MAPS._nearOf(m), F = { d: new Int32Array(n), next: new Int32Array(n) }, D = MAPS._far2; MAPS._flow(m, near, F, [MAPS._cell(m, m.start.x, m.start.y)], false);
+    const walk = e => F.d[MAPS._cell(m, e.goal.x, e.goal.y)] * 5; let ok = can.filter(e => walk(e) >= D.near && dist(e.goal, m.start) >= D.line); if (!ok.length) ok = can.slice().sort((a, b) => walk(b) - walk(a)).slice(0, 1);
+    const e = pick === undefined ? ok[Math.floor(rnd() * ok.length)] : can[pick % can.length];
+    m.sites = can; m.goal = { ...e.goal }; m.car = { ...e.car }; m.gate = { ...e.gate }; m.carPath = e.carPath.map(o => ({ ...o })); m.base = { gates: e.gates.map(b => ({ ...b })) };
+    MAPS._net(m, sites, near, F, e); MAPS._spots(m);
+    m.walls = MAPS._rects(K, C, R, obj);
+    m.doors.forEach((d, i) => { for (const k of MAPS._doorCells(m, d)) { m.solid[k] = 1; m.doorAt[k] = i + 1; } });
+    const dens = []; for (let i = 1; i < 4; i++) if (i !== e.part) for (const a of MAPS._lay[id].dens || []) dens.push((q => [Math.floor(q.x / T), Math.floor(q.y / T)])(MAPS.at(m, i, (a[0] + .5) * T, (a[1] + .5) * T)));
+    MAPS._hide(m, dens, seed, { first: D.first, goal: D.goal, sum: D.sum, ok: p => { const i = MAPS.from(m, p.x, p.y).part; return i && i !== e.part; } });
+    return m;
+  },
+
+  // ---------- 把四块的主路连成一张路网 ----------
+  _net(m, sites, near, F, end) {
+    const T = m.tile, C = m.cols, N = new Map(), key = p => p.x + "," + p.y, node = p => { const k = key(p); let v = N.get(k); if (!v) N.set(k, v = { x: p.x, y: p.y, to: new Set() }); return v; };
+    const link = (a, b) => { if (a !== b) { a.to.add(b); b.to.add(a); } }, mid = i => ({ x: (i % C + .5) * T, y: (Math.floor(i / C) + .5) * T });
+    for (const e of sites) for (let i = 1; i < e.route.length; i++) link(node(e.route[i - 1]), node(e.route[i]));
+    const on = new Map(); for (const a of N.values()) for (const b of a.to) { const L = dist(a, b); for (let d = 0; d <= L; d += T / 2) { const x = a.x + (b.x - a.x) * d / L, y = a.y + (b.y - a.y) * d / L, c = MAPS._cell(m, x, y); if (!m.solid[c] && !on.has(c)) on.set(c, { x: Math.round(x), y: Math.round(y), a, b }); } }
+    const S = m.solid.slice(), f = { d: new Int32Array(S.length), next: new Int32Array(S.length) }; for (const b of m.passes) for (const k of MAPS._doorCells(m, b)) S[k] = 1;   // 先塞住通路，两边各走各的
+    MAPS._flow(m, near, f, [...on.keys()], false, S);
+    const free = (a, b, w) => { const d = dist(a, b) || 1, ox = -(b.y - a.y) * w / d, oy = (b.x - a.x) * w / d; return MAPS.see(m, a.x, a.y, b.x, b.y) && MAPS.see(m, b.x, b.y, a.x, a.y) && MAPS.ray(m, a.x + ox, a.y + oy, b.x + ox, b.y + oy) >= 1 && MAPS.ray(m, a.x - ox, a.y - oy, b.x - ox, b.y - oy) >= 1; };
+    for (const b of m.passes) {
+      const c = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, up = b.w > b.h, hub = node(c);
+      for (const s of [-1, 1]) {
+        const a = up ? { x: c.x, y: c.y + s * 1.5 * T } : { x: c.x + s * 1.5 * T, y: c.y }, path = []; let k = MAPS._cell(m, a.x, a.y); while (k >= 0) { path.push(k); k = f.next[k]; }
+        let was = hub, last = path[path.length - 1], i = 0; const pt = [a, ...path.slice(1).map(mid)];
+        link(was, node(a)); was = node(a);
+        while (i < pt.length - 1) { let j = i + 1; for (let q = i + 2; q < pt.length && q < i + 40; q++) if (free(pt[i], pt[q], 60)) j = q; i = j; const v = node(pt[i]); link(was, v); was = v; }
+        if (on.has(last)) { const o = on.get(last), v = node(o); link(was, v); link(v, o.a); link(v, o.b); }
+      }
+    }
+    const V = [...N.values()], s = node(sites[0].route[0]), g = node(end.route[end.route.length - 1]); for (const v of V) { v.d = 1e9; v.by = null; } s.d = 0;
+    for (const left = new Set(V); left.size;) { let b = null; for (const v of left) if (!b || v.d < b.d) b = v; left.delete(b); for (const v of b.to) { const d = b.d + dist(b, v); if (d < v.d) { v.d = d; v.by = b; } } }
+    const R = []; for (let v = g; v; v = v.by) R.unshift({ x: v.x, y: v.y }); m.route = R;
+    const tour = [{ x: s.x, y: s.y }], used = new Set(), go = v => { for (const u of v.to) { const k = key(v) < key(u) ? key(v) + "|" + key(u) : key(u) + "|" + key(v); if (used.has(k)) continue; used.add(k); tour.push({ x: u.x, y: u.y }); go(u); tour.push({ x: v.x, y: v.y }); } };
+    go(s); m.roads = tour;
+  }
+});
+</script>
+<script>
+/* 接缝可以挖在哪里：先算好的答案（真的算一次，手机要多等一秒左右）。只是 29_big.js _gaps 里通过检查的位置，照顺序写。
+   布局改过 key 就对不上，会自动重新算，所以不会出错，只是慢；重新产生这个档：node tools/gaps.js */
+MAPS._gapKey = id => { const s = JSON.stringify([MAPS._lay[id], MAPS._gap, [...MAPS._firm]]); let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
+MAPS._gapOk = {
+  plaza: {"key":-992481712,"right":[3,4,5,6,7,8,9,10,11,12,13,14,23,24,25,26,27,28,37,38,39,40,41,42,43,44,45,46,47,48,15,22,29,36,2,49,16,21,30,35,1,50,17,20,31,34,18,19,32,33],"left":[11,12,13,14,37,38,39,40,25,26,21,22,23,24,27,28,29,30,10,20,31,41,9,42,7,44,8,43,6,45,5,46,4,47,3,48,2,49,1,50],"bottom":[36,37,6,7,66,67,29,31,42,44,35,38,30,43,5,28,32,41,45,68,26,27,33,34,39,40,46,47,1,2,71,72,4,69,3,70],"top":[1,2,71,72,7,66,4,6,67,69,3,70,5,68,36,37,34,39]},
+  city: {"key":-2007711394,"right":[9,46,27,28,8,47,7,48,26,29,10,45],"left":[6,49,7,48,8,47,5,50,9,46,4,51,3,52,10,45,11,44,12,43],"bottom":[6,73,4,75,5,74,3,76,7,72,2,77,8,71,1,78,9,70],"top":[20,59,19,60,18,61,17,62]},
+  basement: {"key":858462528,"right":[5,46,2,49,6,45,1,50,4,47,3,48,7,25,26,44],"left":[18,19,32,33,20,31,17,34,16,35],"bottom":[35,38,36,37,34,39,33,40,32,41,31,42,30,43,3,70,2,71,4,69,1,72,29,44,5,68,6,67,28,45],"top":[4,69,3,70,2,5,68,71,6,67,34,35,38,39,36,37,1,72,33,40,7,66,8,65]},
+  hospital: {"key":776974445,"right":[16,37,23,30,24,29,9,10,43,44,15,38,11,42,8,45,26,27,5,48,25,28,12,41,14,39,4,7,46,49,6,47,13,40],"left":[15,16,37,38,23,30,24,29,14,17,36,39,13,40,22,31,18,35,25,28,12,41,26,27,11,42,19,34,10,43,9,44,21,32,7,8,45,46,20,33],"bottom":[37,38,36,39,35,40,7,8,9,10,65,66,67,68,11,64,22,23,52,53,6,69,24,51,12,21,54,63,5,70,34,41,13,62,25,50,20,55,4,71,26,49,3,72],"top":[5,70,8,67,4,6,69,71,7,32,43,68,9,20,21,54,55,66,19,22,31,33,42,44,53,56,3,72,18,23,52,57,10,30,34,41,45,65,24,51,29,46,35,40]},
+  forest: {"key":-1148089145,"right":[6,45,7,44,8,43,9,42],"left":[5,6,7,44,45,46,8,43,4,47,3,48,9,42,10,41,14,37,12,16,35,39,11,40,15,36,13,38,17,34],"bottom":[37,38,5,6,69,70,4,71,7,68,3,72,36,39,2,73,8,67,1,74],"top":[30,45,31,44,29,46,28,47,32,43,27,48,26,49,33,42,25,50,24,51,34,41]},
+  grass: {"key":-1509183808,"right":[1,50,23,28,24,27,25,26],"left":[15,22,23,24,25,26,27,28,29,36,1,14,37,50,2,13,16,21,30,35,38,49,3,12,39,48,4,11,40,47,5,6,7,8,9,10,17,20,31,34,41,42,43,44,45,46,18,19,32,33],"bottom":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,30,31,32,33,42,43,44,45,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,18,57,19,56,34,41,29,46,20,55,22,53,28,35,40,47,21,54,23,52,36,39,27,48],"top":[17,18,19,56,57,58,1,16,59,74,2,15,60,73,3,14,61,72,4,13,62,71,5,6,7,8,9,10,11,12,63,64,65,66,67,68,69,70]}
 };
 </script>
 <script>
@@ -4199,7 +4349,7 @@ const ROUNDS = {
   moreWalk(g) { return 1 + CONFIG.perPlayer.walk * (ROUNDS.crowd(g) - 1); },           // 护送路上：1 人是最早的两倍，2 人三倍，3 人四倍，4 人五倍
   tough(g) { return 1 + (ROUNDS._crew(g).tough || 0) * ROUNDS._extra(ROUNDS.crowd(g), ROUNDS._crew(g)); },       // 防守时，厉害的种类（threat 4 以上）多常出来的倍数
   crewHp(n, L, kind) { const C = L && L.crew && !byId(CONFIG.zombies, kind).boss ? L.crew : CONFIG.perPlayer; return 1 + C.hp * ROUNDS._extra(n, C); },   // 出来时有 n 个人：血的倍数；首领和裂王不看难度的 crew
-  room(g) { return CONFIG.maxZombies + CONFIG.perPlayer.room * (ROUNDS.crowd(g) - 1); },   // 场上最多几只
+  room(g) { let n = 0; if (g.stage === "escort") for (const z of g.zs) if (z.asleep) n++; const C = CONFIG, a = C.maxZombies, b = C.perPlayer.room; return Math.min(a + b * (ROUNDS.crowd(g) - 1) + n, a + b * 3); },   // 场上最多几只；路上还在睡的不占位子（但不超过四个人的上限，连线才送得完）
   step(g, dt) {
     if (g.over) return;
     if (g.stage === "escort") ROUNDS.escort(g, dt);
@@ -4474,7 +4624,7 @@ const SEARCH = {
     for (const p of GAME.men(g)) if (!p.down && !B.some(o => dist(o, p) < SEARCH._new)) { B.push({ x: Math.round(p.x), y: Math.round(p.y) }); fresh = true; }
     R.go = 0; R.still = fresh ? 0 : (R.still || 0) + dt;
   },
-  hear: g => (byId(CONFIG.maps, g.map.id)?.hear || CONFIG.search.hear) * (g.heard ? CONFIG.search.more : 1),   // 这张图多近听得到呼救；听到过一次后听得更远（绕路时线索不会断）
+  hear: g => (byId(CONFIG.maps, g.map.id)?.hear || CONFIG.search.hear) * (g.map.big ? CONFIG.search.big : 1) * (g.heard ? CONFIG.search.more : 1),   // 这张图多近听得到呼救；听到过一次后听得更远（绕路时线索不会断）
   // 离人质多近：听得到时回 { k: 0..1 越近越大, d 距离, a 方向 }，听不到或已找到回 null。只给声音和画面用
   near(g, p) {
     if (!SEARCH.hidden(g) || !p) return null; let h = null, d = 1e9;
@@ -4947,6 +5097,8 @@ const DRAW = {
     let seed = 7 + (m.seed || 0) % 1e6; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // 同一局每次都画得一样
     // 每格是什么：真的墙（房屋、断墙、外墙…）用下面的画法；车、箱子这些「东西」另外画
     const K = D._K = new Array(C * m.rows).fill(""); for (const w of m.walls) for (let y = w.y / T; y < (w.y + w.h) / T; y++) for (let x = w.x / T; x < (w.x + w.w) / T; x++) K[y * C + x] = w.k || "wall";
+    // 四倍大的地图：接缝的两层外墙画成普通的墙，看起来才是同一个地方（森林和草原是树，本来就一样）
+    if (m.big) for (let i = 0; i < K.length; i++) if (K[i] === "edge" && i >= C && i < K.length - C && i % C && i % C !== C - 1) K[i] = { forest: "edge", grass: "edge", hospital: "plain", basement: "rock" }[m.id] || "wall";
     D._smoky = m.walls.filter(w => w.k === "burnt" && (w.x / T * 7 + w.y / T * 3) % 5 < 3); D._road = null;
     D._low = []; D._high = []; const low = (x, y, r, f) => D._low.push({ x0: x - r, y0: y - r, x1: x + r, y1: y + r, s: 1 + Math.floor(rnd() * 2e9), f });   // _low 在墙下面, _high 在墙上面
     if (m.id === "basement") D._stains(m, rnd, low);
@@ -4956,6 +5108,14 @@ const DRAW = {
     for (const w of m.walls) { const f = D._THINGS[w.k]; if (f) high(w, (c, r) => D._thing(c, w, f, r)); }
   },
   _hash(i, j, k) { let h = Math.imul(i + 11, 374761393) ^ Math.imul(j + 7, 668265263) ^ Math.imul(k + ((DRAW._map.seed || 0) % 1e6), 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; },   // 每一格固定的「随机」数
+  _segs: new WeakMap(),
+  // 主路拆成一段段：来回走两次的只留一段。回传碰得到长方形（往外 pad）的：[ax, ay, 往右多少, 往下多少]
+  _roads(m, X, Y, A, B, pad) {
+    let L = DRAW._segs.get(m); if (!L) { DRAW._segs.set(m, L = []); const R = MAPS.face(m).route || [], used = new Set(); for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], p = a.x + "," + a.y, q = e.x + "," + e.y, k = p < q ? p + "|" + q : q + "|" + p; if (p !== q && !used.has(k)) { used.add(k); L.push([a.x, a.y, e.x - a.x, e.y - a.y]); } } }
+    return L.filter(([x, y, u, v]) => Math.max(x, x + u) > X - pad && Math.min(x, x + u) < X + A + pad && Math.max(y, y + v) > Y - pad && Math.min(y, y + v) < Y + B + pad);
+  },
+  // 离这些路段多远
+  _off(S, x, y) { let n = 1e18; for (let i = 0; i < S.length; i++) { const s = S[i], u = s[2], v = s[3], t = clamp(((x - s[0]) * u + (y - s[1]) * v) / (u * u + v * v), 0, 1), a = s[0] + u * t - x, b = s[1] + v * t - y, d = a * a + b * b; if (d < n) n = d; } return Math.sqrt(n); },
   // 把 (X,Y) 起、宽高 A×B 的一块画到 c 上
   _paint(c, X, Y, A, B) {
     const D = DRAW, m = D._map, L = D._LOOK[m.id] || D._LOOK.plaza, T = m.tile, K = D._K, C = m.cols;
@@ -6067,7 +6227,7 @@ const LIGHT = {
   _on: [],              // 这一帧有哪几个队友的灯
 
   _map: null, _walls: [], _near: [], _nx: NaN, _ny: NaN, _shut: -1, _g: null, _px: NaN, _py: NaN, _a: null, _dep: null, _pts: [], _cos: null, _sin: null,
-  _src: [], _srcT: NaN, _lampK: 1 /* 这张图的灯照多远要乘多少，CONFIG.maps 里的 lamp */, _dirty: true, _fx: [], _clock: 0, _c: null, _drawn: "", _thumbOld: true, _hid: false /* 还没找到人质：小地图不画据点门口 */,
+  _src: [], _srcT: NaN, _lampK: 1 /* 这张图的灯照多远要乘多少，CONFIG.maps 里的 lamp */, _dirty: true, _fx: [], _clock: 0, _c: null, _drawn: "", _thumbOld: true, _thumbT: NaN /* 上次重画小地图的时候 */, _hid: false /* 还没找到人质：小地图不画据点门口 */,
 
   setMap(map) {   // 新的一局：忘掉去过的地方
     const L = LIGHT; L._map = map; L._shut = -1; L._lampK = (byId(CONFIG.maps, map.id) || {}).lamp || 1; L._doors(map);
@@ -6188,18 +6348,18 @@ const LIGHT = {
 
   _canvas(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; },
   _make(map) {   // 准备离屏画布
-    const L = LIGHT, k = L._mini, c = L._c = { seen: L._canvas(map.W / k, map.H / k), base: L._canvas(map.W / k, map.H / k), show: L._canvas(map.W / k, map.H / k), dark: L._canvas(1, 1), fade: L._canvas(map.W / k, map.H / k) };
+    const L = LIGHT, k = L._mini, c = L._c = { seen: L._canvas(map.W / k, map.H / k), base: L._canvas(map.W / k, map.H / k), show: L._canvas(1, 1), dark: L._canvas(1, 1), fade: L._canvas(map.W / k, map.H / k) };
     L._base(map);
   },
   _base(map) {   // 小地图的底图：地板、墙、门（橘线）、据点门口（绿线）。没去过的地方会被遮掉
-    const L = LIGHT, k = L._mini, c = L._c, b = c.base.getContext("2d"), box = (w, min) => { const x = w.x / k, y = w.y / k, a = w.w / k, h = w.h / k, p = Math.max(0, min - Math.min(a, h)) / 2; b.fillRect(x - (a < h ? p : 0), y - (a < h ? 0 : p), a + (a < h ? p * 2 : 0), h + (a < h ? 0 : p * 2)); };
+    const L = LIGHT, k = L._mini, c = L._c, b = c.base.getContext("2d"), wide = map.big ? 11 : 7, box = (w, min) => { const x = w.x / k, y = w.y / k, a = w.w / k, h = w.h / k, p = Math.max(0, min - Math.min(a, h)) / 2; b.fillRect(x - (a < h ? p : 0), y - (a < h ? 0 : p), a + (a < h ? p * 2 : 0), h + (a < h ? 0 : p * 2)); };
     b.fillStyle = "#4b3b45"; b.fillRect(0, 0, c.base.width, c.base.height);
     b.fillStyle = "#a8929f"; for (const w of map.walls) b.fillRect(w.x / k, w.y / k, w.w / k, w.h / k);
     b.fillStyle = "#8fcf5f"; if (map.base && !L._hid) for (const w of map.base.gates) box(w, 5);   // 据点门口：找到人质才画抽中的那一个
-    for (const d of map.doors || []) if (!d.open) { b.fillStyle = d.main ? "#ff9a3c" : "#d9a878"; box(d, 7); }
+    for (const d of map.doors || []) if (!d.open) { b.fillStyle = d.main ? "#ff9a3c" : "#d9a878"; box(d, wide); }
     b.fillStyle = "#a8929f"; for (const w of MAPS.face(map).gates) box(w, 0);   // 三个大门平常看起来就是墙；找到人质后抽中的那个变黄色
     if (map.gate && !L._hid) { b.fillStyle = "#c9a85a"; box(map.gate, 5); }
-    L._thumbOld = true;
+    L._thumbOld = true; L._thumbT = NaN;
   },
   // 下面三个都自己把世界坐标换成画布坐标：s = 缩小几倍, ox/oy = 画布左上角在世界哪里（不靠 setTransform，测试用的画布才画得对）
   _poly(c, s, ox, oy, add, E = LIGHT) {   // 看得见的范围（add = 再往外多少）
@@ -6240,7 +6400,10 @@ const LIGHT = {
       L._drawn = key;
       L._shine(q, all, 1 / m, 0, 0);
       for (const s of L._src) if (s.k > 0.5) { q.fillStyle = "#000"; q.beginPath(); q.arc(s.x / m, s.y / m, s.r * 0.75 / m, 0, 7); q.fill(); }
-      const f = c.fade.getContext("2d"); f.clearRect(0, 0, c.fade.width, c.fade.height); f.globalAlpha = clamp(1 - C.seen / C.dark, 0, 1); f.drawImage(c.seen, 0, 0);   // 去过的地方要擦淡多少
+      // 去过的地方要擦淡多少。地图很大，所以只重画这次有灯照到的那一块
+      let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; const add = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); }; for (const E of [L, ...L._on]) add(E._px, E._py, L._shape(E).far + L._soak + 40); for (const o of L._src) if (o.k > 0.5) add(o.x, o.y, o.r);
+      x0 = Math.max(0, Math.floor(x0 / m)); y0 = Math.max(0, Math.floor(y0 / m)); x1 = Math.min(c.fade.width, Math.ceil(x1 / m)); y1 = Math.min(c.fade.height, Math.ceil(y1 / m));
+      if (x1 > x0 && y1 > y0) { const f = c.fade.getContext("2d"); f.clearRect(x0, y0, x1 - x0, y1 - y0); f.globalAlpha = clamp(1 - C.seen / C.dark, 0, 1); f.drawImage(c.seen, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); }
       L._thumbOld = true;
     }
     // 2. 黑暗层：全黑 → 擦淡去过的 → 擦亮现在照到的。左上角对齐格子，走动时边缘才不会抖
@@ -6263,7 +6426,7 @@ const LIGHT = {
 
   // 小地图多大、放哪里（箭头也要让开它）
   box(M, view) {
-    const touch = typeof INPUT !== "undefined" && INPUT.isTouch, w = touch ? Math.min(120, view.w * 0.4) : Math.min(M.W > 2600 ? 230 : 190, view.w * 0.26), h = w * M.H / M.W;
+    const touch = typeof INPUT !== "undefined" && INPUT.isTouch, w = touch ? Math.min(M.big ? (view.h < 560 ? 128 : 140) : 120, view.w * 0.4) : Math.min(M.big ? 290 : M.W > 2600 ? 230 : 190, view.w * (M.big ? 0.225 : 0.26)), h = w * M.H / M.W;
     return { w, h, x: view.w - w - 12, y: touch ? 64 : view.h - h - 12 };
   },
   // 小地图：只画去过的地方，目的地永远标出来，不画僵尸
@@ -6272,9 +6435,10 @@ const LIGHT = {
     const L = LIGHT, M = g.map; if (M !== L._map) L.setMap(M); L._find(g); if (!L._c) L._make(M);
     const c = L._c, touch = typeof INPUT !== "undefined" && INPUT.isTouch;
     const { w, h, x, y } = L.box(M, view), s = w / M.W;
-    if (L._thumbOld) {
-      L._thumbOld = false; const q = c.show.getContext("2d"); q.globalCompositeOperation = "source-over"; q.drawImage(c.base, 0, 0);
-      if (CONFIG.light.on) { q.globalCompositeOperation = "destination-in"; q.drawImage(c.seen, 0, 0); }
+    const pw = Math.max(1, Math.round(w * view.ratio)), ph = Math.max(1, Math.round(h * view.ratio)); if (c.show.width !== pw || c.show.height !== ph) { c.show.width = pw; c.show.height = ph; L._thumbOld = true; L._thumbT = NaN; }   // 跟画面上一样大：细的墙和门才清楚，每一帧也便宜
+    if (L._thumbOld && !(Math.abs(L._clock - L._thumbT) < 0.1)) {   // 走动时一秒最多重画 10 次（箭头每一帧都画，所以看不出来）
+      L._thumbOld = false; L._thumbT = L._clock; const q = c.show.getContext("2d"); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = "medium"; q.globalCompositeOperation = "copy"; q.drawImage(c.base, 0, 0, pw, ph);
+      if (CONFIG.light.on) { q.globalCompositeOperation = "destination-in"; q.drawImage(c.seen, 0, 0, pw, ph); }
     }
     cx.save(); cx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
     cx.fillStyle = "#cdbcb0"; cx.fillRect(x - 2, y - 2, w + 4, h + 4); cx.fillStyle = "#120c10"; cx.fillRect(x, y, w, h);
@@ -6308,10 +6472,13 @@ DRAW._hospital = (c, m, L, b, solid) => {
   m = MAPS.face(m);   // 三个可能的撤退地点都画得一样
   const T = m.tile, B = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }, on = (x, y, w, h) => x < b.X + b.A && x + w > b.X && y < b.Y + b.B && y + h > b.Y;
   for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) B(i * T, j * T, T, T, (i + j) % 2 ? L.floor : L.dark);
-  const Y = MAPS._lay.hospital, E = Y.ends.find(e => e.goal[0] === m.goal.x && e.goal[1] === m.goal.y) || Y.ends[0], dig = m.sites ? Y.same.dig : E.dig, cr = m.sites ? Y.ends.flatMap(e => e.cross) : E.cross;   // 这一局抽到的撤退地点（存档里的旧局就是第一个）
-  for (const a of [...Y.dig, ...dig]) {   // 一块一块照布局画
+  const Y = MAPS._lay.hospital, E = Y.ends.find(e => e.goal[0] === m.goal.x && e.goal[1] === m.goal.y) || Y.ends[0], halls = m.sites ? Y.same.dig : E.dig, marks = m.sites ? Y.ends.flatMap(e => e.cross) : E.cross;   // 这一局抽到的撤退地点（存档里的旧局就是第一个）
+  // 四倍大的地图：四块都照布局画，转了 180° 的跟着转
+  const all = m.big ? m.parts.flatMap(p => (([W, H, X, Y]) => l => l.map(a => p.turn ? [X + W - a[0] - (a[2] || 0), Y + H - a[1] - (a[3] || 0), ...a.slice(2)] : [X + a[0], Y + a[1], ...a.slice(2)]))([p.w / T, p.h / T, p.x / T, p.y / T])) : [l => l];
+  const base = all.flatMap(f => f(Y.dig)), dig = all.flatMap(f => f(halls)), cr = all.flatMap(f => f(marks)), open = new Set(dig);
+  for (const a of [...base, ...dig]) {   // 一块一块照布局画
     const [x, y, w, h] = a.map(v => v * T); if (!on(x, y, w, h)) continue; const s = Math.min(a[2], a[3]), l = Math.max(a[2], a[3]);
-    if (s > 9 && dig.includes(a)) for (let j = Math.max(a[1], b.j0); j < Math.min(a[1] + a[3], b.j1); j++) for (let i = Math.max(a[0], b.i0); i < Math.min(a[0] + a[2], b.i1); i++) B(i * T, j * T, T, T, (i + j) % 2 ? L.floor : L.dark);   // 几间病房打通成据点：地板重新铺，不留原来的线
+    if (s > 9 && open.has(a)) for (let j = Math.max(a[1], b.j0); j < Math.min(a[1] + a[3], b.j1); j++) for (let i = Math.max(a[0], b.i0); i < Math.min(a[0] + a[2], b.i1); i++) B(i * T, j * T, T, T, (i + j) % 2 ? L.floor : L.dark);   // 几间病房打通成据点：地板重新铺，不留原来的线
     if (s === 1) B(x + (w > h ? 0 : 12), y + (w > h ? 12 : 0), w > h ? w : 26, w > h ? 26 : h, "rgba(213,228,222,.16)");   // 房门口的门槛
     else if (l >= 20) { c.strokeStyle = "rgba(127,163,157,.38)"; c.lineWidth = 5; c.strokeRect(x + 24, y + 24, w - 48, h - 48); }   // 长走廊两边的细线
     else if (s >= 4) { B(x, y, w, h, "rgba(92,62,86,.3)"); c.strokeStyle = "rgba(213,228,222,.08)"; c.lineWidth = 4; c.strokeRect(x + 10, y + 10, w - 20, h - 20); }   // 病房
@@ -6391,14 +6558,11 @@ DRAW._LOOK.forest = { floor: "#30342a", dark: "#292d24", line: "#7a6650", top: "
 // 地面：草地，主路沿 route 铺泥土，救援车那条有两道车轮印
 DRAW._forest = (c, m, L, b, solid) => {
   m = MAPS.face(m);   // 三个可能的撤退地点都画得一样
-  const H = DRAW._hash, q = 25, R = m.route || [], x0 = Math.max(0, Math.floor(b.X / q)), y0 = Math.max(0, Math.floor(b.Y / q)), x1 = Math.min(m.W, b.X + b.A) / q, y1 = Math.min(m.H, b.Y + b.B) / q;
-  const near = (x, y) => {   // 离主路多远
-    let n = 1e9; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], u = e.x - a.x, v = e.y - a.y, t = clamp(((x - a.x) * u + (y - a.y) * v) / (u * u + v * v || 1), 0, 1); n = Math.min(n, Math.hypot(a.x + u * t - x, a.y + v * t - y)); } return n;
-  };
+  const H = DRAW._hash, q = 25, S = DRAW._roads(m, b.X, b.Y, b.A, b.B, 130), x0 = Math.max(0, Math.floor(b.X / q)), y0 = Math.max(0, Math.floor(b.Y / q)), x1 = Math.min(m.W, b.X + b.A) / q, y1 = Math.min(m.H, b.Y + b.B) / q;
   const W = m.ends.map(({ carPath: [A, B] }) => ({ A, B, cx0: A.x < B.x ? 0 : B.x - 40, cx1: A.x < B.x ? B.x + 40 : m.W }));   // 车道从哪里画到哪里
   for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
     if (solid(i >> 1, j >> 1)) continue;
-    const x = i * q, y = j * q, h = H(i, j, 7), d = near(x + 12, y + 12) + H(i, j, 8) * 22, car = W.some(({ A, B, cx0, cx1 }) => Math.abs(y + 12 - A.y) < 62 + h * 14 && x > cx0 - 20 && x < cx1 + 20 && A.y === B.y);
+    const x = i * q, y = j * q, h = H(i, j, 7), d = DRAW._off(S, x + 12, y + 12) + H(i, j, 8) * 22, car = W.some(({ A, B, cx0, cx1 }) => Math.abs(y + 12 - A.y) < 62 + h * 14 && x > cx0 - 20 && x < cx1 + 20 && A.y === B.y);
     c.fillStyle = d < 66 ? (h < .3 ? "#66533f" : "#5d4b39") : d < 88 || car ? "#483d30" : h < .3 ? L.dark : h > .86 ? "#383e2f" : L.floor; c.fillRect(x, y, q, q);
     if (d > 90 && h > .55 && h < .72) { c.fillStyle = "#4c5a38"; const gx = x + H(i, j, 9) * 14, gy = y + 6; c.fillRect(gx, gy, 3, 9); c.fillRect(gx + 5, gy - 3, 3, 12); c.fillRect(gx + 10, gy + 2, 3, 7); }   // 草
   }
@@ -6427,7 +6591,8 @@ DRAW._litter_forest = (m, rnd, low) => {
   put(n * 2, (c, r) => { for (let k = 0; k < 6; k++) { c.save(); c.translate(r() * 60, r() * 46); c.rotate(r() * 3); B(c, 0, 0, 8, 5, ["rgba(150,100,55,.5)", "rgba(120,80,50,.5)", "rgba(150,130,70,.4)"][Math.floor(r() * 3)]); c.restore(); } });
   put(n * .8, (c, r) => { c.rotate(r() * 6.3); DRAW._line(c, "rgba(24,17,14,.6)", 4, [0, 0, 24, 5, 46, 0]); DRAW._line(c, "rgba(24,17,14,.6)", 3, [24, 5, 34, 17]); });
   put(n * .4, (c, r) => { for (let k = 0; k < 3; k++) { const x = k * 13 + r() * 4, y = r() * 14; B(c, x + 3, y + 5, 4, 7, "#a99c86"); B(c, x, y, 10, 6, "#8c4a3c"); B(c, x + 2, y + 1, 3, 2, "#d5c3a5"); } });
-  for (const [x, y] of [[3250, 1375], [2125, 2325], [1325, 2325]]) if (MAPS.face(m).ends.every(e => Math.hypot(e.goal.x - x, e.goal.y - y) > 250)) low(x, y, 50, c => {   // 营火：一圈石头、几根木头、一点余火
+  const spots = [[3250, 1375], [2125, 2325], [1325, 2325]], fires = m.big ? m.parts.flatMap((p, i) => spots.map(a => { const q = MAPS.at(m, i, a[0], a[1]); return [q.x, q.y]; })).filter(([x, y]) => !m.solid[MAPS._cell(m, x, y)]) : spots;   // 四块都有；接缝挖路、摆东西挡到的就不画
+  for (const [x, y] of fires) if (MAPS.face(m).ends.every(e => Math.hypot(e.goal.x - x, e.goal.y - y) > 250)) low(x, y, 50, c => {   // 营火：一圈石头、几根木头、一点余火
     c.translate(x, y); B(c, -24, -22, 48, 44, "rgba(15,10,9,.45)"); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; B(c, Math.cos(a) * 27 - 6, Math.sin(a) * 25 - 5, 13, 11, "#1b1614"); B(c, Math.cos(a) * 27 - 4, Math.sin(a) * 25 - 4, 9, 7, k % 2 ? "#7a746c" : "#645e58"); }
     DRAW._line(c, "#4a3427", 7, [-15, -9, 15, 10]); DRAW._line(c, "#5d4231", 7, [-14, 11, 14, -10]); B(c, -7, -6, 13, 12, "#a8482a"); B(c, -4, -4, 8, 8, "#e08a3c"); B(c, -1, -2, 3, 4, "#ffd98a");
   });
@@ -6483,9 +6648,9 @@ DRAW._tallOf = new WeakMap();
 // 每一格是不是高草丛。避开起点、据点、主路和停车的地方
 DRAW._tall = m => {
   let G = DRAW._tallOf.get(m); if (G) return G; G = new Uint8Array(m.solid.length); DRAW._tallOf.set(m, G); m = MAPS.face(m);
-  const T = m.tile, K = DRAW._TALL, rnd = MAPS._rnd((m.seed || 0) ^ 0x5a17), R = m.route || [];
-  const road = (x, y) => R.some((q, i) => { if (!i) return false; const a = R[i - 1], u = q.x - a.x, v = q.y - a.y, t = clamp(((x - a.x) * u + (y - a.y) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a.x + u * t - x, a.y + v * t - y) < 105; });
-  for (let n = 0, t = 0; n < K.n && t < 200; t++) {
+  const T = m.tile, K = DRAW._TALL, rnd = MAPS._rnd((m.seed || 0) ^ 0x5a17), R = DRAW._roads(m, 0, 0, m.W, m.H, 0), much = m.big ? 4 : 1;
+  const road = (x, y) => DRAW._off(R, x, y) < 105;
+  for (let n = 0, t = 0; n < K.n * much && t < 200 * much; t++) {
     const x = (3 + rnd() * (m.cols - 6)) * T, y = (3 + rnd() * (m.rows - 6)) * T, a = (K.r[0] + rnd() * (K.r[1] - K.r[0])) * T, b = a * (.55 + rnd() * .4), wob = rnd() * 6.3;
     if (Math.hypot(x - m.start.x, y - m.start.y) < 420 + a || m.ends.some(e => Math.hypot(x - e.goal.x, y - e.goal.y) < 480 + a)) continue; n++;
     for (let j = Math.floor((y - a) / T); j <= (y + a) / T; j++) for (let i = Math.floor((x - a) / T); i <= (x + a) / T; i++) {
@@ -6505,8 +6670,7 @@ DRAW._veil = (g, z) => {
 // 地面：短草，一条两道车轮印的牛车路，高草丛一根根比较亮的长草
 DRAW._grass = (c, m, L, b, solid) => {
   const H = DRAW._hash, q = 25, V = MAPS.face(m), R = V.route || [], G = DRAW._tall(m), C = m.cols, x0 = Math.max(0, Math.floor(b.X / q)), y0 = Math.max(0, Math.floor(b.Y / q)), x1 = Math.min(m.W, b.X + b.A) / q, y1 = Math.min(m.H, b.Y + b.B) / q;
-  const S = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], p = 120; if (Math.max(a.x, e.x) > b.X - p && Math.min(a.x, e.x) < b.X + b.A + p && Math.max(a.y, e.y) > b.Y - p && Math.min(a.y, e.y) < b.Y + b.B + p) S.push([a.x, a.y, e.x - a.x, e.y - a.y]); }
-  const near = (x, y) => { let n = 1e9; for (const [ax, ay, u, v] of S) { const t = clamp(((x - ax) * u + (y - ay) * v) / (u * u + v * v || 1), 0, 1); n = Math.min(n, Math.hypot(ax + u * t - x, ay + v * t - y)); } return n; };
+  const S = DRAW._roads(m, b.X, b.Y, b.A, b.B, 120), near = (x, y) => DRAW._off(S, x, y);
   const W = V.ends.map(({ carPath: [A, B] }) => ({ A, B, ax0: Math.min(A.x, B.x), ax1: Math.max(A.x, B.x), ay0: Math.min(A.y, B.y), ay1: Math.max(A.y, B.y) }));   // 三条车道
   for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
     if (solid(i >> 1, j >> 1)) continue;
@@ -6514,7 +6678,7 @@ DRAW._grass = (c, m, L, b, solid) => {
     c.fillStyle = d < 58 ? (h < .3 ? "#6b5d41" : "#62553b") : d < 80 || car ? "#51492f" : h < .3 ? L.dark : big < .3 ? "#454a2d" : big > .8 ? "#4a4a2c" : L.floor; c.fillRect(x, y, q, q);
     if (d > 84 && !car && !G[(j >> 1) * C + (i >> 1)] && h > .5 && h < .7) { c.fillStyle = h < .6 ? "#5f6a39" : "#6d6d3c"; const gx = x + H(i, j, 9) * 14, gy = y + 8; c.fillRect(gx, gy, 3, 8); c.fillRect(gx + 5, gy - 3, 3, 11); c.fillRect(gx + 10, gy + 2, 3, 6); }   // 短草
   }
-  c.lineCap = "butt"; c.lineJoin = "round"; if (S.length) for (const o of [-24, 24]) { const pts = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], u = e.x - a.x, v = e.y - a.y, l = Math.hypot(u, v) || 1; pts.push(a.x - v / l * o, a.y + u / l * o, e.x - v / l * o, e.y + u / l * o); } DRAW._line(c, "rgba(38,30,18,.38)", 11, pts); }   // 车轮印
+  const did = new Set(); c.lineCap = "butt"; c.lineJoin = "round"; if (S.length) for (const o of [-24, 24]) { const pts = [], end = () => { if (pts.length) DRAW._line(c, "rgba(38,30,18,.38)", 11, pts.splice(0)); }; for (let i = 1; i < R.length; i++) { const a = R[i - 1], e = R[i], u = e.x - a.x, v = e.y - a.y, l = Math.hypot(u, v) || 1, k = a.x < e.x || (a.x === e.x && a.y < e.y) ? a.x + "," + a.y + "," + e.x + "," + e.y : e.x + "," + e.y + "," + a.x + "," + a.y; if (did.has(o + k)) { end(); continue; } did.add(o + k); if (Math.max(a.x, e.x) < b.X - 120 || Math.min(a.x, e.x) > b.X + b.A + 120 || Math.max(a.y, e.y) < b.Y - 120 || Math.min(a.y, e.y) > b.Y + b.B + 120) { end(); continue; } pts.push(a.x - v / l * o, a.y + u / l * o, e.x - v / l * o, e.y + u / l * o); } end(); }   // 车轮印：每一段只画一次，走到底折回来的地方断开（不然会画出一格一格的横线）
   c.fillStyle = "rgba(24,20,12,.32)"; for (const { A, B, ax0, ax1, ay0, ay1 } of W) for (const o of [-34, 22]) if (A.x === B.x) { for (let y = Math.max(0, ay0); y < Math.min(m.H, ay1); y += 22) c.fillRect(A.x + o, y, 12, 14); } else for (let x = Math.max(0, ax0); x < Math.min(m.W, ax1); x += 22) c.fillRect(x, A.y + o, 14, 12);
   for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) {   // 高草丛：先一层暗底，再一根根草（边缘的格子会伸出去一点，看起来不像方块）
     if (!G[j * C + i]) continue; const x = i * 50, y = j * 50; c.fillStyle = "rgba(28,32,14,.42)"; c.fillRect(x - 5, y - 4, 60, 58);
@@ -6536,7 +6700,7 @@ DRAW._litter_grass = (m, rnd, low) => {
   put(n * 1.1, (c, r) => { const col = ["#b9a6c9", "#c9b66a", "#c4c0b4"][Math.floor(r() * 3)]; for (let k = 0; k < 5; k++) { const x = r() * 56, y = r() * 44; B(c, x + 1, y + 3, 2, 7, "#5a6636"); B(c, x - 1, y, 6, 4, col); } });
   put(n * .5, (c, r) => { for (let k = 0; k < 4; k++) { const s = 5 + r() * 6, x = r() * 46, y = r() * 34; B(c, x, y + 2, s, s, "rgba(18,16,10,.4)"); B(c, x, y, s, s - 1, "#76766a"); } });
   put(n * .5, (c, r) => { c.rotate(r() * 6.3); for (let k = 0; k < 6; k++) B(c, r() * 40, k * 5, 22, 2, "rgba(176,158,92,.4)"); });
-  put(4, c => { c.globalAlpha = .55; for (const [w, col] of [[9, "#1c1610"], [5, "#6e553a"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let k = 0; k <= 8; k++) c.lineTo(Math.cos(k * Math.PI / 4) * 24, Math.sin(k * Math.PI / 4) * 24); c.stroke(); } for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; DRAW._line(c, "#6e553a", 4, [-Math.cos(a) * 22, -Math.sin(a) * 22, Math.cos(a) * 22, Math.sin(a) * 22]); } });
+  put(m.big ? 16 : 4, c => { c.globalAlpha = .55; for (const [w, col] of [[9, "#1c1610"], [5, "#6e553a"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let k = 0; k <= 8; k++) c.lineTo(Math.cos(k * Math.PI / 4) * 24, Math.sin(k * Math.PI / 4) * 24); c.stroke(); } for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; DRAW._line(c, "#6e553a", 4, [-Math.cos(a) * 22, -Math.sin(a) * 22, Math.cos(a) * 22, Math.sin(a) * 22]); } });
 };
 Object.assign(DRAW._THINGS, {
   stone(c, w, h, rnd, B) {   // 矮石墙：大小不一的石块叠起来，缝里有草
@@ -7309,7 +7473,7 @@ const WIRE = {
   STAGE: ["escort", "frenzy", "board", "done"], WHY: ["", "player", "hostages", "saved"],
   ST: ["walk", "windup", "dash", "fuse", "cast", "asleep"],
   EV: ["kill", "boom", "healed", "spit", "dash", "summon", "wake", "medkit", "waveDone", "stomp"],   // 只有这些要当「事件」送，其他的加入的人自己从状态的变化看出来
-  Z_BITS: 66, EV_BITS: 67,                     // 一只僵尸、一件事最多几个 0/1
+  Z_BITS: 68, EV_BITS: 69,                     // 一只僵尸、一件事最多几个 0/1
 
   bytes(o) { const s = JSON.stringify(o); let n = s.length; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c > 127) n += c > 2047 && (c < 0xD800 || c > 0xDFFF) ? 2 : 1; } return n; },
   hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 15) >>> 0; },
@@ -7334,7 +7498,7 @@ const WIRE = {
         v = Math.round(+v); v = v > 0 ? Math.min(v, 2 ** b - 1) : 0; this.bits += b;
         while (b > 0) { const k = Math.min(13 - n, b); b -= k; acc = acc << k | Math.floor(v / 2 ** b) % 2 ** k; n += k; if (n === 13) { out += A[acc / 92 | 0] + A[acc % 92]; acc = n = 0; } }
       },
-      xy(o) { this.w(o.x + WIRE._OFF, 13); this.w(o.y + WIRE._OFF, 13); },
+      xy(o) { this.w(o.x + WIRE._OFF, 14); this.w(o.y + WIRE._OFF, 14); },
       ang(a, b) { const N = 2 ** b; this.w((Math.round((+a || 0) / (Math.PI * 2) * N) % N + N) % N, b); },
       end() { if (n) this.w(0, 13 - n); const h = WIRE.hash(out) % 8464; return A[h / 92 | 0] + A[h % 92] + out; }
     };
@@ -7355,7 +7519,7 @@ const WIRE = {
         return v;
       },
       in(b, hi) { const v = this.r(b); if (v > hi) this.bad = true; return v; },   // 不能大过 hi
-      xy(W, H) { const x = this.r(13) - WIRE._OFF, y = this.r(13) - WIRE._OFF; if (x > W + WIRE._OFF || y > H + WIRE._OFF) this.bad = true; return { x, y }; },
+      xy(W, H) { const x = this.r(14) - WIRE._OFF, y = this.r(14) - WIRE._OFF; if (x > W + WIRE._OFF || y > H + WIRE._OFF) this.bad = true; return { x, y }; },
       ang(b) { const a = this.r(b) / 2 ** b * Math.PI * 2; return a > Math.PI ? a - Math.PI * 2 : a; },
       ok() { return !this.bad && i === body.length && !(acc % 2 ** n); }
     };
@@ -7426,12 +7590,12 @@ const WIRE = {
     B(g.car); if (g.car) { w.xy(g.car); w.ang(g.car.a, 8); B(g.car.there); }
     const D = g.map.doors || [], L = g.map.loot || [];
     w.w(D.length, 7); for (const d of D) { B(d.open); if (!d.open) w.w(Math.ceil(d.hp / d.max * 15), 4); }
-    w.w(L.length, 6); for (const o of L) B(o.got);
+    w.w(L.length, 7); for (const o of L) B(o.got);
     // 炮台、路障、急救包、酸液
     const T = g.turrets.slice(0, 63); w.w(T.length, 6);
     for (const t of T) { w.xy(t); w.ang(t.a, 6); w.w(t.who < 0 ? 7 : t.who || 0, 3); B(t.free); B(t.gift); w.w(t.t === null || t.t === undefined ? 63 : Math.min(62, Math.ceil(t.t)), 6); w.w((t.fired || 0) % 16, 4); w.w(t.k || 0, 2); }
     const m = g.map, F = g.walls.slice(0, 63); w.w(F.length, 6);
-    for (const o of F) { w.w(Math.floor(o.y / m.tile) * m.cols + Math.floor(o.x / m.tile), 14); w.w(Math.ceil(o.hp / o.max * 15), 4); }
+    for (const o of F) { w.w(Math.floor(o.y / m.tile) * m.cols + Math.floor(o.x / m.tile), 15); w.w(Math.ceil(o.hp / o.max * 15), 4); }
     const M = g.medkits.slice(0, 31); w.w(M.length, 5); for (const o of M) { w.xy(o); w.w(Math.ceil(o.t || 0), 5); B(o.who >= 0); if (o.who >= 0) w.w(o.who, 2); }   // who = 哪个医生放的
     const A = g.acids.slice(-31); w.w(A.length, 5); for (const o of A) { w.xy(o); w.ang(Math.atan2(o.vy, o.vx), 6); }
     const N = (g.nades || []).slice(0, 31), Q = (g.fires || []).slice(0, 31);   // 飞着的手雷和燃烧瓶、地上的火
@@ -7467,7 +7631,7 @@ const WIRE = {
     const s = { q: r.r(24), T: r.r(28), n: r.r(8), hide: B(), on: B() }; if (!s.on) return r.ok() ? s : null;
     const pickOf = (list, b) => list[r.in(b, list.length - 1)];
     const M = pickOf(C.maps, 5), L = pickOf(C.levels, 3); if (r.bad) return null;
-    const lay = MAPS._lay[M.id], W = lay && lay.size ? lay.size[0] * MAPS._T : M.W, H = lay && lay.size ? lay.size[1] * MAPS._T : M.H, at = () => r.xy(W, H);
+    const { W, H } = MAPS.dims(M.id), at = () => r.xy(W, H);
     Object.assign(s, { map: M.id, level: L.id, seed: r.r(31), sum: r.r(16), t: r.r(22) / 60, stage: WIRE.STAGE[r.r(2)], wave: r.r(6), found: B() ? r.r(2) : -1, carIn: B() ? r.r(13) / 30 : null, left: B() ? r.r(9) : null, kills: r.r(15), coins: r.r(20), seen: {}, pick: null, over: false, win: false, why: "", pay: null });
     for (const z of C.zombies) if (B()) s.seen[z.id] = 1;
     if (B()) s.pick = r.r(10) / 30;
@@ -7486,9 +7650,9 @@ const WIRE = {
     s.hostages = list(r.r(3), () => ({ ...at(), a: r.ang(6), hp: r.in(7, 100), dead: B(), safe: B(), wait: B(), go: B() }));
     s.car = B() ? { ...at(), a: r.ang(8), there: B() } : null;
     s.doors = list(r.r(7), () => B() ? -1 : r.r(4) / 15);          // -1 = 开了，其他 = 还剩几成
-    s.loot = list(r.r(6), B);
+    s.loot = list(r.r(7), B);
     s.turrets = list(r.r(6), () => ({ ...at(), a: r.ang(6), who: [0, 1, 2, 3, 0, 0, 0, -1][r.r(3)], free: B(), gift: B(), t: r.r(6), fired: r.r(4), k: r.in(2, 2) }));
-    s.walls = list(r.r(6), () => ({ c: r.in(14, Math.ceil(W / MAPS._T) * Math.ceil(H / MAPS._T) - 1), hp: r.r(4) / 15 }));
+    s.walls = list(r.r(6), () => ({ c: r.in(15, Math.ceil(W / MAPS._T) * Math.ceil(H / MAPS._T) - 1), hp: r.r(4) / 15 }));
     s.medkits = list(r.r(5), () => ({ ...at(), t: r.r(5), who: B() ? r.r(2) : undefined }));
     s.acids = list(r.r(5), () => ({ ...at(), a: r.ang(6) }));
     s.nades = list(r.r(5), () => { const kind = B() ? "fire" : "nade", who = r.r(2), a = at(); return { kind, who, x0: a.x, y0: a.y, ...at(), t: r.r(7) / 90 }; });
@@ -8476,6 +8640,19 @@ const UI = {
     x.save(); try { fn(x, w, h); } catch (e) { console.warn("小图画不出来", e); } x.restore();
     return c;
   },
+  // 晚一点才画的小图：地图很大，六张一起画手机会卡几秒，所以打开网页以后一张一张画
+  _queue: [],
+  _later(c, fn, w, h) {
+    UI._queue.push(() => { const x = c.getContext("2d"); x.save(); try { fn(x, w, h); } catch (e) { console.warn("小图画不出来", e); } x.restore(); });
+    if (UI._queue.length === 1) { const go = () => { const f = UI._queue[0]; if (!f) return; f(); UI._queue.shift(); if (UI._queue.length) setTimeout(go, 60); }; setTimeout(go, 250); }
+    return c;
+  },
+  // 手机盖一张大地图要一两秒：先写「载入中」再开始盖，才不会像当掉
+  _wait(fn) {
+    if (!UI._coarse) return fn(); if (UI._busy) return; UI._busy = true;
+    const e = UI._el("div", "loading", "载入中…"); e.setAttribute("role", "status"); e.style.cssText = "position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#1a1317;color:#f6ead9;font-size:28px"; UI._id("stage").append(e);
+    requestAnimationFrame(() => setTimeout(() => { UI._busy = false; try { fn(); } finally { e.remove(); } }, 30));
+  },
   // 画一只僵尸圆圈（不要血条），r 是想要的大小
   _zombie(x, kind, px, py, r, t) {
     const d = byId(CONFIG.zombies, kind);
@@ -8506,7 +8683,7 @@ const UI = {
   },
   _act(a) {
     const A = UI.app; if (a === "menu" && UI._gunBack() || LOBBY.act(a)) return;   // 多人的按钮
-    if (a === "start") A.start(); else if (a === "resume") A.resume(); else if (a === "quit") A.quit();
+    if (a === "start") UI._wait(() => A.start()); else if (a === "resume") A.resume(); else if (a === "quit") A.quit();
     else if (a === "keys") A.openKeys(); else if (a === "keysBack") A.closeKeys(); else if (a === "keysReset") UI._keysReset(); else A.go(a);
   },
   _key(e) {
@@ -8604,7 +8781,7 @@ const UI = {
       b.addEventListener("click", () => { UI.app.choose(what, d.id); UI._pickFresh(); }); UI._id(box).append(b);
     };
     for (const d of CONFIG.chars) add("optChar", "char", d, UI._pic(120, 90, x => DRAW.person(x, d.id, 60, 46, -Math.PI / 2, 28)), d.desc);
-    for (const d of CONFIG.maps) add("optMap", "map", d, UI._pic(220, 154, (x, w, h) => DRAW.mapThumb(x, d.id, w, h)), d.desc);
+    for (const d of CONFIG.maps) add("optMap", "map", d, UI._later(UI._pic(220, 154, () => {}), (x, w, h) => DRAW.mapThumb(x, d.id, w, h), 220, 154), d.desc);
     for (const d of CONFIG.levels) add("optLevel", "level", d, null, d.waves + " 波，撤离奖励 ×" + d.pay), UI._split("optLevel", d);
   },
   _pickFresh() {
@@ -9230,7 +9407,7 @@ const LOBBY = {
     if (a === "name") { LOBBY.ask(); return true; }
     if (a === "lobbyBack") { if (LOBBY.busy) LOBBY.net().leave(); else if (LOBBY.on) LOBBY.leave(); else { LOBBY.msg = ""; APP.go("menu"); } return true; }
     if (a === "ready") { SOUND.unlock(); LOBBY.net().ready(!LOBBY.ok); return true; }
-    if (a === "begin") { if (LOBBY.host && !LOBBY.late().length) { SOUND.unlock(); LOBBY._sendGame(); LOBBY.net().begin(); } return true; }
+    if (a === "begin") { if (LOBBY.host && !LOBBY.late().length) { SOUND.unlock(); LOBBY._sendGame(); UI._wait(() => LOBBY.net().begin()); } return true; }
     if (a === "shop") { LOBBY._shop = LOBBY.on || APP.mode === "lobby"; return false; }
     if ((a === "menu" || a === "pick") && APP.mode === "shop" && LOBBY._shop) { APP.go("lobby"); return true; }
     if (a === "menu" && APP.mode === "lobby") { if (!LOBBY.on) LOBBY.act("lobbyBack"); return true; }   // 在房间里按 Esc 不会离开
