@@ -1070,23 +1070,23 @@ const CONFIG = {
 
   // ---------- 11 种僵尸 ----------  size 大小, hp 血, speed 速度, bite 咬一口扣多少, coin 金币, luck 打死有几成机会给（1 = 一定给）, threat 出现顺序(1 最早), weight 出现多不多
   zombies: [
-    { id: "normal",  name: "普通",   desc: "没有特别",           size: 14, hp: 84,   speed: 80,  bite: 8,  coin: 1, luck: .3,  threat: 1, weight: 10,  color: "#a3cf62" },
-    { id: "fast",    name: "快跑",   desc: "跑得很快",           size: 12, hp: 61,   speed: 165, bite: 7,  coin: 1, luck: .3,  threat: 1.5, weight: 5, color: "#d3de55" },
-    { id: "split",   name: "分裂",   desc: "死了变成三只小的",   size: 22, hp: 228,   speed: 76,  bite: 10, coin: 2, luck: .4,  threat: 2, weight: 3,   color: "#f0cf4a", into: 3 },
-    { id: "spit",    name: "吐酸",   desc: "远远吐酸液",         size: 19, hp: 182,   speed: 74,  bite: 8,  coin: 3, luck: .45,  threat: 2.5, weight: 3, color: "#f2b035", range: 330, acid: 11, every: 2.4 },
-    { id: "bomb",    name: "自爆",   desc: "靠近或被打死会爆炸", size: 18, hp: 136,   speed: 105, bite: 0,  coin: 3, luck: .45,  threat: 3, weight: 2.5, color: "#f0923a", blast: 95, boom: 30, fuse: 0.55 },
-    { id: "ghost",   name: "隐身",   desc: "有时几乎看不见",     size: 17, hp: 189,   speed: 100, bite: 12, coin: 3, luck: .45,  threat: 4, weight: 2,   color: "#d9cfe6", hide: 2.6, showFor: 1.8 },
-    { id: "heal",    name: "治疗",   desc: "帮旁边的僵尸回血",   size: 24, hp: 361,   speed: 70,  bite: 8,  coin: 5, luck: .5,  threat: 4, weight: 1.2, color: "#f08fae", range: 150, power: 9 },
-    { id: "charge",  name: "冲撞",   desc: "停一下就猛冲过来",   size: 28, hp: 568,  speed: 72,  bite: 20, coin: 5, luck: .5,  threat: 5, weight: 1.8, color: "#ea6638", range: 340, windup: 0.7, dash: 520, dashTime: 0.7, every: 4 },
-    { id: "fat",     name: "肉多",   desc: "血很厚，走得慢",     size: 40, hp: 762,  speed: 52,  bite: 24, coin: 8, luck: .6,  threat: 5, weight: 1.3, color: "#db392f" },
-    { id: "boss",    name: "首领",   desc: "会叫小僵尸出来",     size: 60, hp: 2723, speed: 50,  bite: 36, coin: 40, luck: 1, threat: 99, weight: 0,  color: "#a5122a", boss: true, every: 7, calls: 4,
+    { id: "normal",  name: "普通",   desc: "没有特别",           size: 14, hp: 88,   speed: 80,  bite: 8,  coin: 1, luck: .4,  threat: 1, weight: 10,  color: "#a3cf62" },
+    { id: "fast",    name: "快跑",   desc: "跑得很快",           size: 12, hp: 64,   speed: 165, bite: 7,  coin: 1, luck: .4,  threat: 1.5, weight: 5, color: "#d3de55" },
+    { id: "split",   name: "分裂",   desc: "死了变成三只小的",   size: 22, hp: 239,   speed: 76,  bite: 10, coin: 2, luck: .5,  threat: 2, weight: 3,   color: "#f0cf4a", into: 3 },
+    { id: "spit",    name: "吐酸",   desc: "远远吐酸液",         size: 19, hp: 191,   speed: 74,  bite: 8,  coin: 3, luck: .55,  threat: 2.5, weight: 3, color: "#f2b035", range: 330, acid: 11, every: 2.4 },
+    { id: "bomb",    name: "自爆",   desc: "靠近或被打死会爆炸", size: 18, hp: 143,   speed: 105, bite: 0,  coin: 3, luck: .55,  threat: 3, weight: 2.5, color: "#f0923a", blast: 95, boom: 30, fuse: 0.55 },
+    { id: "ghost",   name: "隐身",   desc: "有时几乎看不见",     size: 17, hp: 198,   speed: 100, bite: 12, coin: 3, luck: .55,  threat: 4, weight: 2,   color: "#d9cfe6", hide: 2.6, showFor: 1.8 },
+    { id: "heal",    name: "治疗",   desc: "帮旁边的僵尸回血",   size: 24, hp: 379,   speed: 70,  bite: 8,  coin: 5, luck: .6,  threat: 4, weight: 1.2, color: "#f08fae", range: 150, power: 9 },
+    { id: "charge",  name: "冲撞",   desc: "停一下就猛冲过来",   size: 28, hp: 596,  speed: 72,  bite: 20, coin: 5, luck: .6,  threat: 5, weight: 1.8, color: "#ea6638", range: 340, windup: 0.7, dash: 520, dashTime: 0.7, every: 4 },
+    { id: "fat",     name: "肉多",   desc: "血很厚，走得慢",     size: 40, hp: 800,  speed: 52,  bite: 24, coin: 8, luck: .7,  threat: 5, weight: 1.3, color: "#db392f" },
+    { id: "boss",    name: "首领",   desc: "会叫小僵尸出来",     size: 60, hp: 2859, speed: 50,  bite: 36, coin: 40, luck: 1, threat: 99, weight: 0,  color: "#a5122a", boss: true, every: 7, calls: 4,
       mini: { chance: 0.04, most: 1, hp: 0.5, coin: 0.5, size: 0.72 } },   // 最后两波起，每只「普通」有几成机会换成小一号的首领（0 = 关掉）, 同时最多几只, 血、金币、大小的倍数
     // 裂王：只有难度写了 split 的才有（现在是极限），一只，在最后一波。打死分成 into 只，血一直除，直到「没乘难度和人数的血」低于 until 的才真的死
     // coin 整只打完总共几个, shrink 每一层大小和伤害的倍数, quick 每一层速度的倍数, 重踩：stomp 伤害, reach 半径是身体几倍, windup 预告几秒, every 隔几秒, stompers 前几层会踩
-    { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 18150, speed: 46, bite: 30, coin: 120, luck: 1, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
+    { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 19058, speed: 46, bite: 30, coin: 120, luck: 1, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
       into: 2, until: 605, shrink: 0.8, quick: 1.1, stomp: 24, reach: 2.4, windup: 0.8, every: 4, stompers: 4 }
   ],
-  smallCoin: { coin: 1, luck: 0.15 },                        // 小只的（分裂出来的、首领叫出来的）：给几个金币、几成机会
+  smallCoin: { coin: 1, luck: 0.25 },                        // 小只的（分裂出来的、首领叫出来的）：给几个金币、几成机会
   maxZombies: 110,                                          // 一个人玩时，场上最多同时几只（再多就排队）
   perPlayer: { hp: 0.15, room: 30 },   // 多人：每多一个人，护送路上的僵尸血多几成, 场上最多多几只；其他的每个难度自己写，看下面 levels 的 join
 
@@ -1108,16 +1108,16 @@ const CONFIG = {
 
   // ---------- 难度 ----------  （这里是一个人玩的数字，人多了照每一行的 join 再加）num 现在没用到, waves 发狂后有几波, burst 第一波冲出来几只, grow 每一波多几只, waveTime 一波几秒, hp 僵尸血量倍数, speed 速度倍数, bosses 几个首领, pay 撤离奖励倍数
   levels: [
-    { id: "easy",   name: "简单", num: 1.5, walk: 0.9, trickle: 1.3 / 1.2, board: 0.67, waves: 4, burst: 15, grow: 5, late: 3, waveTime: 18, hp: 1, speed: 1, bosses: 1, pay: 1, kill: 1,   join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, tough: 0, walk: 0.5 } },
-    { id: "normal", name: "普通", num: 1.15, walk: 0.6, trickle: 1 / 1.2, board: 0.87, waves: 6, burst: 25, grow: 8, late: 4, waveTime: 18, hp: 1.3, speed: 1,    bosses: 3, pay: 1.8, kill: 1.1, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, tough: 1, walk: 0.8 } },
-    { id: "hard",   name: "困难", num: 1.15, walk: 0.5, trickle: 0.7 / 1.2, board: 0.87, waves: 8, burst: 30, grow: 9, late: 5, waveTime: 18, hp: 1.4, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, tough: 1.5, walk: 1 } },
-    { id: "extreme", name: "极限", num: 1.495, walk: 0.4, trickle: 0.4 / 1.2, board: 0.67, waves: 10, burst: 55, grow: 15, late: 6, waveTime: 18, hp: 2, speed: 1.15, bosses: 9, split: true, pay: 3.5, kill: 1.3, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, tough: 1.8, walk: 1 } }
+    { id: "easy",   name: "简单", num: 1.5, walk: 0.9 / 1.05, trickle: 1.3 / 1.2 / 1.05, board: 0.67, waves: 4, burst: 15.75, grow: 5.25, late: 3, waveTime: 18, hp: 1, speed: 1, bosses: 1, pay: 1, kill: 1,   join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, tough: 0, walk: 0.5 } },
+    { id: "normal", name: "普通", num: 1.15, walk: 0.6 / 1.05, trickle: 1 / 1.2 / 1.05, board: 0.87, waves: 6, burst: 26.25, grow: 8.4, late: 4, waveTime: 18, hp: 1.3, speed: 1,    bosses: 3, pay: 1.8, kill: 1.1, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, tough: 1, walk: 0.8 } },
+    { id: "hard",   name: "困难", num: 1.15, walk: 0.5 / 1.05, trickle: 0.7 / 1.2 / 1.05, board: 0.87, waves: 8, burst: 31.5, grow: 9.45, late: 5, waveTime: 18, hp: 1.4, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, tough: 1.5, walk: 1 } },
+    { id: "extreme", name: "极限", num: 1.495, walk: 0.4 / 1.05, trickle: 0.4 / 1.2 / 1.05, board: 0.67, waves: 10, burst: 57.75, grow: 15.75, late: 6, waveTime: 18, hp: 2, speed: 1.15, bosses: 9, split: true, pay: 3.5, kill: 1.3, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, tough: 1.8, walk: 1 } }
   ],
   // split 最后一波的首领换成裂王，赢了拿碎片；没写就是普通的首领
   // join 多人加成，都是一个人的数字再加几成（.5 = 多 50%）：num 防守的数量, hp 防守的血，各写三个：[第 2 个人, 第 3 个人, 第 4 个人] 进来各加多少（四个人 = 1 + 三个加起来）
   //   boss 首领和裂王的血, tough 防守时厉害的种类（threat 4 以上）多常来, walk 护送路上来得多快：每多一个人加多少
   // late 冲撞和肉多（threat 5）从第几波开始出；没写就是最后两波
-  // walk 护送路上隔几秒来一只, trickle 防守时补充的间隔（游戏里再乘 1.2，所以写 几秒 / 1.2）, board 现在没用到（上车时不来僵尸）；每波 waveTime 秒，最后一波全部打完救援车才来
+  // walk 护送路上隔几秒来一只, trickle 防守时补充的间隔（游戏里再乘 1.2，所以写 几秒 / 1.2；后面的 / 1.05 是多半成）, board 现在没用到（上车时不来僵尸）；每波 waveTime 秒，最后一波全部打完救援车才来
 
   // ---------- 金币 ----------
   coins: { perHostage: 130, allSafeBonus: 130, winKeep: 1, loseKeep: 1 }, // 每救出一个人质, 全部救出再加, 赢/输时打僵尸的金币留几成；难度的 pay 只乘撤离奖励
@@ -1447,9 +1447,9 @@ const KIT = {
 /* ==================== 子弹：除了最开始的手枪，都要用金币买 ====================
    一包 n 颗，price 金币。带进局里的子弹 = 存档里的；局里也可以花身上的金币买一包（买的那包一样记在自己花的钱里） */
 CONFIG.ammo = {
-  glock: { n: 130, price: 3 }, deagle: { n: 28, price: 3 },
-  smg: { n: 90, price: 6 }, shotgun: { n: 12, price: 3 }, sniper: { n: 10, price: 4 }, rocket: { n: 1, price: 1, gift: 3 },   // gift 送的时候一份算几包
-  flame: { n: 120, price: 7 }, ice: { n: 60, price: 5 }, shock: { n: 20, price: 5 }, gatling: { n: 150, price: 5 }
+  glock: { n: 165, price: 3 }, deagle: { n: 35, price: 3 },
+  smg: { n: 115, price: 6, gift: 90 }, shotgun: { n: 15, price: 3 }, sniper: { n: 25, price: 8, gift: 10 }, rocket: { n: 5, price: 4, gift: 3 },   // gift 送的时候一份有几颗，没写就是一包
+  flame: { n: 150, price: 7 }, ice: { n: 75, price: 5 }, shock: { n: 25, price: 5 }, gatling: { n: 190, price: 5 }
 };
 CONFIG.options.push({ id: "autoAmmo", name: "没子弹自动买", kind: "switch", def: true });
 // 局里每把枪：q.ammo 弹匣里, q.res 弹匣外面（null = 不用钱）, q.all 房主说一共还有几颗（只有加入的人有）
@@ -1461,7 +1461,7 @@ const AMMO = {
     if (KIT.free(id)) return null; const a = CONFIG.ammo[id] || { n: 30, price: 10 }, k = CONFIG.abil[char] && CONFIG.abil[char].ammo;
     return k ? { ...a, price: Math.ceil(a.price * k - 1e-6) } : a;
   },
-  gift(id, k) { const a = AMMO.pack(id); return a ? a.n * (a.gift || 1) * k : 0; },   // 送 k 份有几颗
+  gift(id, k) { const a = AMMO.pack(id); return a ? (a.gift || a.n) * k : 0; },   // 送 k 份有几颗
   top(id) { return (CONFIG.ammo[id] && CONFIG.ammo[id].top) || KIT.TOP; },   // 最多能带几颗
   all(q) { return q.res === null || q.res === undefined ? null : q.res + q.ammo; },
   // 开局：带来的子弹先装弹匣（q.res 先放全部）
@@ -1495,7 +1495,7 @@ const AMMO = {
     const E = g.extra, a = AMMO.pack(q.id, g.p.char), join = AMMO._join(g);
     if (GAME.money(g) >= a.price && (typeof APP === "undefined" || APP.opt("autoAmmo") !== false)) {
       if (join && NET.now() - (SYNC._G.askAt || -1e9) < AMMO._WAIT) return false;
-      AMMO.ask(g, q, Math.min(Math.ceil(byId(CONFIG.guns, q.id).mag / a.n), Math.floor(GAME.money(g) / a.price)));   // 火箭一颗一颗卖，自动买就买满一个弹匣
+      AMMO.ask(g, q, Math.min(Math.ceil(byId(CONFIG.guns, q.id).mag / a.n), Math.floor(GAME.money(g) / a.price)));   // 一包不够一个弹匣，就买够一个弹匣
       if (q.res > 0) return true; if (join) return false;
     }
     if (inp.fire && !E.dry) { E.dry = true; GAME.emit(g, "nobuild", { why: "没子弹了" }); }
@@ -3567,8 +3567,8 @@ CONFIG.guns.push(
   { id: "scar", name: "SCAR",
     intro: { what: "又稳又准的步枪", good: "远处打一排僵尸", weak: "步枪里火力最小" },
     price: 340, dmg: 58.6, rate: 4.8, mag: 20, reload: 1.6, pellets: 1, spread: 0.018, speed: 1150, range: 900, pierce: 3, blast: 0, push: 5, auto: true });
-CONFIG.ammo.ak = { n: 40, price: 5 };
-CONFIG.ammo.scar = { n: 40, price: 4 };
+CONFIG.ammo.ak = { n: 50, price: 5 };
+CONFIG.ammo.scar = { n: 50, price: 4 };
 CONFIG.atts.ak = [
   { id: "comp",   name: "枪口器", desc: "更准",           prices: [65, 95, 135], mul: { spread: -0.12 } },
   { id: "ap",     name: "钢芯弹", desc: "有时多穿一只",   prices: [75, 110, 155], plus: { thru: 0.12 } },
@@ -3590,16 +3590,16 @@ CONFIG.atts.scar = [
 /* ==================== 两把散弹枪 ====================
    分裂散弹枪：一枪 10 颗，主弹头打两只、分两次。第一只：主弹头照样往前（满伤害），两边各多一颗；第二只：主弹头停下，分三颗（往前、两边）。
      分出来的伤害一半，不穿、不再分，也不会又打中主弹头打过的那几只。一群最强，弹匣小、换弹久。
-   五连喷：按一下连喷 5 次，每次 30 颗小弹丸，不穿；再停一下。rate 是平均每秒几喷（一组 5 喷刚好用 5 份时间），所以升级和强化卡照常算。贴脸很痛，停的时候和换弹很久。
+   五连喷：按一下连喷 5 次，每次 30 颗小弹丸，不穿；再停一下。rate 是平均每秒几喷（一组 5 喷刚好用 5 份时间），所以升级和强化卡照常算。贴脸很痛，喷完要停一下。
    弹匣：每级加一半，10 → 每级 +5，永远是 5 的倍数 */
 CONFIG.guns.push(
   { id: "splitgun", name: "分裂散弹枪",
     intro: { what: "一颗打两只，每打中就分裂", good: "打挤成一团的僵尸", weak: "弹匣小，换弹慢", note: "分出来的弹丸没算" },
     price: 260, dmg: 24, rate: 1.3, mag: 5, reload: 2.0, pellets: 10, spread: 0.17, speed: 760, range: 420, pierce: 1, blast: 0, push: 7, auto: true },
   { id: "burstgun", name: "五连喷",
-    intro: { what: "连喷五次，每次三十颗", good: "贴脸一下子打很痛", weak: "打不穿，打不远，换弹久", note: "弹丸全部打中才有" },
-    price: 340, dmg: 5.2, rate: 5,    mag: 10, reload: 2.6, pellets: 30, spread: 0.3, speed: 760, range: 320, pierce: 0, blast: 0, push: 0.8, auto: true });
-Object.assign(CONFIG.ammo, { splitgun: { n: 10, price: 3 }, burstgun: { n: 35, price: 4 } });
+    intro: { what: "连喷五次，每次三十颗", good: "贴脸一下子打很痛", weak: "打不穿，也打不远", note: "弹丸全部打中才有" },
+    price: 340, dmg: 5.2, rate: 5,    mag: 10, reload: 1.7, pellets: 30, spread: 0.3, speed: 760, range: 320, pierce: 0, blast: 0, push: 0.8, auto: true });
+Object.assign(CONFIG.ammo, { splitgun: { n: 25, price: 6, gift: 10 }, burstgun: { n: 55, price: 5, gift: 35 } });
 
 GUNS._kind.splitgun = {
   HALF: 0.5,     // 分出来的剩几成伤害
@@ -3668,7 +3668,7 @@ CONFIG.guns.push(
   { id: "ump", name: "UMP",
     intro: { what: "每颗较重的冲锋枪", good: "打得准，推得动僵尸", weak: "弹匣小，带的子弹少" },
     price: 180, dmg: 36.06, rate: 6.5, mag: 18, reload: 1.85, pellets: 1, spread: 0.05, speed: 800, range: 640, pierce: 1, blast: 0, push: 6, auto: true });
-Object.assign(CONFIG.ammo, { uzi: { n: 140, price: 5 }, ump: { n: 40, price: 5, top: 360 } });   // top：UMP 最多带 360 颗
+Object.assign(CONFIG.ammo, { uzi: { n: 175, price: 5 }, ump: { n: 50, price: 5, top: 360 } });   // top：UMP 最多带 360 颗
 CONFIG.atts.uzi = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [55, 85, 120], mul: { spread: -0.07 } },
   { id: "stock", name: "折叠托", desc: "走动时更准",     prices: [50, 75, 105], plus: { steady: 0.12 } },
@@ -3695,7 +3695,7 @@ CONFIG.guns.push(
   { id: "m4",  name: "M4",
     intro: { what: "射得快又准的步枪", good: "远处连射，又能穿透", weak: "推不动，很快打空" },
     price: 320, dmg: 32.9, rate: 9.5, mag: 30,  reload: 1.7, pellets: 1, spread: 0.022, speed: 1100, range: 880, pierce: 2, blast: 0, push: 3, auto: true });
-Object.assign(CONFIG.ammo, { p90: { n: 120, price: 5 }, m4: { n: 60, price: 4 } });
+Object.assign(CONFIG.ammo, { p90: { n: 150, price: 5 }, m4: { n: 75, price: 4 } });
 CONFIG.atts.p90 = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [60, 90, 130], mul: { spread: -0.09 } },
   { id: "ap",    name: "尖头弹", desc: "有时多穿一只",   prices: [75, 110, 150], plus: { thru: 0.15 } },
@@ -3903,7 +3903,7 @@ CONFIG.guns.push(
     intro: { what: "放机器人去追炸僵尸", good: "不用瞄准，会自己绕墙", weak: "刚放出来不会马上炸", note: "旁边被炸到的没算", range: "自己跑去找" },
     special: true, power: "每只会炸两次", price: 9999, dmg: 150, rate: 0.9, mag: 5, reload: 2.2, pellets: 2, spread: 0, speed: 0, range: 700, pierce: 0, blast: 115, push: 0, auto: true }
 );
-Object.assign(CONFIG.ammo, { laser: { n: 20, price: 4 }, hole: { n: 3, price: 3 }, chain: { n: 60, price: 5 }, gas: { n: 4, price: 3 }, bot: { n: 5, price: 3 } });
+Object.assign(CONFIG.ammo, { laser: { n: 25, price: 4 }, hole: { n: 5, price: 4, gift: 3 }, chain: { n: 75, price: 5 }, gas: { n: 5, price: 3 }, bot: { n: 15, price: 7, gift: 5 } });
 const SPEC = {
   on: {},
   K: ["hole", "gas", "bot"],      // 地上的东西有哪几种（送的时候用号码）
@@ -4196,7 +4196,7 @@ CONFIG.guns.push({ id: "gren", name: "榴弹枪",
     intro: { what: "抛出去落地炸一片", good: "越过路障炸一整群", weak: "贴近打不到，换弹很久", note: "炸到的每只都扣这么多" },
     price: 620, dmg: 250, rate: 1.25, mag: 3, reload: 4.5, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 72, push: 0, auto: true, min: 184 });
 for (const k of CONFIG.gunKinds || []) if (k[1].includes("rocket")) k[1].push("gren");   // 商店里放在「狙击和重枪」
-CONFIG.ammo.gren = { n: 5, price: 5 };
+CONFIG.ammo.gren = { n: 5, price: 4 };
 CONFIG.atts.gren = [
   { id: "big",   name: "大弹头", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
   { id: "shard", name: "碎片弹", desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
@@ -4362,7 +4362,7 @@ CONFIG.guns.push({ id: "mine", name: "地雷枪",
     price: 580, dmg: 275, rate: 1.25, mag: 3, reload: 4, pellets: 1, spread: 0, speed: 520, range: 336, pierce: 0, blast: 80, push: 0, auto: true,
     min: 40, arm: 1, sense: 16, most: 8, life: 90 });
 for (const k of CONFIG.gunKinds || []) if (k[1].includes("rocket")) k[1].push("mine");   // 商店里放在「狙击和重枪」
-CONFIG.ammo.mine = { n: 4, price: 4 };
+CONFIG.ammo.mine = { n: 5, price: 4 };
 CONFIG.atts.mine = [
   { id: "big",   name: "大药包", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
   { id: "shard", name: "钢珠",   desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
@@ -4406,7 +4406,7 @@ SPEC.on.mine = {
 CONFIG.guns.push({ id: "napalm", name: "燃烧弹枪", price: 450, dmg: 273, rate: 0.8, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 560, range: 560, pierce: 0, blast: 0, push: 0, auto: true,
   pool: 72, last: 4, most: 6, tough: 0.5,
   intro: { what: "把一块地烧上 4 秒", good: "守门口，走过的都着火", weak: "打单只弱，首领只痛一半", note: "秒伤是站在火里的每一只" } });
-CONFIG.ammo.napalm = { n: 5, price: 5 };
+CONFIG.ammo.napalm = { n: 5, price: 4 };
 for (const k of CONFIG.gunKinds || []) if (k[0] === "火冰电") k[1].push("napalm");
 CONFIG.spec.cap.blaze = byId(CONFIG.guns, "napalm").most;
 CONFIG.atts.napalm = [
@@ -4457,7 +4457,7 @@ SPEC.on.blaze = {
    wide 光有多粗（半径）；brace 配件：蓄力时少慢几成 */
 CONFIG.guns.push({ id: "rail", name: "电磁炮", price: 600, dmg: 677, rate: 0.6, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 1300, pierce: 99, blast: 0, push: 16, auto: true, wide: 7,
   intro: { what: "按住蓄力，放开射一道光", good: "打穿一整排，肉多的最怕它", weak: "蓄力时走得很慢", note: "秒伤是每次都蓄满才有的" } });
-CONFIG.ammo.rail = { n: 5, price: 6 };
+CONFIG.ammo.rail = { n: 13, price: 12, gift: 5 };
 for (const k of CONFIG.gunKinds || []) if (k[0] === "狙击和重枪") k[1].push("rail");
 CONFIG.atts.rail = [
   { id: "coil",  name: "粗线圈", desc: "光变粗，更容易打中", prices: [90, 140, 200], plus: { wide: 1.5 } },
@@ -4809,7 +4809,7 @@ Object.assign(ZOMBIES, {
     return small ? { hp: d.hp * K.childHp, r: d.size * K.childSize, sp: d.speed * K.childSpeed, bite: d.bite / 2, ...CONFIG.smallCoin }
       : { hp: d.hp, r: d.size, sp: d.speed, bite: d.bite, coin: d.coin, luck: d.luck };
   },
-  layers(d) { let n = 1; for (let h = d.hp; h >= d.until; h /= d.into) n++; return n; },   // 总共几层（18150 → 6 层）
+  layers(d) { let n = 1; for (let h = d.hp; h >= d.until; h /= d.into) n++; return n; },   // 总共几层（19058 → 6 层）
 
   // 死了：分成两只。不看场上上限，分出来的一定要出来
   _part(g, z, d) {
