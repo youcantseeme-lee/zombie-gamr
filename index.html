@@ -52,6 +52,18 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px var(--pad);background:var(--ground)}
 .bar.top{background:none;padding-top:16px}
 
+/* 全屏按钮：选单每个画面都在右上角（.fs），暂停时一颗大的，打的时候一颗小的 */
+[data-act=full] i{display:inline-block;width:16px;height:14px;vertical-align:-2px;margin-right:7px;background:
+  linear-gradient(currentColor 0 0) 0 0/6px 2px,linear-gradient(currentColor 0 0) 0 0/2px 6px,linear-gradient(currentColor 0 0) 100% 0/6px 2px,linear-gradient(currentColor 0 0) 100% 0/2px 6px,
+  linear-gradient(currentColor 0 0) 0 100%/6px 2px,linear-gradient(currentColor 0 0) 0 100%/2px 6px,linear-gradient(currentColor 0 0) 100% 100%/6px 2px,linear-gradient(currentColor 0 0) 100% 100%/2px 6px;background-repeat:no-repeat}
+.fs{flex:none;font-size:16px;min-height:38px;padding:0 12px;white-space:nowrap}
+.fs:not(.in),#bigFull:not(.in),#hudFull{background:var(--gold);color:var(--bar)}
+#menu>.fs{position:absolute;right:var(--pad);top:clamp(18px,4vh,40px);z-index:1}
+#blockChar{position:relative}#blockChar>.fs{position:absolute;right:0;top:0}
+#bigFull{min-height:56px;font-size:22px}
+@media(min-width:561px){#menuTop{padding-right:calc(var(--pad) + 124px)}}
+@media(max-width:560px){.bar.top .fs span{display:none}.bar.top .fs i{margin:0}}
+
 /* 开始画面：像海报，灯光照着一排僵尸 */
 #menu{overflow-y:auto}
 #menuTop{flex:none;padding:clamp(18px,4vh,40px) var(--pad) 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 24px}
@@ -348,6 +360,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #hudRight{position:absolute;right:12px;top:8px;display:flex;gap:8px}
 #hudRight .coin{height:28px;background:var(--bar);padding:0 10px;line-height:28px}
 #hudRight .coin i{display:inline-block;width:14px;height:14px;margin-right:6px;border:4px solid var(--gold);background:#a8791f;border-radius:50%}
+#hudFull{height:36px;min-height:0;padding:0 10px;font-size:15px}#hudFull b{margin-left:2px;padding:0 5px;background:#231b2030}
 #pauseBtn{position:relative;width:44px;height:36px;min-height:0;padding:0;font-size:16px}
 #pauseBtn::before{content:"";position:absolute;left:15px;top:50%;width:14px;height:16px;margin-top:-8px;border:solid var(--ink);border-width:0 5px}
 #pauseBtn::after{content:"";position:absolute;inset:-8px}   /* 看起来小，可是旁边一点也按得到 */
@@ -466,6 +479,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
   #hudRight{right:8px;top:5px;gap:6px}
   #hudRight .coin{height:24px;line-height:24px;margin-top:27px;padding:0 8px}
   #pauseBtn{height:44px}
+  #hudFull{position:absolute;right:0;top:56px}#hudFull span{display:none}#hudFull i{margin-right:4px}
 }
 /* 手机横放：高度很少 */
 @media(max-height:480px) and (min-width:540px){
@@ -585,6 +599,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
     <div id="goal"><span id="goalText">先找到人质</span><b id="goalTime" aria-label="这波还有几秒"></b><div id="goalBar"><i id="goalIn"></i></div></div>
     <div id="hudRight">
       <span class="coin" aria-label="金币"><i></i><b id="hudCoins">0</b></span>
+      <button id="hudFull" class="pc" data-act="full" type="button" hidden><i></i><span>全屏</span> <b></b></button>
       <button id="pauseBtn" type="button" aria-label="暂停"></button>
     </div>
     <!-- 左下角：小提示、新僵尸、枪、子弹、路障和炮台 -->
@@ -601,6 +616,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
   </div>
 
   <section class="screen" id="menu" data-screen="menu" tabindex="-1">
+    <button class="fs" data-act="full" type="button" hidden><i></i><span>全屏</span></button>
     <div id="menuTop">
       <div id="menuHead">
         <h1>圆圈僵尸</h1>
@@ -623,7 +639,6 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
         <button data-act="guns" id="gunsBtn" type="button" aria-haspopup="dialog">武器图鉴</button>
         <button data-act="guide" type="button">僵尸图鉴</button>
         <button data-act="keys" type="button">设置</button>
-        <button class="pc" data-act="full" type="button" hidden>全屏</button>
       </div>
       <p class="soft pc" id="menuKeys"></p>
       <p class="soft phone">左边摇杆走，右边摇杆瞄准开枪</p>
@@ -641,7 +656,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
 
   <section class="screen" data-screen="pick" id="pick" tabindex="-1" hidden>
     <div class="scroll">
-      <div class="block" id="blockChar"><h2>角色</h2><div class="opts" id="optChar"></div></div>
+      <div class="block" id="blockChar"><h2>角色</h2><div class="opts" id="optChar"></div><button class="fs" data-act="full" type="button" hidden><i></i><span>全屏</span></button></div>
       <div class="block" id="blockMap"><h2>地图</h2><div class="opts" id="optMap"></div></div>
       <div id="pickSide">
         <div class="block" id="blockLevel"><h2>难度（× 是金币倍数）</h2><div class="opts" id="optLevel"></div></div>
@@ -660,6 +675,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
       <h2>商店</h2>
       <span id="shopMsg" role="status"></span>
       <span class="coin shard" hidden>碎片 <b data-shards>0</b></span><span class="coin">金币 <b data-coins>0</b></span>
+      <button class="fs" data-act="full" type="button" hidden><i></i><span>全屏</span></button>
     </div>
     <div id="shopTabs" role="group" aria-label="商店分类"></div>
     <div class="scroll" id="shopList"></div>
@@ -670,7 +686,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
   </section>
 
   <section class="screen" data-screen="lobby" id="lobby" tabindex="-1" hidden>
-    <div class="bar top"><h2>多人一起玩</h2><span class="coin">金币 <b data-coins>0</b></span></div>
+    <div class="bar top"><h2>多人一起玩</h2><span class="coin">金币 <b data-coins>0</b></span><button class="fs" data-act="full" type="button" hidden><i></i><span>全屏</span></button></div>
     <p id="lobMsg" role="status"></p>
     <div class="scroll">
       <div id="lobOut">
@@ -692,7 +708,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
   </section>
 
   <section class="screen" data-screen="guide" id="guide" tabindex="-1" hidden>
-    <div class="bar top"><h2>僵尸图鉴</h2><span class="soft">越大越红，越强</span></div>
+    <div class="bar top"><h2>僵尸图鉴</h2><span class="soft">越大越红，越强</span><button class="fs" data-act="full" type="button" hidden><i></i><span>全屏</span></button></div>
     <div class="scroll" id="guideList"></div>
     <div class="bar"><button class="go" data-main data-act="menu" type="button">返回</button></div>
   </section>
@@ -708,14 +724,14 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
     <div id="pauseMain">
       <h2>暂停了</h2>
       <button class="go" data-main data-act="resume" type="button">继续</button>
+      <button id="bigFull" data-act="full" type="button" hidden><i></i><span>全屏</span></button>
       <button id="muteBtn" type="button">声音：开</button>
-      <button class="pc" data-act="full" type="button" hidden>全屏</button>
       <button data-act="keys" type="button">设置</button>
       <button data-act="quit" type="button">放弃这局（金币留着）</button>
     </div>
     <dl class="pc keys">
       <dt id="kWalk"></dt><dd>走路</dd><dt>鼠标</dt><dd>瞄准</dd><dt id="k_fire"></dt><dd>开枪，可以按住</dd><dt id="k_reload"></dt><dd>换弹</dd>
-      <dt id="kGun"></dt><dd>选枪</dd><dt id="kNext"></dt><dd>换下一把、上一把</dd><dt id="k_wall"></dt><dd id="kWho"></dd><dt id="k_skill"></dt><dd>角色能力</dd><dt id="k_buy"></dt><dd>买炮台</dd><dt id="k_nade"></dt><dd>丢手雷</dd><dt id="k_molo"></dt><dd>丢燃烧瓶</dd><dt id="k_kit"></dt><dd>用急救包</dd><dt id="k_ammo"></dt><dd>买子弹</dd><dt id="k_pause"></dt><dd>暂停</dd>
+      <dt id="kGun"></dt><dd>选枪</dd><dt id="kNext"></dt><dd>换下一把、上一把</dd><dt id="k_wall"></dt><dd id="kWho"></dd><dt id="k_skill"></dt><dd>角色能力</dd><dt id="k_buy"></dt><dd>买炮台</dd><dt id="k_nade"></dt><dd>丢手雷</dd><dt id="k_molo"></dt><dd>丢燃烧瓶</dd><dt id="k_kit"></dt><dd>用急救包</dd><dt id="k_ammo"></dt><dd>买子弹</dd><dt id="k_pause"></dt><dd>暂停</dd><dt data-full id="k_full"></dt><dd data-full>全屏</dd>
     </dl>
     <dl class="phone keys">
       <dt>左边摇杆</dt><dd>走路</dd><dt>右边摇杆</dt><dd>瞄准和开枪</dd><dt>旁边按钮</dt><dd>换枪、换弹、炮台、能力</dd>
@@ -723,7 +739,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
   </section>
 
   <section class="screen" data-screen="keys" id="keys" tabindex="-1" hidden>
-    <div class="bar top"><h2>设置</h2></div>
+    <div class="bar top"><h2>设置</h2><button class="fs" data-act="full" type="button" hidden><i></i><span>全屏</span></button></div>
     <div class="scroll" id="setAll">
       <div id="optList"></div>
       <p id="keysMsg" class="pc" role="status"></p>
@@ -8958,8 +8974,8 @@ const INPUT = {
     ["fire", "开枪", "Mouse0"], ["reload", "换弹", "KeyR"], ["next", "下一把枪", "WheelDown"], ["prev", "上一把枪", "WheelUp"],
     ["gun1", "第 1 把枪", "Digit1"], ["gun2", "第 2 把枪", "Digit2"], ["gun3", "第 3 把枪", "Digit3"],
     ["wall", "放路障（" + CHARS_WITH("wall") + "）", "KeyQ"], ["skill", "角色能力", "KeyE"], ["buy", "买炮台", "KeyF"],
-    ["nade", "丢手雷", "KeyG"], ["molo", "丢燃烧瓶", "KeyT"], ["kit", "用急救包", "KeyC"], ["ammo", "买子弹", "KeyV"], ["pause", "暂停", "KeyP"]],
-  _NEW: ["buy", "nade", "molo", "kit", "ammo"],   // 比较后来才加的动作：旧存档里没有
+    ["nade", "丢手雷", "KeyG"], ["molo", "丢燃烧瓶", "KeyT"], ["kit", "用急救包", "KeyC"], ["ammo", "买子弹", "KeyV"], ["pause", "暂停", "KeyP"], ["full", "全屏", "KeyB"]],
+  _NEW: ["buy", "nade", "molo", "kit", "ammo", "full"],   // 比较后来才加的动作：旧存档里没有
   // 固定的备用键：没有被绑给别的动作时一直能用
   _SPARE: { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Space: "fire", Escape: "pause", WheelDown: "next", WheelUp: "prev",
     Numpad1: "gun1", Numpad2: "gun2", Numpad3: "gun3" },
@@ -9137,6 +9153,7 @@ const INPUT = {
     else if (a === "fire") { if (!again) INPUT._tap = true; if (!code.startsWith("Wheel")) INPUT._keys.add(code); }
     else if (again) return true;
     else if (a === "pause") APP.pause();
+    else if (a === "full") FULL.want();
     else if (a === "next" || a === "prev") o.wheel = a === "next" ? 1 : -1;
     else if (a.startsWith("gun")) o.gun = a[3] - 1;
     else o[a] = true;
@@ -9307,6 +9324,8 @@ const FULL = {
   auto() { if (!FULL._no && !UI._coarse && !INPUT.isTouch && APP.opt("full")) FULL.enter(); },
   // 按钮：进去或出来
   flip() { if (FULL.on) { FULL._no = true; FULL.leave(); } else { FULL._no = false; FULL.enter(); } },
+  // 只进去，不出来（游戏里的小按钮和按键）
+  want() { if (!FULL.on) FULL.flip(); },
   // 游戏用到的键，加上会关网页、开新分页的 W、T、N。不锁 Tab 和 Windows 键，所以 Alt＋Tab 照样换视窗
   _list() { return [...new Set(["Escape", "KeyW", "KeyT", "KeyN", "KeyR", ...Object.keys(INPUT._map).filter(c => !/^(Mouse|Wheel)/.test(c))])]; },
   _hold() {
@@ -9318,7 +9337,13 @@ const FULL = {
     const mine = FULL._mine; FULL._mine = false; INPUT._calmAt = performance.now(); FULL._hold(); FULL.fresh();
     if (FULL.on) INPUT.relock(); else if (!mine && APP.mode === "play") APP.pause();   // 不小心离开全屏：先停下来
   },
-  fresh() { for (const b of document.querySelectorAll("[data-act=full]")) { b.hidden = !FULL.can; b.textContent = FULL.on ? "离开全屏" : "全屏"; } },
+  // 每颗按钮的字；这里不准全屏就全部藏起来。#hudFull（打的时候右上角）只在没有全屏时出现
+  fresh() {
+    const on = FULL.on, can = FULL.can, t = on ? "离开全屏" : "全屏";
+    for (const b of document.querySelectorAll("[data-act=full]")) { b.hidden = !can || on && b.id === "hudFull"; b.classList.toggle("in", on); b.querySelector("span").textContent = t; b.setAttribute("aria-label", t); }
+    for (const e of document.querySelectorAll("[data-full]")) e.hidden = !can;
+    document.querySelector("#hudFull b").textContent = INPUT.keys ? INPUT.label("full", true) : "";
+  },
   init() {
     document.addEventListener("fullscreenchange", FULL._change); FULL.fresh();
     // 开打、继续、选完卡：滑鼠马上锁回去；改过按键也重新锁一次键盘
@@ -9476,7 +9501,7 @@ const UI = {
       SAVE.data.muted = !SAVE.data.muted; SOUND.setMuted(SAVE.data.muted); SAVE.save(); UI._mute();
     });
     // 在按钮和画面上点、滑，不要传给开枪那边（不然会误开枪，也不能上下滚动）
-    const own = [...S.querySelectorAll(".screen"), UI._id("pauseBtn")];
+    const own = [...S.querySelectorAll(".screen"), UI._id("pauseBtn"), UI._id("hudFull")];
     for (const el of own) for (const k of ["pointerdown", "mousedown", "touchstart", "touchmove", "wheel"]) el.addEventListener(k, e => e.stopPropagation(), { passive: true });
     window.addEventListener("keydown", UI._key);
     requestAnimationFrame(UI._loop);
@@ -9493,6 +9518,7 @@ const UI = {
       if (m === "play") UI.app.pause(); else UI.app.resume();
       e.preventDefault(); return;
     }
+    if (INPUT._map[e.code] === "full" && m !== "play") { FULL.want(); e.preventDefault(); return; }   // 打的时候由 INPUT 管
     if (esc) {
       if (m === "keys") UI.app.closeKeys(); else if (["pick", "shop", "guide", "lobby"].includes(m)) UI._act("menu"); else if (m === "name") LOBBY.named(false); else return;
       e.preventDefault(); return;
@@ -9693,6 +9719,7 @@ const UI = {
   _keyTip: "点一行，再按你要的键（键盘或鼠标都可以）", _keyAsk: null, _keyMark: [],
   _buildKeys() {
     for (const [a, name] of INPUT.ACTS) {
+      if (a === "full" && !FULL.can) continue;
       const b = UI._el("button", "keyRow"); b.type = "button"; b.dataset.key = a; b.append(UI._el("span", "", name), UI._el("b"));
       b.addEventListener("click", () => UI._ask(a)); UI._id("keysList").append(b);
     }
@@ -9728,7 +9755,7 @@ const UI = {
     UI._text("menuKeys", many(walk, "") + " 走，鼠标瞄准，" + L("fire") + " 开枪，" + L("skill") + " 用能力，" + L("buy") + " 买炮台");
     UI._text("kWalk", many(walk, " ")); UI._text("kGun", same ? "1–" + guns.length : many(guns, " ")); UI._text("kNext", roll ? "滚轮" : L("next") + "、" + L("prev"));
     UI._text("kWho", "放路障（" + CHARS_WITH("wall") + "）");
-    for (const a of ["fire", "reload", "wall", "skill", "buy", "nade", "molo", "kit", "ammo", "pause"]) UI._text("k_" + a, L(a));
+    for (const a of ["fire", "reload", "wall", "skill", "buy", "nade", "molo", "kit", "ammo", "pause", "full"]) UI._text("k_" + a, L(a)); FULL.fresh();
   },
 
   // ---------- 选卡 ----------
@@ -10604,10 +10631,8 @@ const PHONE = {
   // ---------- 全屏 ----------
   // 在按下去的当下叫（载入地图要一两秒，等载入完才叫，有的浏览器就不准了）
   _press(a) { if (PHONE.touch && (["start", "resume", "begin"].includes(a) || a === "ready" && !LOBBY.ok)) FULL.auto(); },
-  _buttons() {   // 电脑用的两颗「全屏」按钮，手机也看得到：开始画面放在说明那一行，暂停时跟「声音」排一起，都不多占一排
-    if (!UI._coarse) return; for (const b of document.querySelectorAll("[data-act=full]")) b.classList.remove("pc");
-    const menu = document.querySelector("#menuEnd [data-act=full]"), stop = document.querySelector("#pauseMain [data-act=full]"), mute = UI._id("muteBtn");
-    if (menu) { menu.classList.add("small"); PHONE._line().append(menu); }
+  _buttons() {   // 暂停时「全屏」跟「声音」排一起，不多占一排（右上角那颗手机也看得到）
+    if (!UI._coarse) return; const stop = document.querySelector("#pauseMain [data-act=full]"), mute = UI._id("muteBtn");
     if (stop && mute) { const d = UI._el("div", "pair"); mute.before(d); d.append(mute, stop); }
   },
   _line() { const p = document.querySelector("#menuEnd p.phone"); if (p.parentNode.id === "phoneLine") return p.parentNode; const d = UI._el("div", "row"); d.id = "phoneLine"; p.before(d); d.append(p); return d; },
