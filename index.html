@@ -1468,9 +1468,9 @@ const KIT = {
 /* ==================== 子弹：除了最开始的手枪，都要用金币买 ====================
    一包 n 颗，price 金币。带进局里的子弹 = 存档里的；局里也可以花身上的金币买一包（买的那包一样记在自己花的钱里） */
 CONFIG.ammo = {
-  glock: { n: 165, price: 3 }, deagle: { n: 35, price: 3 },
-  smg: { n: 115, price: 6, gift: 90 }, shotgun: { n: 15, price: 3 }, sniper: { n: 25, price: 8, gift: 10 }, rocket: { n: 5, price: 4, gift: 3 },   // gift 送的时候一份有几颗，没写就是一包
-  flame: { n: 150, price: 7 }, ice: { n: 75, price: 5 }, shock: { n: 25, price: 5 }, gatling: { n: 190, price: 5 }
+  glock: { n: 275, price: 3, gift: 165 }, deagle: { n: 60, price: 3, gift: 35 },
+  smg: { n: 95, price: 3, gift: 90 }, shotgun: { n: 25, price: 3, gift: 15 }, sniper: { n: 26, price: 5, gift: 10 }, rocket: { n: 10, price: 5, gift: 3 },   // gift 送的时候一份有几颗，没写就是一包
+  flame: { n: 180, price: 5, gift: 150 }, ice: { n: 125, price: 5, gift: 75 }, shock: { n: 25, price: 3 }, gatling: { n: 190, price: 3 }
 };
 CONFIG.options.push({ id: "autoAmmo", name: "没子弹自动买", kind: "switch", def: true });
 // 局里每把枪：q.ammo 弹匣里, q.res 弹匣外面（null = 不用钱）, q.all 房主说一共还有几颗（只有加入的人有）
@@ -3593,8 +3593,8 @@ CONFIG.guns.push(
   { id: "scar", name: "SCAR",
     intro: { what: "又稳又准的步枪", good: "远处打一排僵尸", weak: "步枪里火力最小" },
     price: 340, dmg: 58.6, rate: 4.8, mag: 20, reload: 1.6, pellets: 1, spread: 0.018, speed: 1150, range: 900, pierce: 3, blast: 0, push: 5, auto: true });
-CONFIG.ammo.ak = { n: 50, price: 5 };
-CONFIG.ammo.scar = { n: 50, price: 4 };
+CONFIG.ammo.ak = { n: 50, price: 3 };
+CONFIG.ammo.scar = { n: 85, price: 4, gift: 50 };
 CONFIG.atts.ak = [
   { id: "comp",   name: "枪口器", desc: "更准",           prices: [65, 95, 135], mul: { spread: -0.12 } },
   { id: "ap",     name: "钢芯弹", desc: "有时多穿一只",   prices: [75, 110, 155], plus: { thru: 0.12 } },
@@ -3625,7 +3625,7 @@ CONFIG.guns.push(
   { id: "burstgun", name: "五连喷",
     intro: { what: "连喷五次，每次三十颗", good: "贴脸一下子打很痛", weak: "打不穿，也打不远", note: "弹丸全部打中才有" },
     price: 340, dmg: 5.2, rate: 5,    mag: 10, reload: 1.7, pellets: 30, spread: 0.3, speed: 760, range: 320, pierce: 0, blast: 0, push: 0.8, auto: true });
-Object.assign(CONFIG.ammo, { splitgun: { n: 25, price: 6, gift: 10 }, burstgun: { n: 55, price: 5, gift: 35 } });
+Object.assign(CONFIG.ammo, { splitgun: { n: 35, price: 5, gift: 10 }, burstgun: { n: 55, price: 3, gift: 35 } });
 
 GUNS._kind.splitgun = {
   HALF: 0.5,     // 分出来的剩几成伤害
@@ -3694,7 +3694,7 @@ CONFIG.guns.push(
   { id: "ump", name: "UMP",
     intro: { what: "每颗较重的冲锋枪", good: "打得准，推得动僵尸", weak: "弹匣小，带的子弹少" },
     price: 180, dmg: 36.06, rate: 6.5, mag: 18, reload: 1.85, pellets: 1, spread: 0.05, speed: 800, range: 640, pierce: 1, blast: 0, push: 6, auto: true });
-Object.assign(CONFIG.ammo, { uzi: { n: 175, price: 5 }, ump: { n: 50, price: 5, top: 360 } });   // top：UMP 最多带 360 颗
+Object.assign(CONFIG.ammo, { uzi: { n: 175, price: 3 }, ump: { n: 50, price: 3, top: 360 } });   // top：UMP 最多带 360 颗
 CONFIG.atts.uzi = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [55, 85, 120], mul: { spread: -0.07 } },
   { id: "stock", name: "折叠托", desc: "走动时更准",     prices: [50, 75, 105], plus: { steady: 0.12 } },
@@ -3721,7 +3721,7 @@ CONFIG.guns.push(
   { id: "m4",  name: "M4",
     intro: { what: "射得快又准的步枪", good: "远处连射，又能穿透", weak: "推不动，很快打空" },
     price: 320, dmg: 32.9, rate: 9.5, mag: 30,  reload: 1.7, pellets: 1, spread: 0.022, speed: 1100, range: 880, pierce: 2, blast: 0, push: 3, auto: true });
-Object.assign(CONFIG.ammo, { p90: { n: 150, price: 5 }, m4: { n: 75, price: 4 } });
+Object.assign(CONFIG.ammo, { p90: { n: 250, price: 5, gift: 150 }, m4: { n: 125, price: 4, gift: 75 } });
 CONFIG.atts.p90 = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [60, 90, 130], mul: { spread: -0.09 } },
   { id: "ap",    name: "尖头弹", desc: "有时多穿一只",   prices: [75, 110, 150], plus: { thru: 0.15 } },
@@ -3929,7 +3929,7 @@ CONFIG.guns.push(
     intro: { what: "放机器人去追炸僵尸", good: "不用瞄准，会自己绕墙", weak: "刚放出来不会马上炸", note: "旁边被炸到的没算", range: "自己跑去找" },
     special: true, power: "每只会炸两次", price: 9999, dmg: 150, rate: 0.9, mag: 5, reload: 2.2, pellets: 2, spread: 0, speed: 0, range: 700, pierce: 0, blast: 115, push: 0, auto: true }
 );
-Object.assign(CONFIG.ammo, { laser: { n: 25, price: 4 }, hole: { n: 5, price: 4, gift: 3 }, chain: { n: 75, price: 5 }, gas: { n: 5, price: 3 }, bot: { n: 15, price: 7, gift: 5 } });
+Object.assign(CONFIG.ammo, { laser: { n: 21, price: 2, gift: 25 }, hole: { n: 10, price: 5, gift: 3 }, chain: { n: 125, price: 5, gift: 75 }, gas: { n: 14, price: 5, gift: 5 }, bot: { n: 18, price: 5, gift: 5 } });
 const SPEC = {
   on: {},
   K: ["hole", "gas", "bot"],      // 地上的东西有哪几种（送的时候用号码）
@@ -4223,7 +4223,7 @@ CONFIG.guns.push({ id: "gren", name: "榴弹枪",
     intro: { what: "抛出去落地炸一片", good: "越过路障炸一整群", weak: "贴近打不到，换弹很久", note: "炸到的每只都扣这么多" },
     price: 620, dmg: 250, rate: 1.25, mag: 3, reload: 4.5, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 72, push: 0, auto: true, min: 184 });
 for (const k of CONFIG.gunKinds || []) if (k[1].includes("rocket")) k[1].push("gren");   // 商店里放在「狙击和重枪」
-CONFIG.ammo.gren = { n: 5, price: 4 };
+CONFIG.ammo.gren = { n: 10, price: 5, gift: 5 };
 CONFIG.atts.gren = [
   { id: "big",   name: "大弹头", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
   { id: "shard", name: "碎片弹", desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
@@ -4389,7 +4389,7 @@ CONFIG.guns.push({ id: "mine", name: "地雷枪",
     price: 580, dmg: 275, rate: 1.25, mag: 3, reload: 4, pellets: 1, spread: 0, speed: 520, range: 336, pierce: 0, blast: 80, push: 0, auto: true,
     min: 40, arm: 1, sense: 16, most: 8, life: 90 });
 for (const k of CONFIG.gunKinds || []) if (k[1].includes("rocket")) k[1].push("mine");   // 商店里放在「狙击和重枪」
-CONFIG.ammo.mine = { n: 5, price: 4 };
+CONFIG.ammo.mine = { n: 10, price: 5, gift: 5 };
 CONFIG.atts.mine = [
   { id: "big",   name: "大药包", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
   { id: "shard", name: "钢珠",   desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
@@ -4433,7 +4433,7 @@ SPEC.on.mine = {
 CONFIG.guns.push({ id: "napalm", name: "燃烧弹枪", price: 450, dmg: 273, rate: 0.8, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 560, range: 560, pierce: 0, blast: 0, push: 0, auto: true,
   pool: 72, last: 4, most: 6, tough: 0.5,
   intro: { what: "把一块地烧上 4 秒", good: "守门口，走过的都着火", weak: "打单只弱，首领只痛一半", note: "秒伤是站在火里的每一只" } });
-CONFIG.ammo.napalm = { n: 5, price: 4 };
+CONFIG.ammo.napalm = { n: 10, price: 5, gift: 5 };
 for (const k of CONFIG.gunKinds || []) if (k[0] === "火冰电") k[1].push("napalm");
 CONFIG.spec.cap.blaze = byId(CONFIG.guns, "napalm").most;
 CONFIG.atts.napalm = [
@@ -4484,7 +4484,7 @@ SPEC.on.blaze = {
    wide 光有多粗（半径）；brace 配件：蓄力时少慢几成 */
 CONFIG.guns.push({ id: "rail", name: "电磁炮", price: 600, dmg: 677, rate: 0.6, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 1300, pierce: 99, blast: 0, push: 16, auto: true, wide: 7,
   intro: { what: "按住蓄力，放开射一道光", good: "打穿一整排，肉多的最怕它", weak: "蓄力时走得很慢", note: "秒伤是每次都蓄满才有的" } });
-CONFIG.ammo.rail = { n: 13, price: 12, gift: 5 };
+CONFIG.ammo.rail = { n: 11, price: 6, gift: 5 };
 for (const k of CONFIG.gunKinds || []) if (k[0] === "狙击和重枪") k[1].push("rail");
 CONFIG.atts.rail = [
   { id: "coil",  name: "粗线圈", desc: "光变粗，更容易打中", prices: [90, 140, 200], plus: { wide: 1.5 } },
