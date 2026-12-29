@@ -1059,13 +1059,15 @@ const CONFIG = {
     intro: { what: "飞出去会爆炸的火箭", good: "爆炸很大，一炮炸一群", weak: "射得慢，换弹很久", note: "炸到旁边的没算" },
     price: 500, dmg: 312.5, rate: 0.9, mag: 3,  reload: 2.6, pellets: 1, spread: 0.01,  speed: 480,  range: 900,  pierce: 0, blast: 150, push: 20, auto: true }
   ],
-  // 升级：这里还是写以前那 5 级（每一级加多少、每一级的价钱），12_ten.js 会把每一级平均拆成 3 级，变成 15 级，升满一样强、总价一样
-  // 弹匣每级加一半，至少加 least 发，by = 哪把枪一次要多几颗；装弹时间每级快 0.18，满级约快一倍
+  // 升级：枪的四样，都是 15 级（12_ten.js 换算）。要调强弱、价钱只改这里：
+  //   each 一级加多少（0.1 = 每级 10%，升满 15 级 +150%）；cost 总价乘多少（1 = 照 prices，1.5 = 贵一半）
+  //   prices 是以前 5 级的价钱，一级拆成三份。弹匣没有 each：每 3 级加一半，至少加 least 发，by = 哪把枪一次要多几颗
+  //   装弹时间：每级快 6%，满级约快一倍
   upgrades: {
-    dmg:  { name: "伤害", add: 0.2,  prices: [60, 120, 220, 360, 550] },
-    rate: { name: "射速", add: 0.12, prices: [60, 120, 220, 360, 550] },
-    mag:  { name: "弹匣", add: 0.5, least: 2, by: { burstgun: 5 }, prices: [40, 80, 150, 250, 400] },
-    reload: { name: "装弹时间", add: 0.18, prices: [40, 80, 150, 250, 400] }
+    dmg:  { name: "伤害", each: 0.1, cost: 1.5, prices: [60, 120, 220, 360, 550] },
+    rate: { name: "射速", each: 0.04, cost: 1, prices: [60, 120, 220, 360, 550] },
+    mag:  { name: "弹匣", add: 0.5, least: 2, by: { burstgun: 5 }, cost: 1, prices: [40, 80, 150, 250, 400] },
+    reload: { name: "装弹时间", each: 0.06, cost: 1, prices: [40, 80, 150, 250, 400] }
   },
 
   // 设置画面里可以调的东西：range 是拉条（最小, 最大, 一格多少），switch 是开关；def 是原本的值。现在的值在 SAVE.data.opts
@@ -1361,7 +1363,8 @@ CONFIG.gunKinds = [["副枪", ["pistol", "glock", "deagle"]], ["冲锋枪", ["sm
    各个表里的 prices 还是写以前那 3 个（4 个）价钱，mul、plus、add 还是写「以前每一级加多少」，TEN.grow 会换算好。
    写 10 级、15 级或 1 级的不会动，照写的算。
 
-   15 级：以前 5 级的（枪的伤害、射速、弹匣、装弹时间，角色血量，人质防弹衣，炮台伤害）用 TEN.fine，每一级平均拆成 3 级：升满一样强、总价一样，以前的 k 级就是现在的 3k 级。
+   15 级：以前 5 级的（枪的伤害、射速、弹匣、装弹时间，角色血量，人质防弹衣，炮台伤害）用 TEN.fine，每一级平均拆成 3 级，以前的 k 级就是现在的 3k 级。
+   没写 each、cost 的升满一样强、总价一样；写了 each（现在的一级加多少）就照它算，写了 cost 就把价钱乘这么多。买过的级数不变，不用补钱。血量、防弹衣、炮台伤害的表也可以写。
    特别武器还是 5 级（用碎片升），一级等于这里的 3 级（48_spec.js 的 SPEC.per）
 
    以前买过的：换成「不会比以前弱」的最低一级（3 级的 1 2 3 → 3 5 7，4 级的 1 2 3 4 → 2 4 5 7），改了 strong 会自己重新算。
@@ -1382,11 +1385,12 @@ const TEN = {
     d.old = { n, s }; d.prices = C.price.map(k => last = Math.max(last + 5, Math.ceil(all * k / 5 - 1e-9) * 5));
     return d;
   },
-  // 5 级 → 15 级：parts 里的数字是「每一级加多少」，除以 3；一级的价钱拆成三份，越来越贵
+  // 5 级 → 15 级：parts 里的数字是「每一级加多少」，除以 3；一级的价钱拆成三份，越来越贵。each = 现在的一级加多少（代替 add），cost = 价钱乘多少
   fine(d, parts = [d]) {
-    if (d.prices.length !== 5) return d;
+    if (d.prices.length !== 5) return d; const { each, cost = 1 } = d; delete d.each; delete d.cost;
     for (const o of parts) for (const k in o) if (typeof o[k] === "number") o[k] /= 3;
-    d.old = { n: 5, s: 1 }; d.prices = d.prices.flatMap(p => { const a = Math.round(p / 3 * 0.9), b = Math.round(p / 3); return [a, b, p - a - b]; });
+    if (each) d.add = each;
+    d.old = { n: 5, s: 1 }; d.prices = d.prices.map(p => Math.round(p * cost)).flatMap(p => { const a = Math.round(p / 3 * 0.9), b = Math.round(p / 3); return [a, b, p - a - b]; });
     return d;
   },
   // 以前的 lv 级 → 现在几级；反过来：现在的 lv 级，用以前的级数写是几级（往小的算）
@@ -1431,12 +1435,12 @@ for (const k in CONFIG.upgrades) TEN.fine(CONFIG.upgrades[k]);   // 枪的四样
           atts = { "smg.grip": 几级 } 买过的配件；fit = { smg: ["grip", …] } 装着的（最多 KIT.FIT 个）；ammo = { smg: 几颗 }
    配件写在 CONFIG.atts.枪id = [{ id, name, desc, prices: [每级价钱], mul: { spread: -0.1 }, plus: { pierce: 1 } }]：
      （写以前三级的价钱和每一级加多少，48_ten.js 会一起换成十级，看 12_ten.js）
-     mul 每一级乘多少（-0.1 = 少一成）, plus 每一级加多少；可以改这把枪的任何数字，除了 伤害 射速 弹匣 装弹时间 这四样（那是升级管的）
+     mul 每一级乘多少（-0.1 = 少一成）, plus 每一级加多少；可以改这把枪的任何数字，除了 弹匣 装弹时间（那是升级管的）。加伤害、加射速的每把枪都有，在 49_uboost.js 一起做，别的配件不要再加
    带进一局的样子（opt.guns，照顺序就是 1 2 3 号）：{ 枪id: { dmg, rate, mag, reload 四样升级, att: { 配件id: 几级 }, ammo: 几颗（没写 = 不用钱）, spare: true（备用手枪，平常看不到） } } */
 CONFIG.atts = {};
 const KIT = {
   MAINS: 2, FIT: 3,
-  NO: ["dmg", "rate", "mag", "reload"],
+  NO: ["mag", "reload"],   // 配件不能改的
   side(id) { const d = byId(CONFIG.guns, id); return !!(d && (d.side || d.id === "pistol")); },
   free(id) { return id === "pistol"; },   // 只有最开始的手枪子弹不用钱
   att(gun, id) { return (CONFIG.atts[gun] || []).find(a => a.id === id); },
@@ -3269,8 +3273,9 @@ const GUNS = {
     if (!inp.fire && !(K && K.keep && K.keep(g, p)) || p.cool > 1e-9 || K && K.ready && !K.ready(g, p, s)) return;
     // 开枪（冷却用加的，按住时每秒发数才准）
     q.ammo--;
-    p.cool = Math.max(p.cool, -dt) + (K && K.gap ? K.gap(g, p, q, inp.count) : 1) / (s.rate * (1 + g.mods.rate) * ABIL.rate(p));
-    const k = s.pellets, one = s.spread / k, dmg = s.dmg * ABIL.dmg(p) * (1 + g.mods.dmg);
+    const R = s.rate * (1 + g.mods.rate) * ABIL.rate(p), fast = K && K.gap ? 1 : Math.max(1, R * dt);   // 一步最多射一发：乌兹、加特林装满加射速又拿两张「连发」会超过，多出来的算进伤害，才不会白升
+    p.cool = Math.max(p.cool, -dt) + (K && K.gap ? K.gap(g, p, q, inp.count) : 1) / R;
+    const k = s.pellets, one = s.spread / k, dmg = s.dmg * ABIL.dmg(p) * (1 + g.mods.dmg) * fast;
     if (K && K.fire) K.fire(g, p, q, s, dmg);
     else for (let i = 0; i < k; i++)                // 散弹平均分开，每颗再抖一点点
       GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a + ((i + 0.5) / k * 2 - 1) * s.spread * (k > 1 ? 1 : 0), dmg,
@@ -3574,7 +3579,7 @@ GUNS._kind.gatling = {
 </script>
 <script>
 /* ==================== 两把副枪：格洛克（快、散、轻）、沙鹰（慢、准、痛，穿 1 只） ====================
-   每秒伤害比基础手枪（99）高，满级 450 和 500（主枪大约 700 起） */
+   每秒伤害比基础手枪高，比主枪低（现在多少看武器图鉴） */
 CONFIG.guns.push(
   { id: "glock",  name: "格洛克",
     intro: { what: "射得很快的小手枪", good: "近处连射，换弹快", weak: "子弹会散，打不穿" },
@@ -3911,7 +3916,7 @@ CONFIG.spec = {
   cap: { hole: 2, gas: 4, bot: 8 }     // 每个玩家同时最多几个，多了旧的先没
 };
 // 一打多的强弱用 node tools/crowd.js 量：打五只、十只挤在一起的，要比最强的普通枪多一到三成；每把留一个弱点。改了普通枪记得再量
-// special: true = 特别武器；power = 满级的本事（商店里的字）。数字跟别的枪一样；没有配件
+// special: true = 特别武器；power = 满级的本事（商店里的字）。数字跟别的枪一样；配件只有加伤害、加射速（49_uboost.js）
 CONFIG.guns.push(
   { id: "laser", name: "反弹激光",
     intro: { what: "碰到墙会弹开的激光", good: "在房间、走道里乱弹", weak: "空旷的地方很弱", note: "弹回来再打中的没算" },
@@ -4279,7 +4284,7 @@ SPEC.on.gren = {
 Object.assign(byId(CONFIG.guns, "hole"), { dmg: 131, rate: 0.6, mag: 3, reload: 2.4,
   hole: { r: 160, life: 3, pull: 210, fat: 0.4, boss: 0.06, tough: 0.25, br: 160, boom: 2.5, tap: 0.2 } });
 GUNS._kind.hole = {
-  fire(g, p, q, s, dmg) { GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a, dmg, speed: s.speed, range: s.range, pierce: 0, push: 0, spread: s.spread, gun: q.id, from: "p", who: p.n || 0 }); },   // 打中第一只就停，不穿透
+  fire(g, p, q, s, dmg) { GUNS.shoot(g, { x: p.x, y: p.y, r: p.r, a: p.a, dmg: dmg * (1 + (s.fast || 0)), speed: s.speed, range: s.range, pierce: 0, push: 0, spread: s.spread, gun: q.id, from: "p", who: p.n || 0 }); },   // 打中第一只就停，不穿透。fast：加射速的配件让洞和毒雾扣得快几成（49_uboost.js）
   hit(g, b, z) { b.full = b.dmg; b.dmg *= byId(CONFIG.guns, b.gun)[b.gun].tap; },   // 真正的伤害在洞里（毒雾也用这个）
   land(g, b) {
     if (SPEC.guest(g)) return; const H = byId(CONFIG.guns, "hole").hole, at = MAPS.free(g.map, b.x, b.y, 16), q = g.p.guns.find(q => q.id === "hole");
@@ -4548,6 +4553,57 @@ GUNS._kind.rail = {
     if (L.door >= 0) DOORS.hit(g, L.door, hit);
   }
 };
+</script>
+<script>
+/* ==================== 每把枪都能装的两个配件：加伤害、加射速 ====================
+   （用户 12-29：「配件那些都可以装那个加射速伤害的」）要改强弱、价钱，只改 CONFIG.boost 这一段：
+     dmg、rate  每一级多几成（.03 = 3%，10 级一共 +30%）；两个一起装就两样都乘
+     levels     几级（最多 15，连线只送得了这么多）
+     price      比那把枪其他配件平均贵几倍
+     special    特别武器本来没有配件可以比，当成别的配件升满总共要这么多金币
+   不经过 12_ten.js 的换算，写多少就是多少。弹匣和装弹时间还是只有升级能改（KIT.NO）。
+   这个文件要排在全部枪（49_rail.js）后面：新加的枪放前面就会自己有这两个配件。
+   perSec 的枪（黑洞、毒雾）是放一团东西慢慢扣血：毒雾不叠，射得快没有用；黑洞会叠，射得快又会多过 30%。
+   所以这两把的加射速换成「扣血更快」（fast，49_hole.js 开枪时乘进去），刚好也是每级 3%。 */
+CONFIG.boost = { dmg: 0.03, rate: 0.03, levels: 10, price: 2, special: 1000 };
+const BOOST = {
+  IDS: ["power", "rapid"],
+  // 十级的价钱：跟别的配件一样越来越贵，进到 5 的倍数
+  prices(id) {
+    const C = CONFIG.boost, L = CONFIG.atts[id] || [], sum = p => p.reduce((a, b) => a + b, 0), all = C.price * (L.length ? sum(L.map(a => sum(a.prices))) / L.length : C.special);
+    const k = Array.from({ length: C.levels }, (_, i) => CONFIG.ten.price[Math.floor(i * CONFIG.ten.price.length / C.levels)]); let last = 0;
+    return k.map(v => last = Math.max(last + 5, Math.round(all * v / sum(k) / 5) * 5));
+  },
+  // 装满时最强的三个：这两个，再加最前面的（对照器用）
+  best: id => { const L = CONFIG.atts[id] || [], mine = a => BOOST.IDS.includes(a.id); return [...L.filter(mine), ...L.filter(a => !mine(a))].slice(0, KIT.FIT); },
+  make(d) {
+    const C = CONFIG.boost, p = BOOST.prices(d.id);
+    return [
+      { id: "power", name: "强力芯", desc: "伤害更高", prices: p, mul: { dmg: C.dmg } },
+      d.perSec ? { id: "rapid", name: "加速器", desc: "扣血更快", prices: p.slice(), plus: { fast: C.rate } } : { id: "rapid", name: "快扳机", desc: "射得更快", prices: p.slice(), mul: { rate: C.rate } }
+    ];
+  }
+};
+for (const d of CONFIG.guns) CONFIG.atts[d.id] = [...(CONFIG.atts[d.id] || []), ...BOOST.make(d)];
+
+/* 存档：还没重新整理的旧网页不认识这两个配件，会从 atts、ten、fit 里丢掉。所以另外放一份在 boost（旧网页不认识的栏位会原封不动留着）：
+   { atts: { "smg.power": 几级 }, fit: { smg: ["power"] } }。读的时候：级数取高的；装着的补回去（没超过 KIT.FIT 个才补） */
+{
+  const open = TEN.open, split = TEN.split, mine = k => BOOST.IDS.includes(String(k).split(".").pop()), obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  TEN.open = d => {
+    const r = open(d), B = obj(d.boost), A = obj(B.atts), F = obj(B.fit); delete r.boost;
+    for (const k in A) if (mine(k)) r.atts[k] = Math.max(TEN._num(r.atts[k]), TEN._num(A[k]));
+    r.fit = { ...obj(r.fit) };
+    for (const g in F) if (Array.isArray(F[g])) { const had = Array.isArray(r.fit[g]) ? r.fit[g] : []; r.fit[g] = [...new Set([...had, ...F[g].filter(mine)])].slice(0, KIT.FIT); }
+    return r;
+  };
+  TEN.split = d => {
+    const r = split(d), B = r.boost = { atts: {}, fit: {} };
+    for (const k in d.atts) if (mine(k) && d.atts[k]) B.atts[k] = d.atts[k];
+    for (const g in d.fit) { const f = d.fit[g].filter(mine); if (f.length) B.fit[g] = f; }
+    return r;
+  };
+}
 </script>
 <script>
 /* ==================== 僵尸：11 种僵尸怎么走、怎么咬、有什么能力（数字在 CONFIG.zombies） ==================== */
@@ -10032,15 +10088,7 @@ Object.assign(UI, {
         });
         b.dataset.up = k; b.append(UI._el("span", "n", k === "dmg" ? "秒伤" : u.name), UI._el("span", "p"), UI._lv(u.prices.length), UI._el("span", "v")); ups.append(b);
       }
-      const atts = CONFIG.atts[d.id] || [];
-      if (atts.length) {
-        const h = UI._el("h3", "", "配件"), list = UI._el("div", "atts"); h.append(UI._el("span", "fitNum")); mine.append(h, list);
-        for (const a of atts) {
-          const c = UI._el("div", "att"), txt = UI._el("div"), top = UI._el("div", "attTop"); c.dataset.att = a.id;
-          top.append(UI._el("b", "", a.name), UI._lv(a.prices.length)); txt.append(top, UI._el("small", "", a.desc));
-          c.append(txt, UI._btn("cost", "", () => UI._buyAtt(d.id, a)), UI._btn("fit", "", () => UI._fitAtt(d.id, a))); list.append(c);
-        }
-      }
+      UI._attList(d, mine);
       const am = UI._el("div", "base"), pack = AMMO.pack(d.id, SAVE.data.char); mine.append(UI._el("h3", "", "子弹"), am); am.append(UI._el("span", "left"));
       if (pack) am.append(UI._btn("buy ammoBuy", "买 " + pack.n + " 颗 " + pack.price + " 金币", () => {
         if ((SAVE.data.ammo[d.id] || 0) + pack.n > AMMO.top(d.id)) UI._id("shopMsg").textContent = "带满了"; else UI._buy(UI.app.buyAmmo(d.id), AMMO.pack(d.id, SAVE.data.char).price, "多了 " + pack.n + " 颗");
@@ -10060,6 +10108,25 @@ Object.assign(UI, {
   _gunBack() {
     const id = UI._gun; if (!id || UI.app.mode !== "shop") return false;
     UI._seeGun(null); UI._id("shopList").scrollTop = UI._gunTop || 0; document.querySelector("[data-see=" + id + "]").focus({ preventScroll: true }); return true;   // 清单很长：回到刚才看的地方
+  },
+  // 配件那一段：每个配件一格（特别武器那一页也用，91_shop_spec.js）
+  _attList(d, mine) {
+    const atts = CONFIG.atts[d.id] || []; if (!atts.length) return;
+    const h = UI._el("h3", "", "配件"), list = UI._el("div", "atts"); h.append(UI._el("span", "fitNum")); mine.append(h, list);
+    for (const a of atts) {
+      const c = UI._el("div", "att"), txt = UI._el("div"), top = UI._el("div", "attTop"); c.dataset.att = a.id;
+      top.append(UI._el("b", "", a.name), UI._lv(a.prices.length)); txt.append(top, UI._el("small", "", a.desc));
+      c.append(txt, UI._btn("cost", "", () => UI._buyAtt(d.id, a)), UI._btn("fit", "", () => UI._fitAtt(d.id, a))); list.append(c);
+    }
+  },
+  _attFresh(row, d) {
+    const s = SAVE.data, id = d.id, fit = s.fit[id] || [], num = row.querySelector(".fitNum"); if (num) num.textContent = "装了 " + fit.length + "/" + KIT.FIT;
+    for (const c of row.querySelectorAll("[data-att]")) {
+      const a = KIT.att(id, c.dataset.att), lv = s.atts[id + "." + a.id] || 0, price = a.prices[lv], max = price === undefined, on = fit.includes(a.id), b = c.querySelector(".cost"), f = c.querySelector(".fit");
+      c.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv)); c.classList.toggle("on", on); b.textContent = max ? "满级" : (lv ? "升级 " : "买 ") + price; UI._off(b, max || s.coins < price);
+      b.setAttribute("aria-label", a.name + " " + lv + " 级，" + (max ? "满级" : (lv ? "升级" : "买") + "要 " + price + " 金币"));
+      f.hidden = !lv; f.textContent = on ? "拿下" : "装上"; f.setAttribute("aria-label", (on ? "拿下" : "装上") + a.name); UI._off(f, !on && fit.length >= KIT.FIT);
+    }
   },
   _buyAtt(gun, a) {
     const s = SAVE.data, lv = s.atts[gun + "." + a.id] || 0, ok = UI.app.buyAtt(gun, a.id), on = (s.fit[gun] || []).includes(a.id);
@@ -10081,23 +10148,17 @@ Object.assign(UI, {
       q(".own").textContent = up ? "已拥有" : d.price + " 金币"; q(".base").hidden = !!up; q(".mine").hidden = !up;
       const buy = q(".buy"); buy.textContent = "买 " + d.price; UI._off(buy, s.coins < d.price);
       if (!up) continue;
-      const now = GUNS.stat(id, up);
+      const mine = GUNBOOK.mine(id), now = GUNS.stat(id, mine);   // 秒伤、射速连装着的配件一起算
       for (const b of row.querySelectorAll("[data-up]")) {
         const k = b.dataset.up, lv = up[k], price = CONFIG.upgrades[k].prices[lv], max = price === undefined;
-        const next = max ? null : GUNS.stat(id, { ...up, [k]: lv + 1 }); lvs(b, lv);
-        const v = s => k === "dmg" ? Math.round(GUNS.dps(id, s === now ? up : { ...up, dmg: lv + 1 })) : k === "mag" ? UI._num(GUNS.mag(id, s === now ? lv : lv + 1, UI._few(d))) : s[k] < 10 ? String(Math.round(s[k] * 100) / 100) : UI._num(s[k]);   // 伤害只写秒伤；一级只多一点，所以小的数字写两位
+        const next = max ? null : GUNS.stat(id, { ...mine, [k]: lv + 1 }); lvs(b, lv);
+        const v = s => k === "dmg" ? Math.round(GUNS.dps(id, s === now ? mine : { ...mine, dmg: lv + 1 })) : k === "mag" ? UI._num(GUNS.mag(id, s === now ? lv : lv + 1, UI._few(d))) : s[k] < 10 ? String(Math.round(s[k] * 100) / 100) : UI._num(s[k]);   // 伤害只写秒伤；一级只多一点，所以小的数字写两位
         b.querySelector(".v").textContent = v(now) + (max ? "" : " → " + v(next));
         b.querySelector(".p").textContent = max ? "满级" : price;
         b.setAttribute("aria-label", d.name + CONFIG.upgrades[k].name + " " + lv + " 级，" + (max ? "满级" : "升级要 " + price + " 金币"));
         UI._off(b, max || s.coins < price);
       }
-      const fit = s.fit[id] || [], num = q(".fitNum"); if (num) num.textContent = "装了 " + fit.length + "/" + KIT.FIT;
-      for (const c of row.querySelectorAll("[data-att]")) {
-        const a = KIT.att(id, c.dataset.att), lv = s.atts[id + "." + a.id] || 0, price = a.prices[lv], max = price === undefined, on = fit.includes(a.id), b = c.querySelector(".cost"), f = c.querySelector(".fit");
-        lvs(c, lv); c.classList.toggle("on", on); b.textContent = max ? "满级" : (lv ? "升级 " : "买 ") + price; UI._off(b, max || s.coins < price);
-        b.setAttribute("aria-label", a.name + " " + lv + " 级，" + (max ? "满级" : (lv ? "升级" : "买") + "要 " + price + " 金币"));
-        f.hidden = !lv; f.textContent = on ? "拿下" : "装上"; f.setAttribute("aria-label", (on ? "拿下" : "装上") + a.name); UI._off(f, !on && fit.length >= KIT.FIT);
-      }
+      UI._attFresh(row, d);
       const pack = AMMO.pack(id, s.char), n = s.ammo[id] || 0; q(".left").textContent = pack ? "有 " + n + " 颗" : "不用钱"; if (pack) q(".ammoBuy").textContent = "买 " + pack.n + " 颗 " + pack.price + " 金币"; if (pack) UI._off(q(".ammoBuy"), s.coins < pack.price || n + pack.n > AMMO.top(id));
     }
   }
@@ -10119,13 +10180,13 @@ Object.assign(UI, {
     am.append(UI._el("span", "left"), UI._btn("buy ammoBuy", "买 " + pack.n + " 颗 " + pack.price + " 金币", () => {
       if ((SAVE.data.ammo[d.id] || 0) + pack.n > AMMO.top(d.id)) say("带满了"); else UI._buy(UI.app.buyAmmo(d.id), AMMO.pack(d.id, SAVE.data.char).price, "多了 " + pack.n + " 颗");
     }));
-    mine.append(UI._el("h3", "", "升级"), up, UI._el("h3", "", "子弹"), am); row.append(head, GUNBOOK.say(d, true), UI._el("p", "specInfo specTop"), base, mine);
+    mine.append(UI._el("h3", "", "升级"), up); UI._attList(d, mine); mine.append(UI._el("h3", "", "子弹"), am); row.append(head, GUNBOOK.say(d, true), UI._el("p", "specInfo specTop"), base, mine);
   },
   _specFresh(row, d, up) {
     const s = SAVE.data, q = x => row.querySelector(x), have = SPEC.have(), need = CONFIG.spec.need, top = !!up && SPEC.top(up), t = q(".specTop");
     q(".own").textContent = up ? "已拥有" : need + " 片碎片解锁"; q(".base").hidden = !!up; q(".mine").hidden = !up; t.textContent = (top ? "已满级：" : "满级：") + d.power; t.classList.toggle("on", top);
     UI._off(q(".buy"), have < need); q(".shardLeft").textContent = "碎片 " + have + "/" + need; if (!up) return;
-    const lv = SPEC.lv(up), c = CONFIG.spec.ups[lv], b = q("[data-spec]"), more = c && Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, (lv + 1) * SPEC.per()])), now = GUNS.stat(d.id, up), next = c && GUNS.stat(d.id, more), hurt = u => Math.round(GUNS.dps(d.id, u));
+    UI._attFresh(row, d); up = GUNBOOK.mine(d.id); const lv = SPEC.lv(up), c = CONFIG.spec.ups[lv], b = q("[data-spec]"), more = c && { ...Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, (lv + 1) * SPEC.per()])), att: up.att }, now = GUNS.stat(d.id, up), next = c && GUNS.stat(d.id, more), hurt = u => Math.round(GUNS.dps(d.id, u));
     const num = k => UI._num(now[k]) + (c ? " → " + UI._num(next[k]) : ""); b.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv));
     b.querySelector(".n").textContent = c ? "升到 " + (lv + 1) + " 级" : "满级"; b.querySelector(".p").textContent = c ? c.n + " 碎片 " + c.coin + " 金币" : ""; b.querySelector(".v").textContent = "秒伤 " + hurt(up) + (c ? " → " + hurt(more) : "") + "　弹匣 " + num("mag");
     b.setAttribute("aria-label", d.name + " " + lv + " 级，" + (c ? "升级要 " + c.n + " 碎片和 " + c.coin + " 金币" : "满级")); UI._off(b, !c || s.coins < c.coin || have < c.n);
@@ -10553,7 +10614,7 @@ const BOOK = {
    新加的枪会自己排进来；没写 intro 就用 desc，两样都没有就只写数字。伤害只写秒伤，不写单颗的。
    它盖在原来的画面上，不换 APP.mode；关：按「关闭」、按空的地方、Esc（跟 94_char_book.js 一样）。 */
 // 每秒伤害：一直打中一只，不算换弹、角色和强化卡
-GUNS.dps = (id, up) => { const s = GUNS.stat(id, up); return s.perSec ? s.dmg : s.dmg * s.rate * s.pellets; };
+GUNS.dps = (id, up) => { const s = GUNS.stat(id, up); return s.perSec ? s.dmg * (1 + (s.fast || 0)) : s.dmg * s.rate * s.pellets; };
 const GUNBOOK = {
   open: false, _from: null, _mode: "", last: null,   // last：选枪的地方最后按的那把
   full() { const u = {}; for (const k in CONFIG.upgrades) u[k] = CONFIG.upgrades[k].prices.length; return u; },
@@ -10569,7 +10630,7 @@ const GUNBOOK = {
   },
   // 数字：全部从 GUNS.stat 来
   num(d) {
-    const up = GUNBOOK.mine(d.id), s = GUNS.stat(d.id, up), top = GUNBOOK.full(), pierce = Math.floor(s.pierce);
+    const up = GUNBOOK.mine(d.id), s = GUNS.stat(d.id, up), top = { ...GUNBOOK.full(), att: up ? up.att : {} }, pierce = Math.floor(s.pierce);
     return { up, now: Math.round(GUNS.dps(d.id, up)), max: Math.round(GUNS.dps(d.id, top)), range: Math.round(s.range), mag: s.mag, hits: pierce > 0 ? pierce < 50 ? "一颗最多打 " + (pierce + 1) + " 只" : "穿过一整排" : "" };
   },
   price(d, own) { return own ? "已拥有" : d.special ? "碎片 " + Math.min(SPEC.have(), CONFIG.spec.need) + "/" + CONFIG.spec.need : d.price + " 金币"; },
@@ -10600,7 +10661,7 @@ const GUNBOOK = {
   },
   _fill() {
     const list = UI._id("gunBookList"), jump = UI._id("gunBookJump"), K = GUNBOOK.kinds(), N = new Map(CONFIG.guns.map(d => [d.id, GUNBOOK.num(d)])), topD = Math.max(...[...N.values()].map(n => n.max)), topR = Math.max(...CONFIG.guns.filter(d => !(d.intro && d.intro.range)).map(d => N.get(d.id).range)); list.textContent = jump.textContent = "";
-    list.append(UI._el("p", "gbTip", "秒伤＝一直打中一只，每秒扣多少血（不算换弹、角色和强化卡）。箭头后面和绿色那段是升到满级。"));
+    list.append(UI._el("p", "gbTip", "秒伤＝一直打中一只，每秒扣多少血（不算换弹、角色和强化卡）。箭头后面和绿色那段是升到满级，装着的配件也算进去。"));
     for (const [name, L] of K) {
       const h = UI._el("h3", "", name), b = UI._el("button", "", name); b.type = "button"; b.addEventListener("click", () => GUNBOOK._to(h)); jump.append(b); list.append(h);
       if (L[0].special) list.append(UI._el("p", "gbTip", "不能用金币买。赢了极限，每人拿 " + CONFIG.spec.least + " 到 " + CONFIG.spec.most + " 片碎片，满 " + CONFIG.spec.need + " 片解锁一把。"));
@@ -10853,7 +10914,7 @@ const SAVE = {
   // 写成文字：本机那份多写 who（谁的）和 dev（哪个浏览器）
   pack(local) {
     const sort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
-    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts, up15: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
+    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts, up15: SAVE.data.ts, boost: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
   },
   read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
   write(key, text) { try { localStorage.setItem(key, text); } catch (e) {} },
