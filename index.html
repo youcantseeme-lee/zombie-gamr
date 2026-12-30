@@ -74,8 +74,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #blockChar{grid-column:1/-1}
 .block h2{font-size:26px;margin-bottom:8px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#optLevel,#lobLevel{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:1180px){#optLevel,#lobLevel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#optLevel,#lobLevel{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1180px){#optLevel,#lobLevel{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #optChar{grid-template-columns:repeat(var(--cWide,5),minmax(0,1fr))}
 .opt{display:flex;flex-direction:column;padding:0;background:var(--ground);border:4px solid transparent;text-align:center;overflow:hidden}
 .opt canvas{width:100%;height:auto;flex:none}
@@ -407,7 +407,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
   #optChar small{font-size:13px}#optChar b{font-size:20px}#optChar span{padding:4px 0 6px}
   .charHead{flex-wrap:wrap;gap:4px 12px;margin-bottom:8px}.charHead h2{margin:0}.charHead .charSay,#lobHead .charSay{width:100%;font-size:13px}
   .opt{border-width:3px}
-  #optMap{grid-template-columns:minmax(0,1fr)}#optLevel,#lobLevel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #optMap{grid-template-columns:minmax(0,1fr)}#optLevel,#lobLevel{grid-template-columns:repeat(3,minmax(0,1fr))}
   #optMap .opt{flex-direction:row;text-align:left}
   #optMap canvas{width:80px;height:56px}
   #optMap span{padding:4px 12px}
@@ -1096,12 +1096,13 @@ const CONFIG = {
   big: true,   // 地图是不是原本的四倍大（2×2 接起来，看 29_big.js）；false = 旧的小地图
   maps: [],
 
-  // ---------- 难度 ----------  （这里是一个人玩的数字，人多了照每一行的 join 再加）num 现在没用到, waves 发狂后有几波, burst 第一波冲出来几只, grow 每一波多几只, waveTime 一波几秒, hp 僵尸血量倍数, speed 速度倍数, bosses 几个首领, pay 撤离奖励倍数
+  // ---------- 难度 ----------  五个，用户 2026-12-30 定：基础 = 旧的简单 ×0.8，其他血和数量 ×1.1（困难先换成 1.6、39、11.5）。walk、trickle 是隔几秒来一只。（这里是一个人玩的数字，人多了照每一行的 join 再加）num 现在没用到, waves 发狂后有几波, burst 第一波冲出来几只, grow 每一波多几只, waveTime 一波几秒, hp 僵尸血量倍数, speed 速度倍数, bosses 几个首领, pay 撤离奖励倍数
   levels: [
-    { id: "easy",   name: "简单", num: 1.5, walk: 0.9 / 1.05, trickle: 1.3 / 1.2 / 1.05, board: 0.67, waves: 4, burst: 15.75, grow: 5.25, waveTime: 18, hp: 1, speed: 1, bosses: 1, pay: 1, kill: 1,   mix: { 2: 0.25, 3: 0.05, each: 0.02 }, join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, walk: 0.5 } },
-    { id: "normal", name: "普通", num: 1.15, walk: 0.6 / 1.05, trickle: 1 / 1.2 / 1.05, board: 0.87, waves: 6, burst: 26.25, grow: 8.4, waveTime: 18, hp: 1.3, speed: 1,    bosses: 3, pay: 1.8, kill: 1.1, mix: { 2: 0.3, 3: 0.1, each: 0.04 }, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, walk: 0.8 } },
-    { id: "hard",   name: "困难", num: 1.15, walk: 0.5 / 1.05, trickle: 0.7 / 1.2 / 1.05, board: 0.87, waves: 8, burst: 31.5, grow: 9.45, waveTime: 18, hp: 1.4, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, mix: { 2: 0.35, 3: 0.15, each: 0.04 }, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, walk: 1 } },
-    { id: "extreme", name: "极限", num: 1.495, walk: 0.4 / 1.05, trickle: 0.4 / 1.2 / 1.05, board: 0.67, waves: 10, burst: 57.75, grow: 15.75, waveTime: 18, hp: 2, speed: 1.15, bosses: 9, split: true, pay: 3.5, kill: 1.3, mix: { 2: 0.35, 3: 0.2, each: 0.04 }, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, walk: 1 } }
+    { id: "basic",  name: "基础", num: 1.5, walk: 0.9 / 1.05 / 0.8, trickle: 1.3 / 1.2 / 1.05 / 0.8, board: 0.67, waves: 4, burst: 12.6, grow: 4.2, waveTime: 18, hp: 0.8, speed: 1, bosses: 1, pay: 0.8, kill: 1, winKeep: 0.8, loseKeep: 0.6,   mix: { 2: 0.25, 3: 0.05, each: 0.02 }, join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, walk: 0.5 } },
+    { id: "easy",   name: "简单", num: 1.5, walk: 0.9 / 1.05 / 1.1, trickle: 1.3 / 1.2 / 1.05 / 1.1, board: 0.67, waves: 4, burst: 17.3, grow: 5.8, waveTime: 18, hp: 1.1, speed: 1, bosses: 1, pay: 1, kill: 1,   mix: { 2: 0.25, 3: 0.05, each: 0.02 }, join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, walk: 0.5 } },
+    { id: "normal", name: "普通", num: 1.15, walk: 0.6 / 1.05 / 1.1, trickle: 1 / 1.2 / 1.05 / 1.1, board: 0.87, waves: 6, burst: 28.9, grow: 9.24, waveTime: 18, hp: 1.43, speed: 1,    bosses: 3, pay: 1.8, kill: 1.1, mix: { 2: 0.3, 3: 0.1, each: 0.04 }, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, walk: 0.8 } },
+    { id: "hard",   name: "困难", num: 1.15, walk: 0.5 / 1.05 / 1.1, trickle: 0.7 / 1.2 / 1.05 / 1.1, board: 0.87, waves: 8, burst: 42.9, grow: 12.65, waveTime: 18, hp: 1.76, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, mix: { 2: 0.35, 3: 0.15, each: 0.04 }, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, walk: 1 } },
+    { id: "extreme", name: "极限", num: 1.495, walk: 0.4 / 1.05 / 1.1, trickle: 0.4 / 1.2 / 1.05 / 1.1, board: 0.67, waves: 10, burst: 63.5, grow: 17.3, waveTime: 18, hp: 2.2, speed: 1.15, bosses: 9, split: true, pay: 3.5, kill: 1.3, mix: { 2: 0.35, 3: 0.2, each: 0.04 }, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, walk: 1 } }
   ],
   // split 最后一波的首领换成裂王，赢了拿碎片；没写就是普通的首领
   // join 多人加成，都是一个人的数字再加几成（.5 = 多 50%）：num 防守的数量, hp 防守的血，各写三个：[第 2 个人, 第 3 个人, 第 4 个人] 进来各加多少（四个人 = 1 + 三个加起来）
@@ -1110,7 +1111,7 @@ const CONFIG = {
   // walk 护送路上隔几秒来一只, trickle 防守时补充的间隔（游戏里再乘 1.2，所以写 几秒 / 1.2；后面的 / 1.05 是多半成）, board 现在没用到（上车时不来僵尸）；每波 waveTime 秒，最后一波全部打完救援车才来
 
   // ---------- 金币 ----------
-  coins: { perHostage: 130, allSafeBonus: 130, winKeep: 1, loseKeep: 0.8 }, // 每救出一个人质, 全部救出再加, 赢/输时打僵尸的金币留几成；难度的 pay 只乘撤离奖励
+  coins: { perHostage: 130, allSafeBonus: 130, winKeep: 1, loseKeep: 0.8 }, // 每救出一个人质, 全部救出再加, 赢/输时打僵尸的金币留几成（难度自己写了 winKeep、loseKeep 就照它的，看 ROUNDS.keep）；难度的 pay 只乘撤离奖励
   // ---------- 路上摆的东西（花金币）----------
   build: { wall: { name: "路障", price: 12, hp: 260 }, reach: 70, maxWalls: 24 },
 
@@ -1652,7 +1653,7 @@ for (const k in CONFIG.upgrades) TEN.fine(CONFIG.upgrades[k]);   // 枪的四样
    带进一局的样子（opt.guns，照顺序就是 1 2 3 号）：{ 枪id: { dmg, rate, mag, reload 四样升级, att: { 配件id: 几级 }, ammo: 几颗（没写 = 不用钱）, spare: true（备用手枪，平常看不到） } } */
 CONFIG.atts = {};
 const KIT = {
-  MAINS: 2, FIT: 3,
+  MAINS: 2, FIT: 4,
   NO: ["mag", "reload"],   // 配件不能改的
   side(id) { const d = byId(CONFIG.guns, id); return !!(d && (d.side || d.id === "pistol")); },
   free(id) { return id === "pistol"; },   // 只有最开始的手枪子弹不用钱
@@ -4109,12 +4110,12 @@ CONFIG.atts.m4 = [
 ];
 </script>
 <script>//45_smg_tmp.js
-/* ==================== 冲锋枪：TMP（开局就送，每个人都有；射得快、很散、打不穿，子弹要钱） ====================
+/* ==================== 冲锋枪：TMP（开局就送，每个人都有；射得快、弹匣大、换弹快、打不穿，子弹要钱） ====================
    start: true = 新玩家、旧存档第一次打开都会拿到，附一包子弹，主枪有空位就带上，只送一次（95_app.js 的 SAVE.starter） */
 CONFIG.guns.push(
   { id: "tmp", name: "TMP",
-    intro: { what: "开局就送的小冲锋枪", good: "近处一直扫，换弹快", weak: "子弹会散，一颗只打一只" },
-    start: true, price: 0, dmg: 750 / 16, rate: 16, mag: 30, reload: 1.3, pellets: 1, spread: 0.16, speed: 780, range: 500, pierce: 0, blast: 0, push: 2, auto: true });
+    intro: { what: "开局就送的小冲锋枪", good: "弹匣大、换弹快，可以一直扫", weak: "打不远，一颗只打一只" },
+    start: true, price: 0, dmg: 750 / 16, rate: 16, mag: 90, reload: 0.5, pellets: 1, spread: 0.05, speed: 780, range: 500, pierce: 0, blast: 0, push: 2, auto: true });
 CONFIG.ammo.tmp = { n: 600, price: 3 };
 GEAR.kind("冲锋枪", "tmp", "smg");   // 商店里排在冲锋枪前面
 CONFIG.atts.tmp = [
@@ -4370,10 +4371,10 @@ GEAR.kind("特别武器", "laser");
 </script>
 <script>//48_t2_hole.js
 /* ==================== 黑洞枪的数字（规则在 49_hole.js） ==================== */
-// dmg 一个洞里每秒扣多少（用户 2026-12-30：量出来太强，减一半、范围调小）；stack 图鉴的秒伤照几个洞叠着算（一直射，两个洞刚好叠在一起）；hole = { r 吸多远, life 开几秒, pull 每秒吸多远, fat 胖僵尸剩几成, boss 首领和大裂王剩几成, tough 首领和大裂王只吃几成伤害（爆炸也是）, br 满级爆炸多大, boom 爆炸 = 每秒伤害的几倍, tap 子弹直接打中的那只先扣 = 每秒伤害的几成 }
+// dmg 一个洞里每秒扣多少（用户 2026-12-30：量出来太强，减三分之一、范围调小）；stack 图鉴的秒伤照几个洞叠着算（一直射，两个洞刚好叠在一起）；hole = { r 吸多远, life 开几秒, pull 每秒吸多远, fat 胖僵尸剩几成, boss 首领和大裂王剩几成, tough 首领和大裂王只吃几成伤害（爆炸也是）, br 满级爆炸多大, boom 爆炸 = 每秒伤害的几倍, tap 子弹直接打中的那只先扣 = 每秒伤害的几成 }
 CONFIG.guns.push({ id: "hole", name: "黑洞枪",
     intro: { what: "开黑洞，吸住僵尸", good: "把一群拉成一堆打", weak: "对首领几乎没用", note: "两个洞叠着算，每只都扣" }, perSec: true, stack: 2,
-    special: true, power: "消失时会爆炸", price: 9999, dmg: 850, rate: 0.6, mag: 3, reload: 2.4, pellets: 1, spread: 0, speed: 520, range: 620, pierce: 0, blast: 0, push: 0, auto: true,
+    special: true, power: "消失时会爆炸", price: 9999, dmg: 3400 / 3, rate: 0.6, mag: 3, reload: 2.4, pellets: 1, spread: 0, speed: 520, range: 620, pierce: 0, blast: 0, push: 0, auto: true,
     hole: { r: 160, life: 4.5, pull: 210, fat: 0.4, boss: 0.06, tough: 0.25, br: 160, boom: 2.5, tap: 0.2 } });
 CONFIG.ammo.hole = { n: 6, price: 15 }; CONFIG.spec.cap.hole = 2; SPEC.K.push("hole");
 GEAR.kind("特别武器", "hole");
@@ -4985,7 +4986,7 @@ const BOOST = {
   IDS: ["power", "rapid"],
   // n 级的价钱：越来越贵，加起来刚好是 all
   prices(all, n) { return TIER.split(all, Array.from({ length: n }, (_, i) => CONFIG.ten.price[Math.floor(i * CONFIG.ten.price.length / n)])); },
-  // 装满时最强的三个：这两个，再加最前面的（对照器用）
+  // 装满时最强的几个：这两个，再加最前面的（对照器用）
   best: id => { const L = CONFIG.atts[id] || [], mine = a => BOOST.IDS.includes(a.id); return [...L.filter(mine), ...L.filter(a => !mine(a))].slice(0, KIT.FIT); },
   make(d) {
     const C = CONFIG.boost, p = BOOST.prices(TIER.of(d).boost, C.levels);
@@ -5002,7 +5003,9 @@ for (const d of CONFIG.guns) {
 CONFIG.gunKinds = TIER.kinds();   // 全部枪都登记完了：商店、图鉴、选枪改成照三阶排
 
 /* 存档：还没重新整理的旧网页不认识这两个配件，会从 atts、ten、fit 里丢掉。所以另外放一份在 boost（旧网页不认识的栏位会原封不动留着）：
-   { atts: { "smg.power": 几级 }, fit: { smg: ["power"] } }。读的时候：级数取高的；装着的补回去（没超过 KIT.FIT 个才补） */
+   { atts: { "smg.power": 几级 }, fit: { smg: ["power"] } }。读的时候：级数取高的；装着的补回去（没超过 KIT.FIT 个才补）
+   以前一把枪最多装 3 个，旧网页会把第四个切掉。所以装满 4 个的整串另外放在 fit4 = { smg: [四个] }：读到的刚好 3 个、又都在那四个里面，就是被切掉的，补回来；
+   在旧网页拿下过、换过别的，就照旧网页的 */
 {
   const open = TEN.open, split = TEN.split, mine = k => BOOST.IDS.includes(String(k).split(".").pop()), obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
   TEN.open = d => {
@@ -5010,12 +5013,14 @@ CONFIG.gunKinds = TIER.kinds();   // 全部枪都登记完了：商店、图鉴�
     for (const k in A) if (mine(k)) r.atts[k] = Math.max(TEN._num(r.atts[k]), TEN._num(A[k]));
     r.fit = { ...obj(r.fit) };
     for (const g in F) if (Array.isArray(F[g])) { const had = Array.isArray(r.fit[g]) ? r.fit[g] : []; r.fit[g] = [...new Set([...had, ...F[g].filter(mine)])].slice(0, KIT.FIT); }
+    const L = obj(d.fit4); delete r.fit4; for (const g in L) if (Array.isArray(L[g]) && Array.isArray(r.fit[g]) && r.fit[g].length === 3 && r.fit[g].every(id => L[g].includes(id))) r.fit[g] = [...new Set(L[g])].slice(0, KIT.FIT);
     return r;
   };
   TEN.split = d => {
     const r = split(d), B = r.boost = { atts: {}, fit: {} };
     for (const k in d.atts) if (mine(k) && d.atts[k]) B.atts[k] = d.atts[k];
     for (const g in d.fit) { const f = d.fit[g].filter(mine); if (f.length) B.fit[g] = f; }
+    r.fit4 = {}; for (const g in d.fit) if (d.fit[g].length > 3) r.fit4[g] = d.fit[g];
     return r;
   };
 }
@@ -5048,6 +5053,7 @@ const ZOMBIES = {
       return { hp, r: d.size * k, sp: d.speed * d.quick ** n, bite: d.bite * k, coin: this._coins(c0, c => c / this.layers(d) / p), luck, flat, more: hp >= d.until };
     }
     if (small && d.mini) return { hp: d.hp * d.mini.hp, r: d.size * d.mini.size, sp: d.speed, bite: d.bite, coin: this._coins(c0, c => c * d.mini.coin), luck, flat };
+    if (small && K.callHp && kind !== "split") return { hp: d.hp * K.callHp, r: d.size * K.callSize, sp: d.speed * K.childSpeed, bite: d.bite / 2, ...CONFIG.smallCoin };   // 首领叫出来的（分裂只会分出分裂）
     return small ? { hp: d.hp * K.childHp, r: d.size * K.childSize, sp: d.speed * K.childSpeed, bite: d.bite / 2, ...CONFIG.smallCoin }
       : { hp: d.hp, r: d.size, sp: d.speed, bite: d.bite, coin: c0, luck, flat };
   },
@@ -5400,10 +5406,10 @@ Object.assign(ZOMBIES, {
   _call(g, z, d) {
     const K = this._k, n = Math.min(d.calls, ROUNDS.room(g) - g.zs.length);
     if (n <= 0) return;
-    for (let i = 0; i < n; i++) {
-      const kind = i % 2 && this._d("fast") ? "fast" : "normal", b = this._d(kind), hp = b.hp * K.callHp * byId(CONFIG.levels, g.opt.level).hp;
+    for (let i = 0; i < n; i++) {   // 血、大小在 ZOMBIES.form；crew: 1 = 血不照人数加
+      const kind = i % 2 && this._d("fast") ? "fast" : "normal", b = this._d(kind);
       const q = this._near(g, z, i / n * 6.283 + z.a, z.r + 14, b.size * K.callSize);
-      this.make(g, kind, q.x, q.y, { small: true, r: b.size * K.callSize, hp, max: hp });
+      this.make(g, kind, q.x, q.y, { small: true, crew: 1 });
     }
     GAME.emit(g, "summon", { x: z.x, y: z.y });
   }
@@ -5482,6 +5488,7 @@ const ROUNDS = {
     g.round = { next: ROUNDS._quiet, q: [], fill: [], sent: { all: 0, 2: 0, 3: 0 }, seen: {}, kills: 0, begin: true, gp: null, gid: 0 };
   },
   level(g) { return byId(CONFIG.levels, g.opt.level); },
+  keep(g, win) { const k = win ? "winKeep" : "loseKeep", v = ((g.opt && ROUNDS.level(g)) || {})[k]; return v === undefined ? CONFIG.coins[k] : v; },   // 结算时打僵尸的金币留几成
   // 人越多越难（难度的 join）。照现在几个人算，倒下的也算；中途有人来或离开，之后出来的就照新的人数
   crowd(g) { return clamp(GAME.men(g).length, 1, 4); },
   _join(list, n) { let k = 1; for (let i = 0; i < n - 1; i++) k += list[i] || 0; return k; },   // 第 2、3、4 个人各加多少，加到第 n 个
@@ -5620,7 +5627,7 @@ const ROUNDS = {
   // 赢了拿多少：打僵尸的 + 每个人质 + 全员生还
   reward(g, n) {
     const C = CONFIG.coins, pay = ROUNDS.level(g).pay, r = Math.round;
-    const kills = Math.floor(g.coins * C.winKeep), hostages = r(n * C.perHostage * pay), bonus = n >= g.hostages.length ? r(C.allSafeBonus * pay) : 0;
+    const kills = Math.floor(g.coins * ROUNDS.keep(g, true)), hostages = r(n * C.perHostage * pay), bonus = n >= g.hostages.length ? r(C.allSafeBonus * pay) : 0;
     return { kills, hostages, bonus, total: kills + hostages + bonus };
   },
 
@@ -9374,7 +9381,7 @@ const WIRE = {
     for (const id of ids) {
       const u = own[id], A = CONFIG.atts[id] || [], fit = A.filter(a => u.att && u.att[a.id]).slice(0, KIT.FIT);
       w.w(CONFIG.guns.findIndex(d => d.id === id), 5); w.w(u.spare ? 1 : 0, 1); for (const k of U) w.w(u[k] || 0, WIRE.LV);
-      w.w(fit.length, 2); for (const a of fit) { w.w(A.indexOf(a), 3); w.w(u.att[a.id], WIRE.LV); } w.w(u.ammo === undefined || u.ammo === null ? 8191 : Math.min(8190, u.ammo), 13);
+      w.w(fit.length, 3); for (const a of fit) { w.w(A.indexOf(a), 3); w.w(u.att[a.id], WIRE.LV); } w.w(u.ammo === undefined || u.ammo === null ? 8191 : Math.min(8190, u.ammo), 13);
     }
     return W ? null : w.end();
   },
@@ -9383,7 +9390,7 @@ const WIRE = {
     for (let n = r.r(4); n > 0 && !r.bad; n--) {
       const d = CONFIG.guns[r.in(5, CONFIG.guns.length - 1)]; if (r.bad || own[d.id]) { r.bad = true; break; }
       const o = own[d.id] = { spare: r.r(1) === 1, att: {} }, A = CONFIG.atts[d.id] || []; if (!o.spare) delete o.spare; for (const k in U) o[k] = r.in(WIRE.LV, U[k].prices.length);
-      for (let f = r.r(2); f > 0 && !r.bad; f--) { const a = A[r.r(3)]; if (!a) { r.bad = true; break; } o.att[a.id] = r.in(WIRE.LV, a.prices.length); }
+      for (let f = r.in(3, KIT.FIT); f > 0 && !r.bad; f--) { const a = A[r.r(3)]; if (!a) { r.bad = true; break; } o.att[a.id] = r.in(WIRE.LV, a.prices.length); }
       const m = r.r(13); if (m !== 8191) o.ammo = m;
     }
     return (R ? !r.bad : r.ok()) ? own : null;
@@ -9859,7 +9866,7 @@ const SYNC = {
   // 新的一局：用同一个种子把地图盖出来
   _world(s) {
     const map = MAPS.build(s.map, s.seed); if (WIRE.mapSum(map) !== s.sum) return null;
-    const me = s.ps.find(p => p.n === SYNC.me), g = { v: 2, co: true, me: SYNC.me, t: s.t, opt: { map: s.map, level: s.level, char: me.char, guns: me.guns, gear: me.gear, items: me.items, wallet: me.wallet }, map, over: false, win: false, why: "", nextId: 1, ...CORE.ask("world", {}, s), stage: "escort", stageT: 0, carIn: null, wave: 0, kills: 0, killsBy: {}, coins: 0, wallet: 0, spent: 0, spent0: me.spent, pay: null,   // spent0：离开前花的，已经从存档扣过了
+    const me = s.ps.find(p => p.n === SYNC.me), g = { v: 2, co: true, me: SYNC.me, t: s.t, opt: { map: s.map, level: s.level, char: me.char, guns: me.guns, gear: me.gear, items: me.items, wallet: me.wallet }, map, over: false, win: false, why: "", nextId: 1, ...CORE.ask("world", {}, s), stage: "escort", stageT: 0, carIn: null, wave: 0, kills: 0, killsBy: {}, coins: 0, wallet: 0, spent: 0, spent0: 0, spentAt: me.spent, pay: null,   // spent0：离开前花的、已经从存档扣过的（LOBBY.frame 认出是同一局才写）；spentAt：接上时房主记着他花了多少
       mods: SYNC._mods({}), cards: null, taken: {}, walls: [], pick: null, p: null, ps: [], hostages: [], turrets: [], zs: [], bullets: [], acids: [], medkits: [], car: null, round: { seen: {}, q: [] }, extra: {}, boomQ: [], events: [] };
     for (const p of s.ps) g.ps.push(SYNC._body(p));
     g.hostages = s.hostages.map((h, i) => ({ id: i, x: h.x, y: h.y, a: h.a, r: CONFIG.hostages.size, hp: h.hp / 100 * CONFIG.hostages.hp, max: CONFIG.hostages.hp, dead: h.dead, safe: h.safe, wait: h.wait, hitT: 0, inv: 0, go: h.go, stuck: 0 }));
@@ -10053,7 +10060,7 @@ const SYNC = {
   },
   _guestSend(force) {
     const G = SYNC._G, g = SYNC.g, now = NET.now(), play = g && !g.over; if (!force && now - G.sentAt < (play ? SYNC._c.every - 4 : SYNC._c.idle)) return; G.sentAt = now;
-    const p = g ? g.ps.find(o => o.n === SYNC.me) : { x: 0, y: 0, a: 0, gun: 0 };
+    const p = g && (g.ps.find(o => o.n === SYNC.me) || g.p) || { x: 0, y: 0, a: 0, gun: 0 };   // 刚换了位子、名单里还没有自己：先用原来的身体
     G.sq = (G.sq + 1) % 2 ** 24; NET.put({ s: WIRE.guest({ q: G.sq, n: G.n < 0 ? 0 : G.n, ep: Math.max(0, G.ep), ...G.out, gun: p.gun, x: p.x, y: p.y, a: p.a, go: G.mv.go, way: G.mv.way, fire: p.hold, wallOn: G.held.wall, hide: SYNC._slow() }) });
   }
 };
@@ -10891,7 +10898,7 @@ const UI = {
   },
 
   // ---------- 选角色、地图、难度 ----------
-  _levelNote(d) { return d.waves + " 波 撤离×" + d.pay + " 打死×" + d.kill; },   // × 是金币的倍数（标题写了），再长会排成三行
+  _levelNote(d) { return d.waves + " 波 撤离×" + d.pay + " 打死×" + Math.round(d.kill * (d.winKeep || 1) * 100) / 100; },   // × 是金币的倍数（标题写了），再长会排成三行
   _split(box, d) { const K = CONFIG.zombies.find(z => z.last); if (d.split) UI._id(box).lastChild.querySelector("span").append(UI._el("small", "", (K ? "有" + K.name + "，" : "") + "赢了拿碎片")); },   // 有裂王的难度多写一行
   _buildPick() {
     const add = (box, what, d, pic, note) => {
@@ -11074,7 +11081,7 @@ const UI = {
     UI._id("overInfo").textContent = none + (g.wave ? "撑到第 " + g.wave + " 波，" : "") + "打倒 " + (g.kills || 0) + " 只僵尸";
     const p = g.pay || { kills: 0, hostages: 0, bonus: 0, total: 0 }, box = UI._id("pay"), nums = []; box.textContent = "";
     const add = (name, v, cls) => { const d = UI._el("dd", cls); box.append(UI._el("dt", cls, name), d); nums.push([d, v]); };
-    const keep = CONFIG.coins.loseKeep; add("打僵尸" + (!g.win && g.pay && keep < 1 ? "（留 " + Math.round(keep * 100) + "%）" : ""), p.kills); add("救出人质", p.hostages); add("全员奖励", p.bonus); const spent = UI.app.spent(g); add(LOBBY.before ? "花掉和先拿走的" : "路上花掉", -spent);
+    const keep = ROUNDS.keep(g, g.win); add("打僵尸" + (g.pay && keep < 1 ? "（留 " + Math.round(keep * 100) + "%）" : ""), p.kills); add("救出人质", p.hostages); add("全员奖励", p.bonus); const spent = UI.app.spent(g); add(LOBBY.before ? "花掉和先拿走的" : "路上花掉", -spent);
     add("这局赚到", p.total - spent, "sum"); add("现在有金币", SAVE.data.coins);
     if (g.shard) box.append(UI._el("dt", "", "碎片"), UI._el("dd", "", "+" + g.shard + "（共 " + SPEC.have() + "）"));   // 赢了极限才有
     const put = k => nums.forEach(([d, v]) => { d.textContent = String(Math.round(v * k)).replace("-", "−"); });
@@ -11511,7 +11518,7 @@ const LOBBY = {
     try { const r = s.start(LOBBY.change); r?.catch?.(() => {}); } catch (e) { console.warn("多人连线开不起来", e); }
   },
   // 网页要更新时留给新网页的东西
-  snap() { const g = APP.g; if (!g || APP.paid || g.over) return {}; const paid = Math.floor(g.coins * CONFIG.coins.loseKeep); return { owed: paid - APP.spent(g), used: g.p.used, ammo: AMMO.diff(g), left: { code: LOBBY.code, map: g.map.id, seed: g.map.seed, t: g.t, coins: g.coins, paid } }; },
+  snap() { const g = APP.g; if (!g || APP.paid || g.over) return {}; const paid = Math.floor(g.coins * ROUNDS.keep(g, false)); return { owed: paid - APP.spent(g), used: g.p.used, ammo: AMMO.diff(g), left: { code: LOBBY.code, map: g.map.id, seed: g.map.seed, t: g.t, coins: g.coins, paid, spent: g.p.spent || 0 } }; },
 
   // ---------- 小账号：名字 ----------  没有密码，跟金币和枪一起存
   // then 取好名字后接着做什么；ok 按钮上写什么；back 回到哪个画面
@@ -11590,7 +11597,7 @@ const LOBBY = {
   // 这局还没完就走：打僵尸的金币先进自己的存档
   _bank() {
     const g = APP.g; if (!g || APP.paid) return; const mid = !g.over; if (mid) g.win = false; APP.bank();
-    LOBBY.left = mid ? { code: LOBBY.code, map: g.map.id, seed: g.map.seed, t: g.t, coins: g.coins, paid: g.pay.total } : null;
+    LOBBY.left = mid ? { code: LOBBY.code, map: g.map.id, seed: g.map.seed, t: g.t, coins: g.coins, paid: g.pay.total, spent: g.p.spent || 0 } : null;
     SAVE.data.left = LOBBY.left; SAVE.save();   // 记进存档：不然重新整理网页再回来，同一笔金币会拿两次
   },
 
@@ -11633,9 +11640,10 @@ const LOBBY = {
     if (mode === "name" && LOBBY._ask?.first && LOBBY.clean(SAVE.data.name) && !UI._id("nameIn").value) { LOBBY._ask = null; APP.go("menu"); return; }   // 换电脑：网上那份存档到了，里面已经有名字
     if (mode === "lobby") { UI._id("lobMsg").textContent = LOBBY.msg; LOBBY.fresh(); LOBBY.sendMe(); }
     if (mode === "shop") { const l = LOBBY._shop; UI._put("shopTo", l, v => { q("#shop [data-act=pick]").textContent = v ? "回大厅" : "去选地图"; q("#shop [data-act=menu]").hidden = v; }); }
-    if (mode === "pause") UI._put("pauseTo", !on ? "solo" : LOBBY.host ? "host" : "guest", v => {
+    if (mode === "pause") UI._put("pauseTo", (!on ? "solo" : LOBBY.host ? "host" : "guest") + " " + Math.round((APP.g ? ROUNDS.keep(APP.g, false) : CONFIG.coins.loseKeep) * 100), x => {
+      const [v, keep] = x.split(" ");
       q("#pause h2").textContent = v === "solo" ? "暂停了" : "游戏没有停";
-      const left = "（金币留 " + Math.round(CONFIG.coins.loseKeep * 100) + "%）";
+      const left = "（金币留 " + keep + "%）";
       q("#pause [data-act=quit]").textContent = v === "solo" ? "放弃这局" + left : v === "host" ? "关掉房间（大家都会离开）" : "离开房间" + left;
     });
     if (mode === "over") { LOBBY._over(g); LOBBY.sendMe(); }   // 刚赚的钱下一局就能用
@@ -11682,7 +11690,10 @@ const LOBBY = {
     if (APP.g) APP.events();
     const g = APP.g; if (!g || !LOBBY.on) return;
     if (LOBBY._new && g.t > 0) {   // 掉线又回到同一局：之前拿走的金币，结算时扣掉
-      const L = LOBBY.left; LOBBY._new = false; if (L && L.code === LOBBY.code && L.map === g.map.id && (L.seed === undefined || L.seed === g.map.seed) && g.t >= L.t - 1 && g.coins >= L.coins) LOBBY.before = L.paid;
+      const L = LOBBY.left; LOBBY._new = false; if (L && L.code === LOBBY.code && L.map === g.map.id && (L.seed === undefined || L.seed === g.map.seed) && g.t >= L.t - 1 && g.coins >= L.coins) {
+        LOBBY.before = L.paid; const s = Number.isFinite(L.spent) ? L.spent : g.spentAt; g.spent0 = Math.min(s, g.spentAt);   // 花掉的也一样：离开时已经扣过的才不再扣。直接关掉网页的没扣过，就照扣
+        if (g.spentAt < s) { L.spent = 0; SAVE.data.left = L; SAVE.save(); }   // 房主从 0 重新算了：以后再花的都还没扣过
+      }
     }
     if (g.over) return;
     if (g.pick && APP.mode === "play") { LOBBY.picked = null; APP.go("cards"); } else if (!g.pick && APP.mode === "cards") { LOBBY.picked = null; APP.go("play"); }
@@ -12349,7 +12360,7 @@ const PHONE = {
 const SAVE = {
   data: null, db: null, doc: null, who: null, dev: "", led: {}, at: {}, shown: null, touch: {}, moved: false, asked: false, first: null, onNewer() {},
   KEY: "circle-zombie-save", SUM: ["coins", "wins", "rounds"], WAIT: 10000,
-  fresh() { return { v: 1, ts: 0, coins: 0, guns: { pistol: Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, 0])) }, gear: {}, items: {}, load: { side: "pistol", mains: [] }, atts: {}, fit: {}, ammo: {}, sg: {}, ...CORE.ask("fresh", {}), char: "runner", map: CONFIG.maps[0].id, level: "easy", wins: 0, rounds: 0, best: {}, muted: false, keys: INPUT.preset(), opts: {} }; },
+  fresh() { return { v: 1, ts: 0, coins: 0, guns: { pistol: Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, 0])) }, gear: {}, items: {}, load: { side: "pistol", mains: [] }, atts: {}, fit: {}, ammo: {}, sg: {}, ...CORE.ask("fresh", {}), char: "runner", map: CONFIG.maps[0].id, level: CONFIG.levels[0].id, wins: 0, rounds: 0, best: {}, muted: false, keys: INPUT.preset(), opts: {} }; },
   tidy(d) {   // 坏掉或旧的存档也不会让游戏打不开
     const f = SAVE.fresh(); if (!d || typeof d !== "object") return SAVE.starter(f); d = SAVE._rest(SAVE.away(d)); const kept = d.away; d = TEN.open(d);   // 3 级、4 级的旧升级换成 10 级（12_ten.js）
     const o = Object.assign(f, d), num = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0;
@@ -12404,7 +12415,7 @@ const SAVE = {
   },
   // 这一版没有的枪（功能拿掉了）：等级、子弹、配件原样收进 away，功能装回来就还给他。平常没有 away 这一栏。
   // 在 TEN.open 之前做，照存档里写的收，所以以后怎么换算都一样。away = { 枪: { "哪一栏": 那把枪的那一份 } }
-  _BY: ["guns", "ammo", "fit", "up15.guns", "boost.fit", "atts", "ten.atts", "boost.atts"],   // 后三栏的名字是「枪.配件」
+  _BY: ["guns", "ammo", "fit", "up15.guns", "boost.fit", "fit4", "atts", "ten.atts", "boost.atts"],   // 后三栏的名字是「枪.配件」
   away(d) {
     const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, at = (o, w) => w.split(".").reduce((x, k) => obj(x)[k], o), mine = (id, w, k) => w.endsWith("atts") ? k.startsWith(id + ".") : k === id;
     const A = {}; for (const id in obj(d.away)) if (/^[a-z0-9]{1,20}$/.test(id)) A[id] = obj(d.away[id]);
@@ -12587,7 +12598,7 @@ const APP = {
   // 一局结束，把金币放进存档（只会放一次）
   bank() {
     const g = APP.g; if (!g || APP.paid) return; APP.paid = true;
-    const s = SAVE.data, keep = g.win ? CONFIG.coins.winKeep : CONFIG.coins.loseKeep;
+    const s = SAVE.data, keep = ROUNDS.keep(g, g.win);
     if (!g.pay) g.pay = { kills: Math.floor(g.coins * keep), hostages: 0, bonus: 0, total: Math.floor(g.coins * keep) };
     s.coins = Math.max(0, s.coins + g.pay.total - APP.spent(g));   // 用加减，玩到一半存档从网上更新了也不会盖掉
     if (g.p && g.p.used) s.items = GEAR.after(s.items, g.p.used);   // 用掉的道具
