@@ -70,7 +70,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #menuEnd .soft{font-size:16px}
 
 /* 选角色地图难度 */
-#pick .scroll{display:grid;grid-template-columns:3fr 2fr;gap:17px 32px;align-content:safe center}
+#pick .scroll{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:17px 32px;align-content:safe center}
 #blockChar{grid-column:1/-1}
 .block h2{font-size:26px;margin-bottom:8px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -89,27 +89,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .opt[aria-pressed=true] span{background:var(--ink);color:var(--bar)}
 .opt[aria-pressed=true] small{color:#5b4850}
 /* 带哪几把枪（91_load.js）：选角色地图和大厅都有 */
-#pickSide{display:flex;flex-direction:column;gap:17px}
+#pickSide{min-width:0;display:flex;flex-direction:column;gap:17px}
 #lobGun{margin-top:8px}
 .gunTitle{display:flex;align-items:center;gap:12px;margin-bottom:6px;color:var(--soft)}.gunTitle h2{margin:0;color:var(--ink)}
 .gunTitle{flex-wrap:wrap;gap:0 12px}.gunNow{color:var(--gold);font-size:15px}
-.gunOpts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-#lobGun .gunOpts{grid-template-columns:repeat(8,minmax(0,1fr))}
-@media(max-width:1340px){#lobGun .gunOpts{grid-template-columns:repeat(7,minmax(0,1fr))}}
-@media(max-width:1180px){.gunOpts{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(min-width:1100px) and (max-width:1180px){#lobGun .gunOpts{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(max-width:950px){.gunOpts{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:800px){.gunOpts{grid-template-columns:repeat(7,minmax(0,1fr))}}
-/* 手机：两排，左右滑 */
-.compact .gunOpts,.compact #lobGun .gunOpts{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:74px;overflow-x:auto;overscroll-behavior-x:contain;padding:3px 0 6px}
-.gunOpt{position:relative;display:flex;flex-direction:column;align-items:center;padding:3px 0;border:3px solid transparent;background:var(--ground);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden}
-.gunOpt canvas{width:60px;height:30px;flex:none}
-@media(max-height:720px){.gunOpt canvas{width:48px;height:24px}}   /* 1280×700：24 把也不用滚动 */
-.gunOpt i,.gunOpt em{position:absolute;top:0;padding:0 5px;font-style:normal;font-size:13px}
-.gunOpt i{left:0;background:var(--bar);color:var(--ink)}.gunOpt em{right:0;color:var(--soft)}.gunOpt small{position:absolute;right:5px;bottom:19px;font-size:12px;line-height:14px;color:var(--soft)}.gunOpt small.none{color:#ff6a5e;font-weight:700}
-.gunOpt[aria-pressed=true]{border-color:var(--ink);background:var(--lift)}
-/* 超过 24 把枪：电脑上多一排，图小一点、挤一点（字一样大），1366×768 才不用滚动 */
-@media(min-width:1181px){body:not(.compact) .many .gunOpts{gap:3px 6px}body:not(.compact) .many .gunOpt{padding:0}body:not(.compact) .many .gunOpt canvas{width:40px;height:20px}}
+/* 选枪的格子就是商店的格子（.gunCell）。电脑上位置小：图和字小一点，子弹数放在图的右下角，1280×700 才不用滚动 */
+.gunHint.none,.gunOpts .gunHint{margin:6px 0 0}
+body:not(.compact) .gunOpts .gunGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 6px}
+body:not(.compact) #lobGun .gunGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+body:not(.compact) .gunOpts .gunCell{gap:0;padding:0 0 1px;min-height:44px}
+body:not(.compact) .gunOpts .gunCell canvas{width:56px;height:28px}
+body:not(.compact) .gunOpts .gunCell b{font:15px/1.3 sans-serif}
+body:not(.compact) .gunOpts .gunCell .dps{font-size:13px;line-height:16px}
+body:not(.compact) .gunOpts .gunCell small{position:absolute;right:4px;top:1px;font-size:12px;line-height:14px}
+body:not(.compact) .gunOpts .gunCell small span{display:none}
+body:not(.compact) .gunOpts .gunCell.free small{position:static}
+body:not(.compact) .gunOpts .tier{display:none}body:not(.compact) .gunOpts [data-tier=high] b{color:#8ec9ff}body:not(.compact) .gunOpts [data-tier=spec] b{color:#c9a8ff}   /* 右上角放了子弹数：几阶用名字的颜色分 */
+@media(max-height:720px){body:not(.compact) .gunOpts .gunCell canvas{width:40px;height:20px}}
+@media(max-width:1340px){body:not(.compact) #lobGun .gunGrid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(max-width:1180px){body:not(.compact) #lobGun .gunGrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:1100px){body:not(.compact) #optGun .gunGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px) and (min-width:801px){#optGun .gunGrid,body:not(.compact) #optGun .gunGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}   /* 这一栏很窄（横着的手机也是） */
+@media(min-width:801px){#optGun .gunTabs{flex-wrap:wrap}}   /* 用鼠标的没办法滑那一排：放不下就换行 */
+@media(max-width:800px){body:not(.compact) #optGun .gunGrid,body:not(.compact) #lobGun .gunGrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #pickSum{flex:1;text-align:right;color:var(--soft)}
 
 /* 商店 */
@@ -129,9 +131,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .up .n{grid-area:n}.up .p{grid-area:p;color:var(--gold);text-align:right;white-space:nowrap;font-size:18px}
 .up .l{grid-area:l;display:flex;gap:3px}.up .v{grid-area:v;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up .l i{width:14px;height:12px;background:#6b5660}.up .l i.on{background:var(--good)}
-.up .l.ten,.att .l.ten{display:grid;grid-template-columns:repeat(5,minmax(0,14px));gap:3px;min-width:0}.att .l.ten{width:72px}.up .l.ten i,.att .l.ten i{width:auto;height:7px}   /* 十级：两排，一排五格 */
+.up .l.ten{display:grid;grid-template-columns:repeat(5,minmax(0,14px));gap:3px;min-width:0}.up .l.ten i{width:auto;height:7px}   /* 十级：两排，一排五格 */
 .up .l.fif{gap:2px 3px}.up .l.fif i{height:5px}   /* 十五级：三排 */
-.mine>.ups+.gunHint{margin-top:-10px}
 .up[data-gear] .n{white-space:nowrap}   /* 名字最多四个字，不折行 */
 .up:not([aria-disabled]) {background:var(--lift)}
 .up[aria-disabled] .n,.up[aria-disabled] .v{color:var(--soft)}
@@ -141,39 +142,82 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .base{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;color:var(--soft)}
 /* 枪：清单和一把枪的一页（src/91_shop_gun.js） */
 .gunList,.gunPage{max-width:1240px;margin:0 auto}
-.gunList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
-.gunSet.spec{grid-column:1/-1}
+/* 枪的子分页（91_gun_tabs.js）：商店、选枪、图鉴共用。比上面的分类轻一点：没有底，选到的下面一条线 */
+.gunTabs{display:flex;flex:none;gap:4px;padding:0 var(--pad);border-bottom:2px solid var(--ground);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.gunTabs::-webkit-scrollbar{display:none}
+.gunTabs button{flex:0 1 120px;min-width:max-content;height:46px;min-height:0;padding:0 7px;background:none;color:var(--soft);border-bottom:4px solid transparent;white-space:nowrap}
+.gunTabs [aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.gunTitle+.gunTabs{padding:0;margin-bottom:6px}
+.gunList{min-height:100%}   /* 空白的地方也能左右滑 */
 #shopList h3{margin:0 0 8px;font:400 24px/1.2 var(--title)}
 .gunHint{margin:-4px 0 8px;font-size:15px;line-height:1.4;color:var(--soft)}
-.gunGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.spec .gunGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
-.gunCell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;background:var(--ground);text-align:center}
-.gunCell.have{background:var(--lift)}
+.gunGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.gunCell{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:3px solid transparent;background:var(--ground);text-align:center}
+.gunCell.have{background:var(--lift)}.gunCell.on{border-color:var(--ink)}
 .gunCell canvas{width:min(100%,96px);height:auto}
 .gunCell b{font:400 24px/1.1 var(--title);white-space:nowrap}.gunCell b.long{font-size:20px}
 .shardBar{display:block;width:80%;height:6px;margin-top:2px;background:#6b5660}.shardBar i{display:block;height:6px;background:#c9a8ff}
-.gunCell small{font-size:14px;line-height:1.4;color:var(--gold)}.gunCell.have small{color:var(--soft)}
+.gunCell .dps{font-size:14px;line-height:1.4;white-space:nowrap}
+.gunCell small{font-size:14px;line-height:1.4;color:var(--gold);white-space:nowrap}.gunCell.have small,.gunCell.free small{color:var(--soft)}.gunCell small.none{color:#ff6a5e;font-weight:700}
+.gunCell small span{margin-right:4px}.gunCell.on small{color:var(--ink)}
+.gunCell em{position:absolute;left:0;top:0;padding:0 5px;font-style:normal;font-size:13px;line-height:18px;color:var(--soft)}.gunCell.on em{background:var(--ink);color:var(--bar)}
+.gunCell .tier{position:absolute;right:0;top:0;padding:0 5px;font-style:normal;font-size:13px;line-height:18px;color:var(--soft)}.gunCell .tier[data-tier=high]{color:#8ec9ff}.gunCell .tier[data-tier=spec]{color:#c9a8ff}
+.gunCell.free{justify-content:center;background:none;border:3px dashed var(--lift)}
 .gunPage{outline:0}
 .gunPage .gunHead{margin-bottom:12px}
-.mine>.ups{margin-bottom:18px}
-.fitNum{margin-left:12px;font:16px/1.2 sans-serif;color:var(--soft)}
-.atts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
-.att{display:grid;grid-template-columns:minmax(0,1fr) 98px 56px;gap:6px;align-items:center;min-height:64px;padding:5px 7px;background:var(--ground);border:3px solid transparent}
-.att.on{border-color:var(--ink)}
-.attTop{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.attTop b{font-weight:400}
-.att .l{display:flex;gap:3px}.att .l i{width:12px;height:12px;background:#6b5660}.att .l i.on{background:var(--good)}
-.att small{display:block;font-size:14px;line-height:1.3;color:var(--soft)}
-.att button{padding:0 4px;white-space:nowrap}
+/* 一把枪的升级页（91_gun_up.js）：手机分「升级、配件」两页，宽的画面左右一起看 */
+.gunPage .gunHead>div{display:flex;flex-direction:column}.gunPage .gunHead small{font-size:16px;color:var(--gold)}
+.gNews{min-height:24px;margin-bottom:4px;font-size:15px;line-height:24px;color:var(--soft)}.gNews.done{color:var(--good)}
+.parts{padding:0;margin-bottom:8px}
+[data-part=up] [data-p=att],[data-part=att] [data-p=up]{display:none}
+.gRow{display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}
+.gBit{display:flex;align-items:center;gap:8px}
+.gups{display:flex;flex-direction:column;gap:6px}
+.gup{display:flex;flex-direction:column;gap:3px;width:100%;min-height:72px;padding:6px 10px 8px;background:var(--lift);text-align:left}
+.gup[aria-disabled]{background:var(--ground)}
+.gup .n{font-size:18px}.gup .u,.gup .lv,.gup .top{font-size:14px;color:var(--soft)}
+.gup .p{font-size:18px;color:var(--gold)}.gup[aria-disabled] .p{color:#c9ab5c}
+.gup .v{font-size:19px;font-variant-numeric:tabular-nums}.gup .plus{font-size:16px;color:var(--good)}
+.gSpec .u{width:60px}.gSpec .v{font-size:16px}.gSpec .plus{font-size:15px}
+.gup .l,.att .l{display:flex;gap:2px;width:100%}.gup .l i,.att .l i{flex:1;height:6px;background:#6b5660}.gup .l i.on,.att .l i.on{background:var(--good)}
+.ammoBox{margin-top:10px}.ammoBox .buy{height:44px;min-height:0}.ammoBox b{font-weight:400;color:var(--ink)}
+.part .gbSay{margin:12px 0 0}
+/* 配件：上面几个位子，下面一个一格 */
+.fits{width:100%;display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.fitNum{flex:none;width:62px;font-size:15px;color:var(--soft)}
+.fitBox{flex:1;height:34px;font-size:15px;line-height:28px;text-align:center;white-space:nowrap;color:var(--soft);border:3px dashed var(--lift)}
+.fitBox.on{border:3px solid var(--ink);background:var(--lift);color:var(--ink)}
+.atts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.att{display:flex;flex-direction:column;gap:3px;padding:5px 8px 7px;background:var(--ground);border:3px solid transparent}
+.att.on{border-color:var(--ink);background:var(--lift)}
+.att b{font-weight:400;font-size:17px;line-height:1.3}.att .lv,.att .top{font-size:13px;line-height:1.3;color:var(--soft)}
+.att .top{white-space:nowrap}
+.fx{display:flex;gap:6px;font-size:14px;line-height:1.35;white-space:nowrap}.fxW{color:var(--soft)}
+.attBtn{gap:6px;margin-top:3px}.attBtn button{flex:1;height:42px;min-height:0;padding:0 2px;font-size:16px;white-space:nowrap}.attBtn .cost{flex:2}
+.att:not(.on) .attBtn button{background:var(--lift)}.att.on .attBtn button{background:var(--ground)}
 .cost{color:var(--gold)}
-.att [aria-disabled]{background:var(--bar);color:#c9ab5c}
-@media(max-width:1100px){.atts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:800px){.atts{grid-template-columns:minmax(0,1fr);gap:6px}}
-@media(max-width:1000px){.gunList{gap:14px 20px}.gunGrid{gap:6px}.gunCell b{font-size:20px}.gunCell b.long{font-size:16px;line-height:22px}}
-@media(max-width:800px){.gunList{grid-template-columns:minmax(0,1fr)}}
+.att .attBtn button[aria-disabled]{background:var(--bar);color:#c9ab5c}
+/* 刚升的亮一下 */
+@keyframes litBox{0%,25%{background:#8a7431}}
+@keyframes litNum{0%,60%{color:var(--gold)}}
+@keyframes litOn{0%,40%{background:var(--ink)}}
+.gup.hit,.att.hit{animation:litBox 1s ease-out}.hit .v,.hit .plus,.hit .lv{animation:litNum 1.6s ease-out}.l i.hit{animation:litOn 1.6s ease-out}.gNews.hit{animation:litNum 1.6s ease-out}
+.coin b.hit{animation:litOn 1s ease-out}
+@media(min-width:900px){
+  .parts{display:none}[data-part] .part[data-p]{display:block}
+  .mine{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:0 24px}.gNews{grid-column:1/-1}
+}
+@media(min-width:900px) and (max-width:1240px){.atts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){.part{max-width:640px;margin:0 auto}}
+@media(max-width:560px){.atts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.gunPage .gunHead{grid-template-columns:84px 1fr;margin-bottom:4px}.gunPage .gunHead canvas{width:84px;height:42px}.gup .v{font-size:18px}.gup .plus{font-size:15px}.gSpec .v{font-size:15px}.gSpec .plus{font-size:14px}}
+@media(max-width:1000px){.gunGrid{gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}.gunCell b{font-size:20px}.gunCell b.long{font-size:16px;line-height:22px}}
+@media(max-width:800px){.gunGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){
-  .gunGrid,.spec .gunGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.gunCell{padding:6px 2px}.gunCell canvas{width:84px}
-  #shopList .gunSet h3{margin-bottom:4px;font-size:20px}#shopList .gunHint{margin-top:-2px;font-size:13px}
+  .gunGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.gunCell{gap:0;padding:4px 0}.gunCell canvas{width:76px}.gunCell .dps,.gunCell small{line-height:1.3}
+  .gunHint{margin-top:-2px;font-size:13px}
   #shop.shards h2{display:none}   /* 多了「碎片」：提示的字才放得下 */
 }
+
+@media(max-height:480px) and (min-width:640px){.gunTabs button{height:44px}.gunList .gunGrid,#gunBookList .gunGrid{grid-template-columns:repeat(7,minmax(0,1fr))}.gunCell{gap:0;padding:3px 0}.gunCell canvas{width:68px}}   /* 横着的手机：一排多放几把 */
 
 /* 图鉴 */
 #guideList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px;align-content:start}
@@ -461,10 +505,7 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .coin.shard{margin-left:auto}.coin.shard b{color:#c9a8ff}.coin.shard+.coin{margin-left:0}
-.specInfo{margin:0 0 4px;color:var(--soft)}.specTop{margin-bottom:12px}.specTop.on{color:var(--good)}
-.specUps{grid-template-columns:minmax(0,620px)}
-.up.specUp{grid-template:"n p" auto "l v" auto/auto 1fr;padding:8px 12px;min-height:64px}
-@media(max-width:560px){.specUps{grid-template-columns:minmax(0,1fr)}.up.specUp{grid-template:"n p" auto "l l" auto "v v" auto/auto 1fr}.up.specUp .v{text-align:left}}
+.specInfo{margin:0 0 6px;color:var(--soft)}.specTop.on{color:var(--good)}
 
 /* ---------- 枪的简介（91_gun_say.js；商店和图鉴共用）---------- */
 .gbSay{display:flex;flex-direction:column;gap:2px}.gbSay p{display:flex;gap:10px;font-size:16px;line-height:1.45}
@@ -498,13 +539,15 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 @media(max-height:480px){.touch #padBag{gap:6px}}
 /* ---------- 武器图鉴、枪的简介 ---------- */
 #gunBook{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bar);outline:0}
-#gunBookJump{flex:none;display:flex;gap:6px;padding:4px var(--pad) 8px;overflow-x:auto}
-#gunBookJump button{flex:none;min-height:44px;padding:0 12px;font-size:16px;white-space:nowrap}
-#gunBookList{padding-top:4px}
-#gunBookList h3{margin:18px 0 8px;font:400 26px/1.2 var(--title)}
-.gbTip{font-size:15px;line-height:1.4;color:var(--soft)}#gunBookList h3+.gbTip{margin:-2px 0 8px}
-.gbGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.gbOne{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--ground)}.gbOne.on{box-shadow:inset 0 0 0 3px var(--ink)}
+/* 宽的画面：左边一类的格子，右边那把枪的说明；窄的只看一样 */
+.gbSide{display:none}.one .gbSide{display:block;max-width:560px;margin:0 auto}.one .gunPages{display:none}
+.gbTip{margin-top:12px;font-size:15px;line-height:1.4;color:var(--soft)}
+@media(min-width:900px){
+  #gunBookList{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 24px;align-content:start;padding-top:12px}.one .gunPages{display:block}.one .gbSide{margin:0}
+  #gunBookList .gunGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#gunBookList .gunCell[aria-pressed=true]{background:var(--ink);color:var(--bar)}#gunBookList .gunCell[aria-pressed=true] :is(small,em){color:#5b4850}#gunBookList .gunCell[aria-pressed=true] .tier{color:#5b4850}
+}
+@media(min-width:1240px){#gunBookList .gunGrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.gbOne{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--ground)}
 .gbHead{display:flex;align-items:center;gap:12px}.gbHead canvas{width:104px;height:52px;flex:none}
 .gbHead h4{margin:0;font:400 26px/1.1 var(--title);white-space:nowrap}.gbHead h4.long{font-size:21px}
 .gbHead small{font-size:14px;line-height:1.4;color:var(--gold)}.have .gbHead small{color:var(--good)}
@@ -515,10 +558,6 @@ body:not([data-mode=play]) #banner{visibility:hidden;animation-play-state:paused
 .gunSay{display:none;margin-top:6px;font-size:14px;line-height:20px;color:var(--soft)}.compact .gunSay{display:block;min-height:40px}
 @media(min-width:1100px) and (min-height:760px){#optGun .gunSay{display:block}}
 @media(min-width:1100px) and (min-height:900px){#lobGun .gunSay{display:block}}
-@media(max-width:1240px){.gbGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:900px){.gbGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.gbGrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-height:480px) and (min-width:540px){#gunBookJump{padding:0 var(--pad) 4px}}
 /* ---------- 主角图鉴、角色说明 ---------- */
 #charBook{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bar);outline:0}
 #charBookList{display:grid;grid-template-columns:repeat(var(--cBook,5),minmax(0,1fr));gap:12px;align-content:start}
@@ -694,6 +733,7 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
       <span class="coin shard" hidden>碎片 <b data-shards>0</b></span><span class="coin">金币 <b data-coins>0</b></span>
     </div>
     <div id="shopTabs" role="group" aria-label="商店分类"></div>
+    <div id="gunTabs"></div>
     <div class="scroll" id="shopList"></div>
     <div class="bar">
       <button data-act="menu" type="button">返回</button>
@@ -1243,14 +1283,14 @@ if (typeof document !== "undefined" && window.addEventListener) {
 </script>
 <script>//00_tiers.js
 /* ==================== 枪分三阶：下阶、上阶、特阶（用户 2026-12-30 一项一项定的） ====================
-   商店、图鉴、选枪都照这里的先后排。要改强弱、价钱只改这一张表：
+   商店、图鉴、选枪照枪的种类分页（12_gear.js 的 CONFIG.gunKinds），同一类里照这里的先后排。要改强弱、价钱只改这一张表：
      dmg    伤害升满多几成（1.5 = +150%），分 15 级，每级一样多。射速升满 +30%，全部枪一样，在 00_config.js 的 upgrades.rate
      att    自己的配件，一个升满总共多少金币
      boost  强力芯、快扳机（加速器），一个升满总共多少金币（加多少在 49_uboost.js）
      guns   { 枪id: 升满总价 }。普通枪 = 伤害、射速、弹匣、装弹四样加起来；特阶 = 5 级的金币加起来（碎片在 48_spec.js，没变）
    每一级多少钱由 TIER.split 拆，越来越贵，加起来刚好是总价。
    载入时 TIER.fit 把这里的数字填进每把枪的 ups（格式看 40_guns.js 的 GUNS.ups）；枪自己有写 ups、specUps 的，以枪自己的为准。
-   新枪：在 guns 加一行；或者在那把枪自己的 CONFIG.guns 写 tier: "low" 和 ups: { total: 4000 }。都没写 = 照下阶、TIER.ALL 金币，商店排在「其他」 */
+   新枪：在 guns 加一行；或者在那把枪自己的 CONFIG.guns 写 tier: "low" 和 ups: { total: 4000 }。都没写 = 照下阶、TIER.ALL 金币。放在哪一类：GEAR.kind */
 CONFIG.gunTiers = [
   { id: "low", name: "下阶", dmg: 1.5, att: 1500, boost: 3000, guns: {
     pistol: 4000, tmp: 4000, glock: 4000, deagle: 4500, smg: 4500, uzi: 5000, ump: 5000, p90: 6000, m4: 8000,
@@ -1281,8 +1321,8 @@ const TIER = {
     part[0] += all - add(part); d.ups = { total: all }; K.forEach((k, i) => { d.ups[k] = { ...(k === "dmg" ? { each: TIER.of(d).dmg / U.dmg.prices.length } : {}), prices: TIER.split(part[i], U[k].prices), ...had[k] }; });
     if (d.special && !d.specUps) { const p = TIER.split(all, C.map(u => u.coin), 50); d.specUps = C.map((u, i) => ({ ...u, coin: p[i] })); }
   },
-  // 商店怎么分组：[[名字, [枪id…]]…]
-  kinds() { return CONFIG.gunTiers.map(t => [t.name, [...Object.keys(t.guns), ...CONFIG.guns.filter(d => d.tier === t.id && !(d.id in t.guns)).map(d => d.id)].filter(id => { const d = byId(CONFIG.guns, id); return d && TIER.of(d) === t; })]); }
+  // 每一类里怎么排：下阶、上阶、特阶，同一阶照上面表里的先后
+  sort() { const at = id => { const d = byId(CONFIG.guns, id), t = TIER.of(d), i = Object.keys(t.guns).indexOf(id); return CONFIG.gunTiers.indexOf(t) * 1000 + (i < 0 ? 999 : i); }; for (const k of CONFIG.gunKinds) k[1] = k[1].filter(id => byId(CONFIG.guns, id)).sort((a, b) => at(a) - at(b)); }
 };
 </script>
 <script>//00_turret.js
@@ -1560,13 +1600,12 @@ const GEAR = {
   after(have, used) { const o = { ...have }; for (const id in used || {}) if (used[id] > 0) o[id] = Math.max(0, (o[id] || 0) - used[id]); return GEAR.tidy(o, true); },
   // 把带来的东西交给这个人（一局开始、中途加入都叫）
   arm(p, o) { p.gear = GEAR.tidy(o && o.gear); p.items = GEAR.tidy(o && o.items, true); p.used = {}; for (const k of CORE.bring) p[k] = (o && o[k]) | 0; for (const f of GEAR.onArm) f(p); },
-  // 这把枪是哪一种；before = 排在哪一把前面（那把不在就排最后）。已经在里面就不动
-  kind(name, id, before) { const L = CONFIG.gunKinds.find(k => k[0] === name)[1]; if (L.includes(id)) return; const i = L.indexOf(before); i < 0 ? L.push(id) : L.splice(i, 0, id); },
+  // 这把枪放在哪一类（每把枪在自己的文件叫一次）。没有这一类就在最后多一类
+  kind(name, id) { let k = CONFIG.gunKinds.find(k => k[0] === name); if (!k) CONFIG.gunKinds.push(k = [name, []]); if (!k[1].includes(id)) k[1].push(id); },
   onArm: []   // 各部分要在一开始改玩家身上数字的（例如血量）放这里：f(p)
 };
-// 枪的种类，只是记着；商店照三阶分组，在 00_tiers.js（49_uboost.js 最后换过去）。src/feat/ 里的枪自己用 GEAR.kind 排进来；没写到的主枪排在「火冰电」后面
-CONFIG.gunKinds = [["副枪", ["pistol"]], ["冲锋枪", []], ["步枪", []], ["散弹枪", []],
-  ["狙击和重枪", []], ["火冰电", []], ["特别武器", []]];
+// 枪的种类：商店、选枪、图鉴照这里分页（91_gun_tabs.js）。枪在自己的文件用 GEAR.kind("步枪", id) 放进来；同一类里下阶在前，排法在 00_tiers.js（49_uboost.js 最后排一次）
+CONFIG.gunKinds = [["手枪", ["pistol"]], ["冲锋枪", []], ["步枪", []], ["散弹枪", []], ["爆炸", []], ["特别", []], ["特阶", []]];
 </script>
 <script>//12_ten.js
 /* ==================== 十级升级：以前只有 3 级、4 级的升级，全部在这里换成 10 级 ====================
@@ -1777,6 +1816,19 @@ const AMMO = {
   },
   after(have, d) { const o = { ...have }; for (const id in d) if (byId(CONFIG.guns, id) && !KIT.free(id) && Number.isFinite(d[id])) o[id] = clamp((o[id] || 0) + d[id], 0, AMMO.top(id)); return o; }
 };
+/* 一把枪改成「每颗只有以前一半痛」时，存档里的子弹要变两倍，才不会少（CONFIG.ammo.枪.was = 以前一颗等于现在几颗）。
+   存档里一直写以前的颗数，读出来才乘 was：所以读几次、搬几次、两台电脑合并、旧网页开过，都不会多乘一次。
+   除不尽的零头另外放在 ammoNow = { sniper: 现在真正几颗 }；ammo 被旧网页改过、对不上，就不看它 */
+{
+  const open = TEN.open, split = TEN.split, obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, each = (o, f) => { for (const id in CONFIG.ammo) if (CONFIG.ammo[id].was > 1 && o[id] !== undefined) f(id, CONFIG.ammo[id].was, TEN._num(o[id])); };
+  TEN.open = d => {
+    const r = open(d), X = obj(d.ammoNow); delete r.ammoNow; if (!r.ammo || typeof r.ammo !== "object") return r;
+    r.ammo = { ...r.ammo }; each(r.ammo, (id, k, n) => { const e = TEN._num(X[id]); r.ammo[id] = Math.floor(e / k) === n ? Math.max(e, n * k) : n * k; }); return r;
+  };
+  TEN.split = d => {
+    const r = split(d); r.ammo = { ...d.ammo }; r.ammoNow = {}; each(r.ammo, (id, k, n) => { r.ammo[id] = Math.floor(n / k); if (n % k) r.ammoNow[id] = n; }); return r;
+  };
+}
 </script>
 <script>//20_maps.js
 /* ==================== 地图：每局随机摆障碍、撞墙、视线、找路 ==================== */
@@ -3640,7 +3692,7 @@ GEAR.kind("冲锋枪", "smg");
 CONFIG.guns.push(
   { id: "shotgun", name: "散弹枪",
     intro: { what: "一枪喷出一大片弹丸", good: "贴近时火力猛，还能穿透", weak: "打不远，弹匣小", note: "弹丸全部打中才有" },
-    price: 1800, dmg: 1300 / 1.5 / 20, rate: 1.5, mag: 6,  reload: 1.8, pellets: 20, spread: 0.26,  speed: 760,  range: 360,  pierce: 4, blast: 0,   push: 14,  auto: true });
+    price: 1800, dmg: 1300 / 1.5 / 20, rate: 1.5, mag: 6,  reload: 1.8, pellets: 20, spread: 0.26,  speed: 760,  range: 360,  pierce: 4, blast: 0,   push: 9,  auto: true });
 CONFIG.ammo.shotgun = { n: 45, price: 4, gift: 15 };
 GEAR.kind("散弹枪", "shotgun");
 </script>
@@ -3648,10 +3700,10 @@ GEAR.kind("散弹枪", "shotgun");
 /* ==================== 狙击枪（打最远、穿一长排） ==================== */
 CONFIG.guns.push(
   { id: "sniper",  name: "狙击枪",
-    intro: { what: "打得最远的枪", good: "一颗穿过一长排", weak: "射得慢，弹匣小" },
-    price: 11000, dmg: 1300 / 1.1, rate: 1.1, mag: 5,  reload: 2.0, pellets: 1, spread: 0,     speed: 1700, range: 1500, pierce: 9, blast: 0,   push: 14, auto: true });
-CONFIG.ammo.sniper = { n: 10, price: 10, gift: 10 };
-GEAR.kind("狙击和重枪", "sniper");
+    intro: { what: "打得最远的枪", good: "一颗穿过一长排", weak: "一群围上来就顾不来" },
+    price: 11000, dmg: 1300 / 2.2, rate: 2.2, mag: 10,  reload: 2.0, pellets: 1, spread: 0,     speed: 1700, range: 1500, pierce: 9, blast: 0,   push: 14, auto: true });
+CONFIG.ammo.sniper = { n: 20, price: 10, gift: 20, was: 2, top: 16000 };
+GEAR.kind("步枪", "sniper");
 </script>
 <script>//41_gun4_rocket.js
 /* ==================== 火箭筒（飞出去会爆炸） ==================== */
@@ -3660,7 +3712,7 @@ CONFIG.guns.push(
     intro: { what: "飞出去会爆炸的火箭", good: "爆炸很大，一炮炸一群", weak: "射得慢，换弹很久", note: "炸到旁边的没算" },
     price: 12000, dmg: 1300 / 0.9, rate: 0.9, mag: 3,  reload: 2.6, pellets: 1, spread: 0.01,  speed: 480,  range: 900,  pierce: 0, blast: 170, push: 20, auto: true });
 CONFIG.ammo.rocket = { n: 6, price: 7, gift: 3 };
-GEAR.kind("狙击和重枪", "rocket");
+GEAR.kind("爆炸", "rocket");
 </script>
 <script>//41_gun_flame.js
 /* ==================== 喷火枪：窄窄一条火，喷得远，条里面的全部烧到，越远伤害越低 ====================
@@ -3673,7 +3725,7 @@ CONFIG.guns.push({ id: "flame", name: "喷火枪",
   burn: 5, burnDps: 0.2, burnSlow: 0.2, burnSlowBoss: 0.1 });   // 着火：离开火再烧 burn 秒，每秒伤害是喷火枪的 burnDps 成；着火时慢几成（跟冰冻那些取比较慢的，不相加）
 { const d = byId(CONFIG.guns, "flame"), pc = v => Math.round(v * 100) + "%"; d.desc = "离开火再烧 " + d.burn + " 秒，走慢 " + pc(d.burnSlow) + "，首领 " + pc(d.burnSlowBoss); }
 CONFIG.ammo.flame = { n: 360, price: 4, gift: 150 };
-GEAR.kind("火冰电", "flame");
+GEAR.kind("特别", "flame");
 </script>
 <script>//42_burn.js
 /* ==================== 喷一条火、着火：喷火枪、喷火炮台（67_turret_up.js）、燃烧弹枪都用，拿掉喷火枪也留着 ====================
@@ -3748,7 +3800,7 @@ CONFIG.guns.push({ id: "ice", name: "冰冻枪",
     price: 2000, dmg: 1000 / 6 / 2, rate: 6, mag: 24, reload: 1.4, pellets: 2, spread: 0.03, speed: 760, range: 620, pierce: 1, blast: 0, push: 3, auto: true,
   slow: 0.6, slowBoss: 0.3, slowTime: 3 });   // slow 慢几成, slowBoss 首领慢几成, slowTime 慢几秒
 CONFIG.ammo.ice = { n: 150, price: 3 };
-GEAR.kind("火冰电", "ice");
+GEAR.kind("特别", "ice");
 GUNS._kind.ice = {
   SIDE: 7,   // 两发离正中间多远：普通僵尸两发都打得中（子弹半径 4＋僵尸半径 14），看起来又分得开
   // 两发同一个方向（散开只抽一次），所以一直并排；各自撞墙、各自算穿几只。开枪的人的冻多慢冻多久放在子弹上。冻的时间和程度取比较大的，两发都中也不会加倍
@@ -3783,9 +3835,9 @@ Object.assign(GUNS, {
    range 打多远（从你的中心算），angle 扇形几度。不飞子弹、不跳电、不穿墙和关着的门（门会受伤） */
 CONFIG.guns.push({ id: "shock", name: "电击枪",
     intro: { what: "一下电到面前一大片", good: "贴近时把一群推开", weak: "打不远，单只火力小", note: "面前每只都扣这么多" },
-    price: 10000, dmg: 600 / 1.75, rate: 1.75, mag: 10, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 250, angle: 120, pierce: 0, blast: 0, push: 30, auto: true });
-CONFIG.ammo.shock = { n: 20, price: 4 };
-GEAR.kind("火冰电", "shock");
+    price: 10000, dmg: 900 / 1.75, rate: 1.75, mag: 10, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 250, angle: 120, pierce: 0, blast: 0, push: 30, auto: true });
+CONFIG.ammo.shock = { n: 20, price: 5 };
+GEAR.kind("特别", "shock");
 
 GUNS._kind.shock = {
   CAP: 30,     // ZOMBIES.hurt 一次最多推这么远（50_zombies.js）
@@ -3851,7 +3903,7 @@ CONFIG.guns.push({ id: "gatling", name: "加特林",
     intro: { what: "转起来才开火的机枪", good: "弹匣很大，一直扫", weak: "走得慢，换弹很久" },
     price: 13000, dmg: 2500 / 20, rate: 20, mag: 250, reload: 3.5, pellets: 1, spread: 0.14, speed: 850, range: 600, pierce: 2, blast: 0, push: 3, auto: true });
 CONFIG.ammo.gatling = { n: 500, price: 20 };
-GEAR.kind("狙击和重枪", "gatling");
+GEAR.kind("步枪", "gatling");
 GUNS._kind.gatling = {
   UP: 0.7,          // 按住几秒才转到能开火
   DOWN: 1.2,        // 放开后几秒停下
@@ -3884,10 +3936,10 @@ CONFIG.atts.gatling = [
    每秒伤害比基础手枪和送的 TMP 高，跟下阶主枪差不多（现在多少看武器图鉴） */
 CONFIG.guns.push(
   { id: "glock",  name: "格洛克",
-    intro: { what: "射得很快的小手枪", good: "近处连射，换弹快", weak: "子弹会散，打不穿" },
-    side: true, price: 1000, dmg: 1000 / 9, rate: 9,   mag: 30, reload: 0.9, pellets: 1, spread: 0.08,  speed: 800,  range: 620, pierce: 0, blast: 0, push: 3,  auto: true });
-CONFIG.ammo.glock = { n: 240, price: 3 };
-GEAR.kind("副枪", "glock");
+    intro: { what: "射得很快的小手枪", good: "近处连射，换弹快", weak: "离远就散，打不准" },
+    side: true, price: 1000, dmg: 1000 / 9, rate: 9,   mag: 30, reload: 0.9, pellets: 1, spread: 0.08,  speed: 800,  range: 620, pierce: 1, blast: 0, push: 3,  auto: true });
+CONFIG.ammo.glock = { n: 240, price: 4 };
+GEAR.kind("手枪", "glock");
 // 配件（写法看 13_kit.js 和 46_atts_a.js）
 CONFIG.atts.glock = [
   { id: "sight",  name: "红点镜", desc: "更准",             prices: [45, 65, 90], mul: { spread: -0.15 } },
@@ -3906,7 +3958,7 @@ CONFIG.guns.push(
     intro: { what: "又准又重的大手枪", good: "打得远，能穿过僵尸", weak: "射得慢，弹匣小" },
     side: true, price: 1200, dmg: 1100 / 1.8,   rate: 1.8, mag: 7,  reload: 1.75, pellets: 1, spread: 0.008, speed: 1100, range: 1000, pierce: 2, blast: 0, push: 11, auto: true });
 CONFIG.ammo.deagle = { n: 30, price: 3 };
-GEAR.kind("副枪", "deagle");
+GEAR.kind("手枪", "deagle");
 // 配件（写法看 13_kit.js 和 46_atts_a.js）
 CONFIG.atts.deagle = [
   { id: "ap",     name: "穿甲弹", desc: "有时多穿一只",     prices: [60, 90, 120], plus: { thru: 0.2 } },
@@ -4041,8 +4093,8 @@ CONFIG.atts.burstgun = [
 CONFIG.guns.push(
   { id: "uzi", name: "乌兹",
     intro: { what: "射得最快的冲锋枪", good: "贴近猛扫，换弹快", weak: "子弹很散，打不远" },
-    price: 1500, dmg: 1300 / 26, rate: 26, mag: 40, reload: 1.15, pellets: 1, spread: 0.18, speed: 780, range: 480, pierce: 1, blast: 0, push: 2, auto: true });
-CONFIG.ammo.uzi = { n: 480, price: 3 };
+    price: 1500, dmg: 1300 / 26, rate: 26, mag: 40, reload: 1.15, pellets: 1, spread: 0.18, speed: 780, range: 480, pierce: 2, blast: 0, push: 2, auto: true });
+CONFIG.ammo.uzi = { n: 480, price: 4 };
 GEAR.kind("冲锋枪", "uzi");
 CONFIG.atts.uzi = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [55, 85, 120], mul: { spread: -0.07 } },
@@ -4075,8 +4127,8 @@ CONFIG.atts.ump = [
 CONFIG.guns.push(
   { id: "p90", name: "P90",
     intro: { what: "弹匣特别大的冲锋枪", good: "一直扫，穿过好几只", weak: "换弹最久，打首领弱", note: "打首领没有这么多" },
-    price: 2000, dmg: 1050 / 15, rate: 15,  mag: 150, reload: 4,   pellets: 1, spread: 0.11,  speed: 840,  range: 560, pierce: 4, blast: 0, push: 2, auto: true });
-CONFIG.ammo.p90 = { n: 300, price: 4 };
+    price: 2000, dmg: 1260 / 15, rate: 15,  mag: 150, reload: 4,   pellets: 1, spread: 0.11,  speed: 840,  range: 560, pierce: 4, blast: 0, push: 2, auto: true });
+CONFIG.ammo.p90 = { n: 300, price: 5 };
 GEAR.kind("冲锋枪", "p90");
 CONFIG.atts.p90 = [
   { id: "grip",  name: "前握把", desc: "更准",           prices: [60, 90, 130], mul: { spread: -0.09 } },
@@ -4099,7 +4151,7 @@ CONFIG.guns.push(
     intro: { what: "射得快又准的步枪", good: "远处连射，又能穿透", weak: "推不动，很快打空" },
     price: 3000, dmg: 1100 / 9.5, rate: 9.5, mag: 30,  reload: 1.7, pellets: 1, spread: 0.022, speed: 1100, range: 1000, pierce: 2, blast: 0, push: 3, auto: true });
 CONFIG.ammo.m4 = { n: 180, price: 4 };
-GEAR.kind("步枪", "m4", "scar");   // 商店里排在 AK 和 SCAR 中间
+GEAR.kind("步枪", "m4");
 CONFIG.atts.m4 = [
   { id: "scope",  name: "瞄准镜", desc: "看得更远",       prices: [70, 105, 145], plus: { view: 0.05 } },
   { id: "ap",     name: "穿甲弹", desc: "有时多穿一只",   prices: [85, 125, 170], plus: { thru: 0.15 } },
@@ -4117,7 +4169,7 @@ CONFIG.guns.push(
     intro: { what: "开局就送的小冲锋枪", good: "弹匣大、换弹快，可以一直扫", weak: "打不远，一颗只打一只" },
     start: true, price: 0, dmg: 750 / 16, rate: 16, mag: 90, reload: 0.5, pellets: 1, spread: 0.05, speed: 780, range: 500, pierce: 0, blast: 0, push: 2, auto: true });
 CONFIG.ammo.tmp = { n: 600, price: 3 };
-GEAR.kind("冲锋枪", "tmp", "smg");   // 商店里排在冲锋枪前面
+GEAR.kind("冲锋枪", "tmp");
 CONFIG.atts.tmp = [
   { id: "grip",   name: "前握把", desc: "更准",           prices: [55, 85, 120], mul: { spread: -0.08 } },
   { id: "stock",  name: "小枪托", desc: "走动时更准",     prices: [50, 75, 105], plus: { steady: 0.12 } },
@@ -4263,7 +4315,7 @@ CONFIG.atts.ice = [
 /* ==================== 电击枪的配件 ====================
    写法看 13_kit.js，级数换算看 12_ten.js（48_ten.js 一起换）。原本没有的新栏位：stun 电到的停几秒（首领不会）, jump 多跳到扇形外面一只，伤害剩几成 */
 CONFIG.atts.shock = [
-  { id: "long",  name: "长电极", desc: "电得更远", prices: [80, 130, 190], mul: { range: 0.04 } },
+  { id: "long",  name: "长电极", desc: "电得更远", prices: [80, 130, 190], mul: { range: 0.05 } },
   { id: "wide",  name: "宽电极", desc: "扇形更宽", prices: [80, 130, 190], plus: { angle: 8 } },
   { id: "push",  name: "强力电", desc: "推得更远", prices: [60, 100, 150], plus: { push: 3 } },
   { id: "stun",  name: "麻痹", desc: "电到会停一下", prices: [80, 130, 190], plus: { stun: 0.05 } },
@@ -4367,7 +4419,7 @@ CONFIG.guns.push({ id: "laser", name: "反弹激光",
     intro: { what: "碰到墙会弹开的激光", good: "在房间、走道里乱弹", weak: "空旷的地方很弱", note: "弹回来再打中的没算" },
     special: true, power: "每弹一次更痛", price: 9999, dmg: 1500 / 3, rate: 3, mag: 20, reload: 1.8, pellets: 1, spread: 0, speed: 900, range: 1400, pierce: 99, blast: 0, push: 2, auto: true });
 CONFIG.ammo.laser = { n: 40, price: 25 };
-GEAR.kind("特别武器", "laser");
+GEAR.kind("特阶", "laser");
 </script>
 <script>//48_t2_hole.js
 /* ==================== 黑洞枪的数字（规则在 49_hole.js） ==================== */
@@ -4377,15 +4429,15 @@ CONFIG.guns.push({ id: "hole", name: "黑洞枪",
     special: true, power: "消失时会爆炸", price: 9999, dmg: 3400 / 3, rate: 0.6, mag: 3, reload: 2.4, pellets: 1, spread: 0, speed: 520, range: 620, pierce: 0, blast: 0, push: 0, auto: true,
     hole: { r: 160, life: 4.5, pull: 210, fat: 0.4, boss: 0.06, tough: 0.25, br: 160, boom: 2.5, tap: 0.2 } });
 CONFIG.ammo.hole = { n: 6, price: 15 }; CONFIG.spec.cap.hole = 2; SPEC.K.push("hole");
-GEAR.kind("特别武器", "hole");
+GEAR.kind("特阶", "hole");
 </script>
 <script>//48_t3_chain.js
 /* ==================== 连锁闪电枪的数字（怎么跳电在 49_chain.js） ==================== */
 CONFIG.guns.push({ id: "chain", name: "连锁闪电枪",
     intro: { what: "打中一只，电跳旁边", good: "打挤在一起的僵尸", weak: "只有一只时跳不了", note: "跳到旁边的没算" },
-    special: true, power: "最后一只会被雷劈", price: 9999, dmg: 1900 / 6, rate: 6, mag: 30, reload: 1.6, pellets: 1, spread: 0.04, speed: 900, range: 620, pierce: 0, blast: 0, push: 2, auto: true });
-CONFIG.ammo.chain = { n: 60, price: 17 };
-GEAR.kind("特别武器", "chain");
+    special: true, power: "最后一只会被雷劈", price: 9999, dmg: 1500 / 6, rate: 6, mag: 30, reload: 1.6, pellets: 1, spread: 0.04, speed: 900, range: 620, pierce: 0, blast: 0, push: 2, auto: true });
+CONFIG.ammo.chain = { n: 60, price: 14 };
+GEAR.kind("特阶", "chain");
 </script>
 <script>//48_t4_gas.js
 /* ==================== 毒气枪的数字（规则在 49_gas.js） ==================== */
@@ -4397,7 +4449,7 @@ CONFIG.guns.push({ id: "gas", name: "毒气枪",
     special: true, power: "毒死的会再冒一团", price: 9999, dmg: 1900, rate: 0.7, mag: 4, reload: 2.2, pellets: 1, spread: 0, speed: 480, range: 600, pierce: 0, blast: 0, push: 0, auto: true,
     gas: { r: 240, from: 48, grow: 70, life: 9, big: 4, stay: 2.5, after: 0.6, tough: 1.1, slow: 1.2, tap: 0.1, pr: 110, pl: 3, pd: 0.8, pn: 5 } });
 CONFIG.ammo.gas = { n: 8, price: 20 }; CONFIG.spec.cap.gas = 9; SPEC.K.push("gas");   // 4 团大的＋5 个小的
-GEAR.kind("特别武器", "gas");
+GEAR.kind("特阶", "gas");
 </script>
 <script>//48_t5_bot.js
 /* ==================== 自爆机器人枪的数字（怎么跑、怎么炸在 49_bot.js） ==================== */
@@ -4405,7 +4457,7 @@ CONFIG.guns.push({ id: "bot", name: "自爆机器人枪",
     intro: { what: "放机器人去追炸僵尸", good: "不用瞄准，会自己绕墙", weak: "刚放出来不会马上炸", note: "旁边被炸到的没算", range: "自己跑去找" },
     special: true, power: "每只会炸两次", price: 9999, dmg: 2000 / 0.9 / 3, rate: 0.9, mag: 5, reload: 2.2, pellets: 3, spread: 0, speed: 0, range: 700, pierce: 0, blast: 140, push: 0, auto: true });
 CONFIG.ammo.bot = { n: 10, price: 17 }; CONFIG.spec.cap.bot = 12; SPEC.K.push("bot");
-GEAR.kind("特别武器", "bot");
+GEAR.kind("特阶", "bot");
 </script>
 <script>//48_ten.js
 /* 全部枪的配件（45、46、47、48 那几个文件）从 3 级换成 10 级；怎么换看 12_ten.js */
@@ -4630,10 +4682,10 @@ SPEC.on.gas = {
    手机没有准星：自己落在瞄准方向最近的僵尸身上，没有就落在 PHONE 那么远
    怎么抛、怎么飞在骨架的 49_gun_lob.js（地雷枪也用） */
 CONFIG.guns.push({ id: "gren", name: "榴弹枪",
-    intro: { what: "抛出去落地炸一片", good: "越过路障炸一整群", weak: "贴近打不到，换弹很久", note: "炸到的每只都扣这么多" },
-    price: 11000, dmg: 1500 / 1.25, rate: 1.25, mag: 3, reload: 4.5, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 110, push: 0, auto: true, min: 184 });
-GEAR.kind("狙击和重枪", "gren");
-CONFIG.ammo.gren = { n: 6, price: 4 };
+    intro: { what: "抛出去落地炸一片", good: "越过路障炸一整群", weak: "贴近打不到，弹匣小", note: "炸到的每只都扣这么多" },
+    price: 11000, dmg: 2000 / 1.25, rate: 1.25, mag: 3, reload: 3, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 110, push: 0, auto: true, min: 184 });
+GEAR.kind("爆炸", "gren");
+CONFIG.ammo.gren = { n: 6, price: 5 };
 CONFIG.atts.gren = [
   { id: "big",   name: "大弹头", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
   { id: "shard", name: "碎片弹", desc: "边缘也很痛",     prices: [90, 140, 200], plus: { edge: 0.12 } },
@@ -4804,9 +4856,9 @@ GUNS._kind.laser = {
    地上的地雷在 g.spec 里（48_spec.js），送给大家时 top = 已经会炸了 */
 CONFIG.guns.push({ id: "mine", name: "地雷枪",
     intro: { what: "把地雷射到地上", good: "先铺好，守住门口", weak: "要先铺，最多十二颗", note: "每颗都有僵尸踩才有" },
-    price: 10000, dmg: 1600 / 1.25, rate: 1.25, mag: 3, reload: 4, pellets: 1, spread: 0, speed: 520, range: 336, pierce: 0, blast: 120, push: 0, auto: true,
+    price: 10000, dmg: 1600 / 1.25, rate: 1.25, mag: 3, reload: 3, pellets: 1, spread: 0, speed: 520, range: 336, pierce: 0, blast: 120, push: 0, auto: true,
     min: 40, arm: 1, sense: 16, most: 12, life: 90 });
-GEAR.kind("狙击和重枪", "mine");
+GEAR.kind("爆炸", "mine");
 CONFIG.ammo.mine = { n: 6, price: 4 };
 CONFIG.atts.mine = [
   { id: "big",   name: "大药包", desc: "炸得更大",       prices: [100, 150, 220], mul: { blast: 0.08 } },
@@ -4852,7 +4904,7 @@ CONFIG.guns.push({ id: "napalm", name: "燃烧弹枪", price: 2800, dmg: 850 / 0
   pool: 100, last: 6, most: 6, tough: 0.5,
   intro: { what: "把一块地烧上 6 秒", good: "守门口，走过的都着火", weak: "打单只弱，首领只痛一半", note: "秒伤是站在火里的每一只" } });
 CONFIG.ammo.napalm = { n: 16, price: 4 };
-GEAR.kind("火冰电", "napalm");
+GEAR.kind("特别", "napalm");
 CONFIG.spec.cap.blaze = byId(CONFIG.guns, "napalm").most;
 CONFIG.atts.napalm = [
   { id: "wide",  name: "大油瓶", desc: "火烧得更大一片",   prices: [90, 140, 200], mul: { pool: 0.06 } },
@@ -4900,10 +4952,10 @@ SPEC.on.blaze = {
    dmg、rate 都是「每次蓄满才放」的数字，所以秒伤 = dmg × rate（跟别的枪一样算）。没蓄满：伤害照蓄了几成算，最少 K.LEAST。
    一轮 = 蓄力（K.LOAD 份）＋ 射完停一下（剩下的份），射速升级和强化卡会让两样都变快。所以一直轻点永远比蓄满弱。
    wide 光有多粗（半径）；brace 配件：蓄力时少慢几成 */
-CONFIG.guns.push({ id: "rail", name: "电磁炮", price: 15000, dmg: 1100 / 0.6, rate: 0.6, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 1300, pierce: 99, blast: 0, push: 16, auto: true, wide: 10,
+CONFIG.guns.push({ id: "rail", name: "电磁炮", price: 15000, dmg: 1700 / 0.6, rate: 0.6, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 1300, pierce: 99, blast: 0, push: 16, auto: true, wide: 10,
   intro: { what: "按住蓄力，放开射一道光", good: "打穿一整排，肉多的最怕它", weak: "蓄力时走得很慢", note: "秒伤是每次都蓄满才有的" } });
-CONFIG.ammo.rail = { n: 8, price: 15 };
-GEAR.kind("狙击和重枪", "rail");
+CONFIG.ammo.rail = { n: 8, price: 20 };
+GEAR.kind("特别", "rail");
 CONFIG.atts.rail = [
   { id: "coil",  name: "粗线圈", desc: "光变粗，更容易打中", prices: [90, 140, 200], plus: { wide: 1.5 } },
   { id: "brace", name: "支撑架", desc: "蓄力时没那么慢",     prices: [90, 140, 200], plus: { brace: 0.08 } },
@@ -5000,7 +5052,7 @@ for (const d of CONFIG.guns) {
   TIER.fit(d); const own = CONFIG.atts[d.id] || []; for (const a of own) a.prices = BOOST.prices(TIER.of(d).att, a.prices.length);
   CONFIG.atts[d.id] = [...own, ...BOOST.make(d)];
 }
-CONFIG.gunKinds = TIER.kinds();   // 全部枪都登记完了：商店、图鉴、选枪改成照三阶排
+TIER.sort();   // 全部枪都登记完了：每一类里下阶排前面
 
 /* 存档：还没重新整理的旧网页不认识这两个配件，会从 atts、ten、fit 里丢掉。所以另外放一份在 boost（旧网页不认识的栏位会原封不动留着）：
    { atts: { "smg.power": 几级 }, fit: { smg: ["power"] } }。读的时候：级数取高的；装着的补回去（没超过 KIT.FIT 个才补）
@@ -6254,7 +6306,7 @@ CONFIG.turret.long = TEN.grow({ range: 0.04, life: 3, prices: [60, 130, 240, 400
 CONFIG.turret.hurt = TEN.fine({ dmg: 0.3, prices: [60, 110, 200, 330, 500] });   // 伤害：以前 5 级，每一级 +30%（一座每秒 600，升满 1500），拆成 15 级
 CONFIG.turret.up = { dmg: CONFIG.turret.hurt.dmg, range: CONFIG.turret.long.range, life: CONFIG.turret.long.life };       // 每一级加多少，看上面
 CONFIG.turret.more = { add: 0.5, prices: [80, 110, 150, 200, 260, 330, 420, 540, 700, 900] };   // 数量：每一级多放半座（两级多一座，满级多 5 座），每一级的价钱。一开始几座：CONFIG.build.maxTurrets，工兵的在 01_chars.js
-CONFIG.turret.flame = { range: 200, dmg: 48, rate: 8, width: 110, near: 60, far: 0.5, push: 0.4 };   // 一下烧到前面整片；far 最远剩几成伤害
+CONFIG.turret.flame = { range: 200, dmg: 42, rate: 8, width: 110, near: 60, far: 0.5, push: 0.4 };   // 一下烧到前面整片；far 最远剩几成伤害
 CONFIG.turret.ice = { dmg: 0.6, slow: 0.5, slowBoss: 0.25, slowTime: 2 };   // dmg 伤害是普通的几成；后面是慢几成、首领慢几成、慢几秒
 CONFIG.gearRows.push(
   { id: "turUp", tab: "tur", name: "炮台", desc: "更久更远：每级射程加 " + (CONFIG.turret.up.range * 100).toFixed(1) + "%，免费的多站 " + CONFIG.turret.up.life.toFixed(1) + " 秒", build(box) { EXTRAS._turNow = UI._el("p", "turNow"); box.append(EXTRAS._turNow); }, fresh() { EXTRAS._turNow.textContent = EXTRAS.turSay(SAVE.data); } },
@@ -8978,7 +9030,7 @@ DRAW._spec.blaze = {
 </script>
 <script>//80_sound.js
 /* ==================== 声音：全部用算的，没有音档 ====================
-   每个声音由几层叠成：T 低低的「咚」、N 闷过的杂音、B 木琴一样的提示音、W 低沉的吼声和喇叭。
+   每个声音由几层叠成：T 低低的「咚」、N 闷过的杂音、B 木琴一样的提示音、W 低沉的吼声和喇叭、V 人的声音（只给人质用）。
    杂音和吼声都先闷过，把刺耳的高音拿掉；常听到的枪声各算几种，轮流用，听起来不会像机器。 */
 const SOUND = {
   muted: false,
@@ -8993,7 +9045,8 @@ const SOUND = {
   /* v 大小(0–1)  gap 同类最少隔几秒  hi 重要：一定要听到  notes [[几秒后, 音高倍数]...] 连着响几下
      many 算几种轮流用  tire 一直响就慢慢变小声（最多小几成）  t 多长  drive 多厚实
      s 每一层 [种类, 大小, 几秒内消失, 音高（杂音是闷到多少）从, 到, 其他]
-       其他：at 晚几秒开始, a 渐强几秒, hold 撑几秒, tau 音高多快滑下去, hp 去掉多低的, lp 闷到多少, am 每秒抖几下, vib 音高抖几下 */
+       其他：at 晚几秒开始, a 渐强几秒, hold 撑几秒, tau 音高多快滑下去, hp 去掉多低的, lp 闷到多少, am 每秒抖几下, vib 音高抖几下
+       V 另外要写 mouth [[从几赫, 到几赫, 多大]...]：嘴巴的形状，决定听起来是「喂」还是「啊」；say 几秒从头变到尾 */
   _LIST: {
     // 枪：一下「咚」加一点闷的杂音，不用尖的
     pistol:  { v: .50, gap: .05, many: 3, t: .22, drive: 1.6, s: [["T", 1, .04, 230, 70, { tau: .02 }], ["N", .8, .028, 1900, 420], ["N", .2, .09, 700, 260]] },
@@ -9009,7 +9062,7 @@ const SOUND = {
     dash:    { v: .30, gap: .2, t: .55, s: [["N", .8, .12, 260, 800, { a: .07, tau: .15 }], ["W", 1, .12, 75, 120, { a: .05, lp: 520, tau: .2 }]] },
     // 你和人质
     hurt:        { v: .52, gap: .15, hi: 1, many: 2, t: .3, drive: 1.6, s: [["T", 1, .07, 190, 75, { tau: .04 }], ["N", .6, .04, 850, 280], ["W", .35, .06, 150, 110, { lp: 600 }]] },
-    hostageHurt: { v: .30, gap: .25, hi: 1, many: 2, t: .28, s: [["W", 1, .06, 330, 230, { a: .012, hold: .03, lp: 900 }]] },
+    hostageHurt: { v: .24, gap: .35, hi: 1, many: 3, t: .26, s: [["V", 1, .045, 560, 400, { a: .012, hold: .07, tau: .09, mouth: [[900, 760, 1], [1450, 1250, .5]] }]] },   // 人短短一声「啊」
     hostageDead: { v: .46, gap: .3, hi: 1, t: .6, s: [["B", 1, .16, 330], ["T", .4, .12, 165, 160, { a: .01 }]], notes: [[0, 1], [.2, .75]] },
     hostageSafe: { v: .40, gap: .12, hi: 1, t: .5, s: [["B", 1, .13, 523]], notes: [[0, 1], [.1, 1.5]] },
     medkit:      { v: .34, gap: .1, t: .45, s: [["B", 1, .11, 440]], notes: [[0, 1], [.09, 1.333]] },
@@ -9024,7 +9077,7 @@ const SOUND = {
     doorHit:   { v: .32, gap: .09, many: 3, tire: .3, t: .2, s: [["T", 1, .035, 200, 120, { tau: .02 }], ["N", .7, .025, 900, 350]] },
     doorBroke: { v: .64, gap: .2, hi: 1, many: 2, t: .75, drive: 1.6, s: [["T", 1, .08, 160, 65, { tau: .04 }], ["N", 1, .06, 1500, 300], ["N", .6, .04, 1100, 350, { at: .1 }], ["N", .45, .05, 900, 300, { at: .19 }], ["T", .4, .05, 230, 130, { at: .14 }]] },
     loot:      { v: .36, gap: .1, t: .45, s: [["B", 1, .1, 587]], notes: [[0, 1], [.08, 1.25], [.16, 1.5]] },
-    wake:      { v: .40, gap: .5, hi: 1, many: 2, t: .8, drive: 1.3, s: [["W", 1, .16, 88, 130, { a: .08, hold: .12, lp: 560, vib: 7, tau: .2 }], ["N", .2, .14, 500, 260, { a: .06 }]] },
+    wake:      { v: .40, gap: .5, hi: 1, many: 2, t: .8, drive: 1.3, s: [["W", 1, .16, 122, 70, { a: .08, hold: .12, lp: 480, vib: 7, tau: .2 }], ["N", .2, .14, 500, 260, { a: .06 }]] },   // 低、粗、往下掉，跟人质的「喂」分开
     // 队友：倒下、被救起、加入
     down:    { v: .50, gap: .3, hi: 1, t: .6, s: [["B", 1, .16, 392], ["W", .3, .1, 196, 190, { a: .02, lp: 600 }]], notes: [[0, 1], [.18, .75], [.36, .6]] },
     up:      { v: .44, gap: .3, hi: 1, t: .55, s: [["B", 1, .14, 440]], notes: [[0, 1], [.1, 1.25], [.2, 1.5]] },
@@ -9057,7 +9110,10 @@ const SOUND = {
         if (kind === "B") {   // 木琴：主音，加一个马上消失的高音
           ph += P * f / R; x = Math.sin(ph) + .16 * Math.sin(ph * 2) * Math.exp(-t / (fade * .6)) + .10 * Math.sin(ph * 3.93) * Math.exp(-t / .018);
         } else if (kind === "T") { ph += P * f / R; x = Math.sin(ph) + .22 * Math.sin(ph * 2) + .08 * Math.sin(ph * 3); }
-        else {   // 杂音和锯齿都闷过两次
+        else if (kind === "V") {   // 人声：一串泛音，靠近嘴巴形状的那几个特别大
+          ph += P * f / R; x = 0; const q = Math.min(1, t / (o.say || .2));
+          for (let h = 1; h * f < 2600; h++) { let m = h === 1 ? .35 : 0; for (const [c0, c1, big] of o.mouth) { const u = (h * f - c0 - (c1 - c0) * q) / 170; m += big / (1 + u * u); } x += Math.sin(ph * h) * m * Math.min(1, (2600 - h * f) / 500); }
+        } else {   // 杂音和锯齿都闷过两次
           let cut = f; x = 0;
           if (kind === "N") x = rnd(); else { const v = o.vib ? 1 + .012 * Math.sin(P * o.vib * t) : 1; ph += P * f * v / R; const top = Math.min(14, Math.floor(3200 / f)); for (let h = 1; h <= top; h++) x += Math.sin(ph * h) / h; x *= .6; cut = o.lp; }
           const q = 2 * Math.sin(Math.PI * Math.min(cut, 6000) / R); lo += q * bd; bd += q * (x - lo - 1.3 * bd); lo2 += q * bd2; bd2 += q * (lo - lo2 - 1.3 * bd2); x = lo2;
@@ -10615,8 +10671,8 @@ SOUND._LIST.shard = { v: .4, gap: .3, t: .6, s: [["B", 1, .14, 523]], notes: [[0
 }
 </script>
 <script>//87_find_sound.js
-/* 找人质的声音：call 远远一声软软的「喂～」（低、闷、会往上飘一点），found 找到人质 */
-SOUND._LIST.call = { v: .30, gap: 1, hi: 1, many: 2, t: .75, s: [["W", 1, .12, 262, 330, { a: .07, hold: .2, lp: 620, vib: 5, tau: .16 }], ["T", .45, .12, 262, 330, { a: .07, hold: .2, tau: .16 }]] };
+/* 找人质的声音：call 人在喊「喂、喂」（两声都往上扬，第二声高一点；丧尸的声音都是低低往下的，不要混），found 找到人质 */
+SOUND._LIST.call = { v: .29, gap: 1, hi: 1, many: 2, t: .3, notes: [[0, 1], [.36, 1.14]], s: [["V", 1, .05, 330, 470, { a: .03, hold: .14, tau: .1, say: .15, mouth: [[480, 400, 1], [900, 1900, .6]] }]] };
 SOUND._LIST.found = { v: .46, gap: 1, hi: 1, t: .8, s: [["B", 1, .2, 440], ["T", .25, .16, 220, 220, { a: .01 }]], notes: [[0, 1], [.12, 1.25], [.24, 1.5], [.4, 2]] };
 // k 0..1 越近越大声，a 从哪个方向来
 SOUND.call = (k, a) => SOUND.play("call", { vol: .22 + .78 * k, pan: clamp(Math.cos(a) * .75, -.75, .75) });
@@ -10958,7 +11014,7 @@ const UI = {
     UI._id("shopMsg").textContent = "";
     for (const b of document.querySelectorAll("[data-shoptab]")) b.setAttribute("aria-pressed", String(b.dataset.shoptab === id));
     for (const r of document.querySelectorAll("#shopList [data-tab]")) r.hidden = r.dataset.tab !== id;
-    if (id === "gun") UI._seeGun(null); else { UI._gun = null; UI._shopBack(); }
+    if (id === "gun") UI._seeGun(null); else { UI._gun = null; UI._id("gunTabs").hidden = true; UI._shopBack(); }
   },
   _gearFresh() {
     const s = SAVE.data;
@@ -11229,16 +11285,177 @@ const GUNBOOK = {
   },
 };
 </script>
+<script>//91_gun_tabs.js
+/* ==================== 枪的子分页：一次只看一类 ====================
+   商店的「枪」（91_shop_gun.js）、选枪和大厅（91_load.js）、武器图鉴（feat/gun_book）共用，三个地方的格子长一样。
+   分页：带着的（副枪＋主枪）→ 手枪 → 冲锋枪 → …… → 特阶；照 CONFIG.gunKinds 排，没写到的枪自己多一页「其他」。格子右上角写下阶、上阶、特阶（电脑选枪的格子小，改用名字的颜色分），左上角写带着的号码、副枪写「副」。
+   上面那排分页放不下就可以左右滑，换页时自动滑到看得见。
+   上次停在哪一页：三个地方各记各的，存在这台机器（不在存档里） */
+const GUNTAB = {
+  ON: "带着的", KEY: "circle-zombie-guntab", _at: null,
+  kinds() {
+    const seen = new Set(), out = [];
+    for (const [name, ids] of CONFIG.gunKinds) { const L = ids.map(id => byId(CONFIG.guns, id)).filter(Boolean); L.forEach(d => seen.add(d.id)); if (L.length) out.push([name, L]); }
+    const rest = CONFIG.guns.filter(d => !seen.has(d.id)); if (rest.length) out.push(["其他", rest]); return out;
+  },
+  on() { const L = SAVE.data.load; return [L.side, ...L.mains]; },   // 现在带着的，照局里的号码排
+  page(where, set) {
+    if (!GUNTAB._at) { try { GUNTAB._at = JSON.parse(localStorage.getItem(GUNTAB.KEY)); } catch (e) {} if (!GUNTAB._at || typeof GUNTAB._at !== "object") GUNTAB._at = {}; }
+    if (set) { GUNTAB._at[where] = set; try { localStorage.setItem(GUNTAB.KEY, JSON.stringify(GUNTAB._at)); } catch (e) {} }
+    return GUNTAB._at[where];
+  },
+  // 一格：小图、名字、秒伤、最后一行（价钱、碎片、已有；选枪时是子弹）
+  _cell(d, name, fn) {
+    const b = UI._btn("gunCell", undefined, fn), n = name || d.name; b.dataset.cell = d.id;
+    b.append(UI._pic(112, 56, (x, w, h) => DRAW.gun(x, d.id, w, h)), UI._el("b", n.length > 4 ? "long" : "", n), UI._el("span", "dps"), UI._el("small"));
+    if (d.special) { const s = UI._el("span", "shardBar"); s.append(UI._el("i")); b.append(s); }
+    const t = TIER.of(d), g = UI._el("i", "tier", t.name); g.dataset.tier = b.dataset.tier = t.id; b.append(UI._el("em"), g); return b;
+  },
+  // 左上角：带着的写局里按几号键，副枪写「副」
+  _cellFresh(b, on, pick) {
+    const s = SAVE.data, id = b.dataset.cell, d = byId(CONFIG.guns, id), own = !!s.guns[id], no = on.indexOf(id) + 1, use = no > 0, side = KIT.side(id), need = CONFIG.spec.need, have = Math.min(SPEC.have(), need), dps = Math.round(GUNS.dps(id, GUNBOOK.mine(id))), n = s.ammo[id] || 0, q = b.querySelector("small"), tag = b.querySelector("em");
+    const t = pick ? KIT.free(id) ? "∞" : String(n) : use ? "带着" : own ? "已有" : d.special ? have < need ? "碎片 " + have + "/" + need : "可以解锁" : d.price + " 金币";
+    b.classList.toggle("have", own); b.classList.toggle("on", use); tag.hidden = !use && !side; tag.textContent = [use ? no : "", side ? "副" : ""].filter(Boolean).join(" "); b.querySelector(".dps").textContent = "秒伤 " + dps;
+    if (pick) { q.textContent = ""; q.append(UI._el("span", "", "子弹"), t); q.classList.toggle("none", !KIT.free(id) && !n); } else q.textContent = t;
+    const bar = b.querySelector(".shardBar"); if (bar) { bar.hidden = own; bar.firstChild.style.width = have / need * 100 + "%"; }
+    b.setAttribute("aria-label", d.name + (side ? "，副枪" : "") + "，" + TIER.of(d).name + "，秒伤 " + dps + "，" + (own || pick ? "" : d.special ? "还没解锁，" : "还没买，") + (pick ? "子弹 " : "") + t + (pick && use ? "，带着" : ""));
+  },
+  /* o = { where 记在哪个名字下, bar 放分页按钮的盒子, box 放格子的盒子, key 格子上的 data- 代号, tap(枪, 是不是在「带着的」那页),
+           pick 选枪用（只列买过的、写子弹、有空位）, first 一开始停在哪页, go 换页以后做什么 } */
+  make(o) {
+    const K = GUNTAB.kinds(), names = [GUNTAB.ON, ...K.map(k => k[0])], T = { names }, set = (name, hint) => {
+      const s = UI._el("div", "gunSet"), g = UI._el("div", "gunGrid"); s.dataset.page = name; s.setAttribute("role", "group"); s.setAttribute("aria-label", name);
+      if (hint) s.append(UI._el("p", "gunHint", hint)); s.append(g); o.box.append(s); return g;
+    };
+    o.bar.textContent = o.box.textContent = ""; o.bar.classList.add("gunTabs"); o.bar.setAttribute("role", "group"); o.bar.setAttribute("aria-label", "枪的分页"); o.box.classList.add("gunPages");
+    for (const name of names) { const b = UI._btn("", name, () => T.to(name)); b.dataset.guntab = name; o.bar.append(b); }
+    for (const [name, L] of K) {
+      const g = set(name, L[0].special && !o.pick ? "赢了极限，每人拿 " + CONFIG.spec.least + " 到 " + CONFIG.spec.most + " 片碎片，满 " + CONFIG.spec.need + " 片解锁一把" : "");
+      for (const d of L) { const b = GUNTAB._cell(d, o.pick && LOAD._short[d.id], () => o.tap(d.id, false)); b.dataset[o.key] = d.id; g.append(b); }
+      if (o.pick) g.after(UI._el("p", "gunHint none", L[0].special ? "还没有特阶的枪，赢极限拿碎片来解锁" : "还没有这一类的枪，去商店买"));
+    }
+    const mine = set(GUNTAB.ON, o.pick ? "按主枪就拿下，按空位去选别的" : "");
+    T.now = () => { if (T._few) return GUNTAB.ON; const p = GUNTAB.page(o.where); return names.includes(p) ? p : o.first || K[0][0]; };
+    T.show = () => { const p = T.now(); for (const b of o.bar.children) b.setAttribute("aria-pressed", String(b.dataset.guntab === p)); for (const s of o.box.children) s.hidden = s.dataset.page !== p; T.see(); };
+    T.see = () => { const b = o.bar.querySelector("[aria-pressed=true]"); if (!b || !(o.bar.scrollWidth > o.bar.clientWidth)) return; const r = o.bar.getBoundingClientRect(), q = b.getBoundingClientRect(); o.bar.scrollLeft += q.left + q.width / 2 - r.left - r.width / 2; };   // 现在这一页的字滑到中间
+    T.to = name => { if (name !== GUNTAB.ON) T._last = name; GUNTAB.page(o.where, name); T.show(); if (o.go) o.go(name); };
+    // 空位要放主枪：先去刚才看的那一类，那里没有别的主枪就去第一个有的
+    T.room = () => { const on = GUNTAB.on(), has = k => k[1].some(d => SAVE.data.guns[d.id] && !KIT.side(d.id) && !on.includes(d.id)); return (K.find(k => k[0] === T._last && has(k)) || K.find(has) || K[0])[0]; };
+    T.of = id => K.find(k => k[1].some(d => d.id === id))[0];
+    T.cell = id => [...o.box.querySelectorAll("[data-cell=" + id + "]")].find(b => !b.closest("[hidden]"));   // 现在看得到的那一格
+    T.fresh = () => {
+      const on = GUNTAB.on(), s = SAVE.data; T._few = !!o.pick && CONFIG.guns.every(d => !s.guns[d.id] || on.includes(d.id)); if (o.pick) o.bar.hidden = mine.previousSibling.hidden = T._few;   // 选枪：买过的全部带着了（刚开始玩），没得换就不用分页
+      const more = o.pick ? Math.max(0, Math.min(KIT.MAINS, Object.keys(s.guns).filter(id => byId(CONFIG.guns, id) && !KIT.side(id)).length) + 1 - on.length) : 0, was = on.join() + more;
+      if (T._on !== was) {   // 带着的换了才重排
+        T._on = was; mine.textContent = ""; for (const id of on) mine.append(GUNTAB._cell(byId(CONFIG.guns, id), o.pick && LOAD._short[id], () => o.tap(id, true)));
+        for (let i = 0; i < more; i++) { const b = UI._btn("gunCell free", undefined, () => T.to(T.room())); b.append(UI._el("b", "", "空位"), UI._el("small", "", "去选一把")); mine.append(b); }
+      }
+      for (const b of o.box.querySelectorAll("[data-cell]")) { GUNTAB._cellFresh(b, on, o.pick); if (o.pick) { b.hidden = !s.guns[b.dataset.cell]; b.setAttribute("aria-pressed", String(on.includes(b.dataset.cell))); } }
+      if (o.pick) for (const p of o.box.querySelectorAll(".gunHint.none")) p.hidden = [...p.previousSibling.children].some(b => !b.hidden);
+      T.show();
+    };
+    // 手指左右滑也能换页；从画面最边边开始滑的是手机自己的「返回」，不理
+    let from = null; const step = n => { const p = names[names.indexOf(T.now()) + n]; if (p) T.to(p); };
+    o.box.addEventListener("touchstart", e => { const t = e.touches[0]; from = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 ? [t.clientX, t.clientY] : null; }, { passive: true });
+    o.box.addEventListener("touchend", e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1]; from = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) step(x < 0 ? 1 : -1); }, { passive: true });
+    T.fresh(); return T;
+  }
+};
+</script>
+<script>//91_gun_up.js
+/* ==================== 一把枪的升级页：升了什么、加多少，都写出来 ====================
+   数字全部从 GUNS.stat、GUNS.dps、GUNS.mag 拿（跟打的时候同一套算法），这里只管写成看得懂的字。
+   新的配件用了这里没有的栏位：只写它的 desc，不写数字；要写数字就在 FX 加一行 */
+const GUNUP = {
+  LIST: [["dmg", "秒伤", ""], ["rate", "射速", "一秒几发"], ["mag", "弹匣", "一匣几颗"], ["reload", "装弹时间", "几秒"]],
+  num(v) { return String(Math.abs(v) >= 100 ? Math.round(v) : Math.abs(v) >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100); },
+  pct(v) { const n = v * 100; return (Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10) + "%"; },
+  gap(a, b) { return GUNUP.num(Math.abs(+GUNUP.num(b) - +GUNUP.num(a))); },   // 照写出来的数字减，加起来才对得上
+  // 四样里的一样：现在是多少
+  val(k, id, up) { return k === "dmg" ? Math.round(GUNS.dps(id, up)) : k === "mag" ? GUNS.mag(id, up.mag || 0) : GUNS.stat(id, up)[k]; },
+  more(k, a, b) { return k === "reload" ? "快 " + GUNUP.gap(a, b) + " 秒" : k === "mag" ? "+" + GUNUP.gap(a, b) + " 颗" : "+" + GUNUP.gap(a, b); },
+  // 升一级：{ v 现在 → 之后, plus 加了多少, top 满级多少 }。to = 升完各几级（特别武器一次升四样）
+  step(k, id, up, to) {
+    const n = GUNUP.num, a = GUNUP.val(k, id, up), max = CONFIG.upgrades[k].prices.length, lv = up[k] || 0, end = GUNUP.val(k, id, { ...up, [k]: max, ...(to && k === "dmg" ? { rate: max } : {}) }), next = to || (lv < max ? { ...up, [k]: lv + 1 } : null);
+    if (!next) return { v: n(a), plus: "", top: "" };
+    const b = GUNUP.val(k, id, next), r = { v: n(a) + " → " + n(b), plus: GUNUP.more(k, a, b), top: "满级 " + n(end) };
+    if (k === "mag" && b === a) { let i = lv + 1; while (i < max && GUNS.mag(id, i) === a) i++; const c = GUNS.mag(id, i); r.v = n(a); r.plus = c > a ? "再升 " + (i - lv) + " 级 +" + (c - a) + " 颗" : ""; }   // 弹匣小的枪，不是每一级都多得到一颗
+    if (k === "rate" && !to) { const x = GUNUP.val("dmg", id, up), y = GUNUP.val("dmg", id, next); if (y > x) r.plus += "，秒伤 +" + (y - x); }
+    return r;
+  },
+
+  // ---------- 配件 ----------  栏位: [写什么, 怎么算(装了以后的数字 s, 这把枪原本的 b, 枪, 等级配件), 怎么写, 单位]。没写怎么算 = 比原本多几成；秒伤、射程写加了多少
+  FX: (() => {
+    const P = v => GUNUP.pct(v), N = v => GUNUP.num(v), G = v => "+" + GUNUP.num(v), own = k => s => s[k] || 0, dps = (s, b, id, up, off) => Math.round(GUNS.dps(id, up)) - Math.round(GUNS.dps(id, off));
+    return {
+      dmg: ["秒伤", dps, G], rate: ["秒伤", dps, G], fast: ["秒伤", dps, G], range: ["射程", (s, b) => Math.round(s.range - b.range), G],
+      spread: ["更准", (s, b) => 1 - s.spread / b.spread], steady: ["走动更准", own("steady")], pierce: ["平均多穿", (s, b) => s.pierce - b.pierce, N, " 只"], thru: ["平均多穿", own("thru"), N, " 只"],
+      speed: ["飞得快"], push: ["推得远"], blast: ["炸得大"], width: ["火焰宽"], pool: ["火堆大"], near: ["满伤距离"], wide: ["光更粗"], sense: ["更易踩到"], kid: ["飞得远", own("kid")],
+      fat: ["子弹粗", s => (s.fat || 0) / GUNS._SIZE], kick: ["推得远", s => (s.kick || 0) / GUNS._BLAST_PUSH], angle: ["扇形", own("angle"), N, " 度"],
+      far: ["最远伤害", own("far")], edge: ["边缘伤害", s => GUNS._EDGE + (s.edge || 0)], jump: ["跳电伤害", own("jump")],
+      drag: ["拖慢", own("drag")], daze: ["拖慢", own("daze")], slow: ["拖慢", own("slow")], slowBoss: ["首领拖慢", own("slowBoss")], tar: ["火里拖慢", own("tar")], chill: ["旁边多远", own("chill"), N],
+      burn: ["离火还烧", own("burn"), N, " 秒"], ember: ["离火还烧", own("ember"), N, " 秒"], last: ["地上烧", own("last"), N, " 秒"], slowTime: ["冻住", own("slowTime"), N, " 秒"], stun: ["停住", own("stun"), N, " 秒"], arm: ["几秒能炸", own("arm"), N, " 秒"],
+      quiet: ["更安静", s => Math.min(.85, s.quiet || 0)], view: ["看得远", own("view")], light: ["走得快", own("light")], warm: ["转得快", own("warm")], brace: ["蓄力走速", s => Math.min(1, GUNS._kind.rail.WALK + (s.brace || 0))]
+    };
+  })(),
+  // 这个配件在 lv 级时，每一样是多少：[[字, 写好的数字, 单位]]。同样的字只写一次
+  fx(id, a, lv) {
+    const base = byId(CONFIG.guns, id), up = GUNBOOK.mine(id) || {}, att = { ...(up.att || {}) }; delete att[a.id]; if (lv) att[a.id] = lv;
+    const off = { ...up, att: { ...(up.att || {}) } }, u = { ...up, att }, out = []; delete off.att[a.id];
+    for (const k of [...Object.keys(a.mul || {}), ...Object.keys(a.plus || {})]) {
+      const F = GUNUP.FX[k]; if (!F || out.some(x => x[0] === F[0])) continue;
+      const only = { ...base }; if (a.mul && a.mul[k]) only[k] = base[k] * (1 + a.mul[k] * lv); else if (a.plus && a.plus[k]) only[k] = (base[k] || 0) + a.plus[k] * lv;   // 几成的只算这一个配件自己加的
+      out.push([F[0], (F[2] || GUNUP.pct)(F[1] ? F[1](only, base, id, u, off) : only[k] / base[k] - 1), F[3] || ""]);
+    }
+    return out;
+  },
+  // 卡片上的几行：没买 = 没装 → 1 级；买了 = 现在 → 升一级后；满级只写现在
+  fxLines(id, a, lv) {
+    const max = a.prices.length, now = GUNUP.fx(id, a, lv), next = lv < max ? GUNUP.fx(id, a, lv + 1) : null, end = GUNUP.fx(id, a, max);
+    return now.map(([w, v, n], i) => ({ w, v: (next ? v + " → " + next[i][1] : v) + n, top: next ? end[i][1] + n : "" }));
+  },
+
+  // ---------- 刚才加了什么 ----------
+  // 按之前先拍一张，按完再比
+  shot(id) { const up = GUNBOOK.mine(id) || {}; return Object.fromEntries(GUNUP.LIST.map(([k]) => [k, GUNUP.val(k, id, up)])); },
+  // 秒伤 +136（2714 → 2850），射速 +0.2
+  diff(a, b, only) {
+    const n = GUNUP.num, L = GUNUP.LIST.filter(([k]) => n(a[k]) !== n(b[k]) && (!only || k === only));
+    return L.map(([k, name], i) => { const less = b[k] < a[k]; return name + " " + (k === "reload" ? (less ? "快 " : "慢 ") + GUNUP.gap(a[k], b[k]) + " 秒" : (less ? "−" : "+") + GUNUP.gap(a[k], b[k])) + (i || only ? "" : "（" + n(a[k]) + " → " + n(b[k]) + "）"); }).join("，");
+  },
+  // 亮一下：拿掉再加，连按也会每次亮
+  hit(...L) { for (const e of L) if (e) { e.classList.remove("hit"); void e.offsetWidth; e.classList.add("hit"); } },
+  tell(row, text, bad) { const n = row.querySelector(".gNews"); n.textContent = text; n.classList.toggle("done", !bad); GUNUP.hit(n); },
+  hint(row) { const n = row.querySelector(".gNews"); if (n) { n.classList.remove("done", "hit"); n.textContent = row.dataset.part === "att" ? "装上才有效果，最多装 " + KIT.FIT + " 个" : "箭头左边是现在，右边是升一级以后"; } },
+  coins() { GUNUP.hit(document.querySelector("#shop [data-coins]")); },
+
+  // ---------- 排版 ----------
+  // 买了以后的那一块：上面一行「刚才加了什么」，手机分「升级、配件」两页，宽的画面两边一起看
+  box(d, row) {
+    const mine = UI._el("div", "mine"), news = UI._el("p", "gNews"), tabs = UI._el("div", "gunTabs parts"), up = UI._el("div", "part"), at = UI._el("div", "part"); news.setAttribute("role", "status");
+    up.dataset.p = "up"; at.dataset.p = "att"; tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "升级或配件");
+    for (const [k, name] of [["up", "升级"], ["att", "配件"]]) { const b = UI._btn("", name, () => GUNUP.part(k)); b.dataset.part = k; tabs.append(b); }
+    mine.append(news, tabs, up, at); return { mine, up, at };
+  },
+  _part: "up",
+  part(k) { GUNUP._part = k; for (const row of document.querySelectorAll("[data-gun]")) { row.dataset.part = k; for (const b of row.querySelectorAll(".parts button")) b.setAttribute("aria-pressed", String(b.dataset.part === k)); GUNUP.hint(row); } const box = UI._id("shopList"); if (UI._gun) box.scrollTop = 0; },
+  _line(cls, ...L) { const r = UI._el("span", "gRow " + cls); r.append(...L); return r; },
+  // 一条升级：名字、第几级、升级多少钱；现在 → 之后、加多少、满级；长条
+  row(k, name, unit, n, fn) {
+    const b = UI._btn("gup", undefined, fn), e = (c, t) => UI._el("span", c, t), a = e("gBit"), v = e("gBit"); b.dataset.up = k;
+    a.append(e("n", name)); if (unit) a.append(e("u", unit)); a.append(e("lv")); v.append(e("v"), e("plus"));
+    b.append(GUNUP._line("", a, e("p")), GUNUP._line("", v, e("top")), GUNUP._bar(n)); return b;
+  },
+  _bar(n) { const l = UI._el("span", "l"); for (let i = 0; i < n; i++) l.append(UI._el("i")); return l; },
+  bar(box, lv) { box.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv)); }
+};
+</script>
 <script>//91_load.js
 /* ==================== 出发前选带哪几把枪：1 把副枪＋最多 2 把主枪 ====================
    选角色地图（#optGun）和多人大厅（#lobGun）共用。记在存档 load 里（规则在 13_kit.js），只有手枪时不显示。 */
 const LOAD = {
+  _tab: {},     // 两个地方各一份分页（91_gun_tabs.js），停在哪一页是一起记的
   _short: {},   // 格子小，最多四个字；枪的文件夹自己放进来（92_load.js）
-  // 照商店的分组排，副枪在前；没写到的主枪排在特别武器前面
-  _order() {
-    const L = CONFIG.gunKinds.flatMap(k => k[1]), at = d => (KIT.side(d.id) ? 0 : d.special ? 2e3 : 1e3) + (L.includes(d.id) ? L.indexOf(d.id) : 500);
-    return [...CONFIG.guns].sort((a, b) => at(a) - at(b));
-  },
   // 按了一把：副枪换成它；主枪带着的就拿下，没带的加上去，满了换掉比较早选的那把
   next(load, id) {
     if (KIT.side(id)) return { side: id, mains: load.mains };
@@ -11246,51 +11463,33 @@ const LOAD = {
   },
   pick(id) { if (!SAVE.data.guns[id]) return; const L = LOAD.next(SAVE.data.load, id); APP.setLoad(L.side, L.mains); LOBBY.sendMe(); },
   _build(box) {
-    const head = UI._el("div", "gunTitle"), list = UI._el("div", "gunOpts"); head.append(UI._el("h2", "", "带哪把枪"), UI._el("span", "gunNow")); box.append(head, list);
-    for (const d of LOAD._order()) {
-      const b = UI._el("button", "gunOpt"); b.type = "button"; b.dataset.load = d.id;
-      b.append(UI._pic(60, 30, (x, w, h) => DRAW.gun(x, d.id, w, h)), UI._el("span", "", LOAD._short[d.id] || d.name), UI._el("i")); if (KIT.side(d.id)) b.append(UI._el("em", "", "副")); b.append(UI._el("small"));
-      b.addEventListener("click", () => { LOAD.pick(d.id); LOAD.fresh(box.id); }); list.append(b);
-    }
+    const head = UI._el("div", "gunTitle"), list = UI._el("div", "gunOpts"), bar = UI._el("div"); head.append(UI._el("h2", "", "带哪把枪"), UI._el("span", "gunNow")); box.append(head, list);
+    box.insertBefore(bar, list);
+    const again = () => LOAD.fresh(box.id), tab = LOAD._tab[box.id] = GUNTAB.make({ where: "pick", bar, box: list, key: "load", pick: true, first: GUNTAB.ON,
+      // 「带着的」那页按副枪：副枪不能空着，直接带去手枪那一类换
+      tap: (id, mine) => { if (mine && KIT.side(id)) return tab.to(tab.of(id)); LOAD.pick(id); again(); } });
   },
   fresh(id) {
-    const box = UI._id(id), s = SAVE.data, on = [s.load.side, ...s.load.mains]; if (!box.firstChild) LOAD._build(box);
-    box.hidden = Object.keys(s.guns).length < 2; box.classList.toggle("many", Object.keys(s.guns).length > 24);   // 超过 24 把：电脑上排挤一点
-    box.querySelector(".gunNow").textContent = on.map((x, i) => i + 1 + " " + (byId(CONFIG.guns, x) || {}).name).join("　");   // 现在带的：一直看得到
-    for (const b of box.querySelectorAll("[data-load]")) {
-      const n = on.indexOf(b.dataset.load), t = b.querySelector("i"); b.hidden = !s.guns[b.dataset.load]; b.setAttribute("aria-pressed", String(n >= 0));
-      const d = b.dataset.load, free = KIT.free(d), left = s.ammo[d] || 0, num = b.querySelector("small"); num.textContent = free ? "∞" : left; num.classList.toggle("none", !free && !left);   // 枪的右下角：几颗子弹
-      b.setAttribute("aria-label", byId(CONFIG.guns, d).name + (KIT.side(d) ? "，副枪" : "") + (free ? "" : "，子弹 " + left));
-      t.hidden = n < 0; t.textContent = n < 0 ? "" : n + 1;   // 局里按几号键
-    }
+    const box = UI._id(id), s = SAVE.data; if (!box.firstChild) LOAD._build(box);
+    box.hidden = Object.keys(s.guns).length < 2;
+    box.querySelector(".gunNow").textContent = GUNTAB.on().map((x, i) => i + 1 + " " + (byId(CONFIG.guns, x) || {}).name).join("　");   // 现在带的：一直看得到，号码是局里按几号键
+    LOAD._tab[id].fresh();
   }
 };
 </script>
 <script>//91_shop_gun.js
-/* ==================== 商店的「枪」：先是一格一格的清单，点进去才是那把枪自己的一页 ====================
+/* ==================== 商店的「枪」：先是一格一格的清单（分页在 91_gun_tabs.js），点进去才是那把枪自己的一页 ====================
    UI._gun = 正在看哪一把（null = 清单）。配件照 CONFIG.atts[枪id] 排，没有配件的枪就没有那一段 */
 Object.assign(UI, {
   _gun: null, _gunTop: 0,
   _btn(cls, text, fn) { const b = UI._el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; },
   // 买到或解锁了：没有自动带上（两把主枪满了、或是副枪）就说去哪里换
   _got: (d, did) => { const L = SAVE.data.load; return d.name + did + (L.side === d.id || L.mains.includes(d.id) ? "" : "，去选枪画面换上"); },
-  _few(d) { const M = GUNS.ups(d.id).mag, top = M.prices.length; return GUNS.mag(d.id, top) - d.mag < top * (M.by[d.id] || 1); },   // 弹匣小，不是每一级都多得到一颗
   _lv(n) { const l = UI._el("span", n > 10 ? "l ten fif" : n > 7 ? "l ten" : "l"); for (let i = 0; i < n; i++) l.append(UI._el("i")); return l; },
   _buildGuns() {
     const box = UI._id("shopList"), pic = d => UI._pic(112, 56, (x, w, h) => DRAW.gun(x, d.id, w, h));
-    const rest = CONFIG.guns.filter(d => !CONFIG.gunKinds.some(k => k[1].includes(d.id))).map(d => d.id);
-    const wrap = UI._el("div", "gunList"); wrap.dataset.tab = "gun"; box.append(wrap);   // 宽的画面两组并排，特别武器自己一排
-    for (const [name, ids] of [...CONFIG.gunKinds, ["其他", rest]]) {
-      const all = ids.map(id => byId(CONFIG.guns, id)).filter(Boolean); if (!all.length) continue;
-      const set = UI._el("div", all[0].special ? "gunSet spec" : "gunSet"), grid = UI._el("div", "gunGrid");
-      for (const d of all) {
-        const b = UI._btn("gunCell", undefined, () => { UI._seeGun(d.id); UI._id("shopList").querySelector("[data-gun=" + d.id + "]").focus({ preventScroll: true }); });
-        b.dataset.see = d.id; b.append(pic(d), UI._el("b", d.name.length > 4 ? "long" : "", d.name), UI._el("small")); grid.append(b);
-        if (d.special) { const s = UI._el("i", "shardBar"); s.append(UI._el("i")); b.append(s); }
-      }
-      set.append(UI._el("h3", "", name)); if (all[0].special) set.append(UI._el("p", "gunHint", "赢了极限，每人拿 1 到 5 片碎片，满 " + CONFIG.spec.need + " 片解锁一把"));
-      set.append(grid); wrap.append(set);
-    }
+    const wrap = UI._el("div", "gunList"); wrap.dataset.tab = "gun"; box.append(wrap);   // 清单分页，一次只看一类（91_gun_tabs.js）
+    UI._gunTab = GUNTAB.make({ where: "shop", bar: UI._id("gunTabs"), box: wrap, key: "see", go: () => { box.scrollTop = 0; }, tap: id => { UI._seeGun(id); box.querySelector("[data-gun=" + id + "]").focus({ preventScroll: true }); } });
     for (const d of CONFIG.guns) {
       const row = UI._el("div", "gunPage"), head = UI._el("div", "gunHead"), t = UI._el("div"); row.dataset.gun = d.id; row.dataset.tab = "gun"; row.tabIndex = -1; row.setAttribute("role", "group"); row.setAttribute("aria-label", d.name);
       t.append(UI._el("b", "", d.name), UI._el("small", "own")); head.append(pic(d), t);
@@ -11298,85 +11497,88 @@ Object.assign(UI, {
       // 还没买：数字和「买」
       const base = UI._el("div", "base");
       base.append(UI._btn("buy", "", () => { UI._buy(UI.app.buyGun(d.id), d.price, UI._got(d, "买到了")); if (SAVE.data.guns[d.id]) row.focus({ preventScroll: true }); }), UI._el("span", "", "秒伤 " + Math.round(GUNS.dps(d.id))), UI._el("span", "", "射速 " + d.rate), UI._el("span", "", "弹匣 " + d.mag));
-      // 已经买了：升级、配件、子弹
-      const mine = UI._el("div", "mine"), ups = UI._el("div", "ups"); mine.append(UI._el("h3", "", "升级"), ups);
-      const by = GUNS.ups(d.id).mag.by[d.id] || 1; if (UI._few(d)) mine.append(UI._el("p", "gunHint", "弹匣满 " + by + " 颗才会多 " + by + " 颗，不满的先存着"));
-      for (const k in CONFIG.upgrades) {
-        const u = GUNS.ups(d.id)[k], b = UI._btn("up", undefined, () => {
-          const lv = SAVE.data.guns[d.id]?.[k]; if (lv === undefined) return;
-          UI._buy(UI.app.buyUp(d.id, k), u.prices[lv], d.name + "的" + u.name + "升级了");
-        });
-        b.dataset.up = k; b.append(UI._el("span", "n", k === "dmg" ? "秒伤" : u.name), UI._el("span", "p"), UI._lv(u.prices.length), UI._el("span", "v")); ups.append(b);
+      // 已经买了：升级、配件、子弹（写了什么、加多少在 91_gun_up.js）
+      const { mine, up, at } = GUNUP.box(d, row), ups = UI._el("div", "gups"); up.append(ups);
+      for (const [k, name, unit] of GUNUP.LIST) {
+        const u = GUNS.ups(d.id)[k]; ups.append(GUNUP.row(k, name, unit, u.prices.length, () => {
+          const lv = SAVE.data.guns[d.id]?.[k]; if (lv === undefined) return; const was = GUNUP.shot(d.id), price = u.prices[lv], ok = UI.app.buyUp(d.id, k);
+          UI._buy(ok, price, name + "升到 " + (lv + 1) + " 级"); if (!ok) return;
+          const b = row.querySelector("[data-up=" + k + "]"); GUNUP.tell(row, (GUNUP.diff(was, GUNUP.shot(d.id)) || name + " " + (lv + 1) + " 级") + "，花了 " + price + " 金币"); GUNUP.hit(b, b.querySelectorAll(".l i")[lv]); GUNUP.coins();
+        }));
       }
-      UI._attList(d, mine);
-      const am = UI._el("div", "base"), pack = AMMO.pack(d.id, SAVE.data.char); mine.append(UI._el("h3", "", "子弹"), am); am.append(UI._el("span", "left"));
-      if (pack) am.append(UI._btn("buy ammoBuy", "买 " + pack.n + " 颗 " + pack.price + " 金币", () => {
-        if ((SAVE.data.ammo[d.id] || 0) + pack.n > AMMO.top(d.id)) UI._id("shopMsg").textContent = "带满了"; else UI._buy(UI.app.buyAmmo(d.id), AMMO.pack(d.id, SAVE.data.char).price, "多了 " + pack.n + " 颗");
-      }));
+      UI._attList(d, row, at); up.append(UI._ammoBox(d));
       row.append(head, GUNBOOK.say(d, true), base, mine); box.append(row);
     }
+  },
+  _ammoBox(d) {
+    const am = UI._el("div", "base ammoBox"), pack = AMMO.pack(d.id, SAVE.data.char); am.append(UI._el("b", "", "子弹"), UI._el("span", "left"));
+    if (pack) am.append(UI._btn("buy ammoBuy", "买 " + pack.n + " 颗 " + pack.price + " 金币", () => {
+      if ((SAVE.data.ammo[d.id] || 0) + pack.n > AMMO.top(d.id)) UI._id("shopMsg").textContent = "带满了"; else UI._buy(UI.app.buyAmmo(d.id), AMMO.pack(d.id, SAVE.data.char).price, "多了 " + pack.n + " 颗");
+    })); return am;
   },
   // 换到清单（null）或某一把枪
   _seeGun(id) {
     const box = UI._id("shopList"); if (id && !UI._gun) UI._gunTop = box.scrollTop; UI._gun = id; UI._id("shopMsg").textContent = "";
     for (const e of document.querySelectorAll("#shopList [data-tab=gun]")) e.hidden = id ? e.dataset.gun !== id : !!e.dataset.gun;
-    UI._shopBack(); box.scrollTop = 0;
+    UI._id("gunTabs").hidden = !!id; if (!id) UI._gunTab.see(); if (id) GUNUP.part("up"); UI._shopBack(); box.scrollTop = 0;
   },
   // 从大厅来的平常没有「返回」（只有「回大厅」），看一把枪时要有
   _shopBack() { document.querySelector("#shop [data-act=menu]").hidden = LOBBY._shop && !UI._gun; },
   // 「返回」和 Esc：在看一把枪就先回清单。回传有没有用掉
   _gunBack() {
     const id = UI._gun; if (!id || UI.app.mode !== "shop") return false;
-    UI._seeGun(null); UI._id("shopList").scrollTop = UI._gunTop || 0; document.querySelector("[data-see=" + id + "]").focus({ preventScroll: true }); return true;   // 清单很长：回到刚才看的地方
+    UI._seeGun(null); UI._id("shopList").scrollTop = UI._gunTop || 0; (UI._gunTab.cell(id) || UI._id("gunTabs").querySelector("[aria-pressed=true]")).focus({ preventScroll: true }); return true;   // 回到刚才那一页、刚才看的地方
   },
-  // 配件那一段：每个配件一格（特别武器那一页也用，91_shop_spec.js）
-  _attList(d, mine) {
+  // 配件那一页：上面几个位子，下面每个配件一格（特别武器也用，91_shop_spec.js）
+  _attList(d, row, at) {
     const atts = CONFIG.atts[d.id] || []; if (!atts.length) return;
-    const h = UI._el("h3", "", "配件"), list = UI._el("div", "atts"); h.append(UI._el("span", "fitNum")); mine.append(h, list);
+    const fits = UI._el("div", "fits"), list = UI._el("div", "atts"); fits.append(UI._el("span", "fitNum")); for (let i = 0; i < KIT.FIT; i++) fits.append(UI._el("span", "fitBox")); at.append(fits, list);
     for (const a of atts) {
-      const c = UI._el("div", "att"), txt = UI._el("div"), top = UI._el("div", "attTop"); c.dataset.att = a.id;
-      top.append(UI._el("b", "", a.name), UI._lv(a.prices.length)); txt.append(top, UI._el("small", "", a.desc));
-      c.append(txt, UI._btn("cost", "", () => UI._buyAtt(d.id, a)), UI._btn("fit", "", () => UI._fitAtt(d.id, a))); list.append(c);
+      const c = UI._el("div", "att"), top = UI._el("div", "gRow"), end = UI._el("div", "gRow attBtn"); c.dataset.att = a.id;
+      top.append(UI._el("b", "", a.name), UI._el("span", "lv")); c.append(top); const F = GUNUP.fxLines(d.id, a, 0);
+      if (!F.length) c.append(UI._el("small", "fx", a.desc)); else for (const f of F) { const s = UI._el("small", "fx"); s.append(UI._el("span", "fxW", f.w), UI._el("span", "v")); c.append(s); }
+      end.append(UI._btn("cost", "", () => UI._buyAtt(d.id, a, row)), UI._btn("fit", "", () => UI._fitAtt(d.id, a, row))); c.append(UI._el("small", "top"), GUNUP._bar(a.prices.length), end); list.append(c);
     }
   },
   _attFresh(row, d) {
     const s = SAVE.data, id = d.id, fit = s.fit[id] || [], num = row.querySelector(".fitNum"); if (num) num.textContent = "装了 " + fit.length + "/" + KIT.FIT;
+    row.querySelectorAll(".fitBox").forEach((e, i) => { const a = KIT.att(id, fit[i]); e.textContent = a ? a.name : "空"; e.classList.toggle("on", !!a); });
     for (const c of row.querySelectorAll("[data-att]")) {
-      const a = KIT.att(id, c.dataset.att), lv = s.atts[id + "." + a.id] || 0, price = a.prices[lv], max = price === undefined, on = fit.includes(a.id), b = c.querySelector(".cost"), f = c.querySelector(".fit");
-      c.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv)); c.classList.toggle("on", on); b.textContent = max ? "满级" : (lv ? "升级 " : "买 ") + price; UI._off(b, max || s.coins < price);
-      b.setAttribute("aria-label", a.name + " " + lv + " 级，" + (max ? "满级" : (lv ? "升级" : "买") + "要 " + price + " 金币"));
+      const a = KIT.att(id, c.dataset.att), lv = s.atts[id + "." + a.id] || 0, price = a.prices[lv], max = price === undefined, on = fit.includes(a.id), b = c.querySelector(".cost"), f = c.querySelector(".fit"), F = GUNUP.fxLines(id, a, lv);
+      GUNUP.bar(c, lv); c.querySelector(".lv").textContent = lv ? lv + "/" + a.prices.length + " 级" : "没买"; c.classList.toggle("on", on); b.textContent = max ? "满级" : (lv ? "升级 " : "买 ") + price; UI._off(b, max || s.coins < price);
+      c.querySelectorAll(".fx .v").forEach((e, i) => { e.textContent = F[i].v; }); const T = c.querySelector(".top"); T.textContent = F.length && !max ? "满级 " + F.map(x => x.top).join("，") : ""; T.hidden = !T.textContent;
+      b.setAttribute("aria-label", a.name + " " + lv + " 级，" + F.map(x => x.w + " " + x.v).join("，") + "，" + (max ? "满级" : (lv ? "升级" : "买") + "要 " + price + " 金币"));
       f.hidden = !lv; f.textContent = on ? "拿下" : "装上"; f.setAttribute("aria-label", (on ? "拿下" : "装上") + a.name); UI._off(f, !on && fit.length >= KIT.FIT);
     }
   },
-  _buyAtt(gun, a) {
-    const s = SAVE.data, lv = s.atts[gun + "." + a.id] || 0, ok = UI.app.buyAtt(gun, a.id), on = (s.fit[gun] || []).includes(a.id);
-    UI._buy(ok, a.prices[lv], a.name + (lv ? "升级了" : on ? "装上了" : "买到了，先拿下一个才能装"));
+  _buyAtt(gun, a, row) {
+    const s = SAVE.data, lv = s.atts[gun + "." + a.id] || 0, was = GUNUP.fxLines(gun, a, lv), price = a.prices[lv], ok = UI.app.buyAtt(gun, a.id), on = (s.fit[gun] || []).includes(a.id);
+    UI._buy(ok, price, a.name + (lv ? "升到 " + (lv + 1) + " 级" : on ? "装上了" : "买到了，先拿下一个才能装")); if (!ok) return;
+    const c = row.querySelector("[data-att=" + a.id + "]"), add = was.map(x => x.w + " " + x.v).join("，") || a.desc;
+    GUNUP.tell(row, a.name + (on ? "：" + add : " 还没装上，没有效果") + "，花了 " + price + " 金币", !on); GUNUP.hit(c, c.querySelectorAll(".l i")[lv]); GUNUP.coins();
   },
-  _fitAtt(gun, a) {
-    const on = (SAVE.data.fit[gun] || []).includes(a.id), ok = UI.app.fitAtt(gun, a.id, !on);
-    UI._buy(ok, 0, a.name + (on ? "拿下了" : "装上了")); if (!ok) UI._id("shopMsg").textContent = "装满了，先拿下一个";
+  _fitAtt(gun, a, row) {
+    const s = SAVE.data, on = (s.fit[gun] || []).includes(a.id), was = GUNUP.shot(gun), ok = UI.app.fitAtt(gun, a.id, !on);
+    UI._buy(ok, 0, a.name + (on ? "拿下了" : "装上了")); if (!ok) { UI._id("shopMsg").textContent = "装满了，先拿下一个"; return; }
+    const lv = s.atts[gun + "." + a.id] || 0, dps = GUNUP.diff(was, GUNUP.shot(gun)), fx = dps || GUNUP.fx(gun, a, lv).map(x => x[0] + " " + x[1] + x[2]).join("，") || a.desc;
+    GUNUP.tell(row, (on ? "拿下" : "装上") + a.name + "：" + (on && !dps ? "没有了 " : "") + fx, on); GUNUP.hit(row.querySelector("[data-att=" + a.id + "]"));
   },
+  _dpsNow(id, mine) { const a = Math.round(GUNS.dps(id, mine)), b = Math.round(GUNS.dps(id, { ...GUNBOOK.full(), att: mine.att })); return "秒伤 " + a + (b > a ? "，全部满级 " + b : "，全部满级了"); },
   _gunsFresh() {
-    const s = SAVE.data, lvs = (e, lv) => e.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv));
-    for (const b of document.querySelectorAll("[data-see]")) {
-      const id = b.dataset.see, d = byId(CONFIG.guns, id), own = !!s.guns[id], need = CONFIG.spec.need, have = Math.min(SPEC.have(), need), t = !own ? d.special ? have < need ? "碎片 " + have + "/" + need : "可以解锁" : d.price + " 金币" : KIT.free(id) ? "子弹不用钱" : "子弹 " + (s.ammo[id] || 0);
-      b.classList.toggle("have", own); b.querySelector("small").textContent = t; b.setAttribute("aria-label", d.name + "，" + (own ? "" : d.special ? "还没解锁，" : "还没买，") + t);
-      const bar = b.querySelector(".shardBar"); if (bar) { bar.hidden = own; bar.firstChild.style.width = have / need * 100 + "%"; }
-    }
+    const s = SAVE.data;
+    UI._gunTab.fresh();
     for (const row of document.querySelectorAll("[data-gun]")) {
-      const id = row.dataset.gun, d = byId(CONFIG.guns, id), up = s.guns[id], q = x => row.querySelector(x); if (d.special) { UI._specFresh(row, d, up); continue; }
+      const id = row.dataset.gun, d = byId(CONFIG.guns, id), up = s.guns[id], q = x => row.querySelector(x), say = q(".gbSay"); if (up) q("[data-p=up]").append(say); else q(".gunHead").after(say);   // 买了以后先看升级，简介放下面
+      if (d.special) { UI._specFresh(row, d, up); continue; }
       q(".own").textContent = up ? "已拥有" : d.price + " 金币"; q(".base").hidden = !!up; q(".mine").hidden = !up;
       const buy = q(".buy"); buy.textContent = "买 " + d.price; UI._off(buy, s.coins < d.price);
       if (!up) continue;
-      const mine = GUNBOOK.mine(id), now = GUNS.stat(id, mine);   // 秒伤、射速连装着的配件一起算
+      const mine = GUNBOOK.mine(id);   // 装着的配件一起算
+      q(".own").textContent = UI._dpsNow(id, mine);
       for (const b of row.querySelectorAll("[data-up]")) {
-        const k = b.dataset.up, lv = up[k], price = GUNS.ups(id)[k].prices[lv], max = price === undefined;
-        const next = max ? null : GUNS.stat(id, { ...mine, [k]: lv + 1 }); lvs(b, lv);
-        const v = s => k === "dmg" ? Math.round(GUNS.dps(id, s === now ? mine : { ...mine, dmg: lv + 1 })) : k === "mag" ? UI._num(GUNS.mag(id, s === now ? lv : lv + 1, UI._few(d))) : s[k] < 10 ? String(Math.round(s[k] * 100) / 100) : UI._num(s[k]);   // 伤害只写秒伤；一级只多一点，所以小的数字写两位
-        b.querySelector(".v").textContent = v(now) + (max ? "" : " → " + v(next));
-        b.querySelector(".p").textContent = max ? "满级" : price;
-        b.setAttribute("aria-label", d.name + CONFIG.upgrades[k].name + " " + lv + " 级，" + (max ? "满级" : "升级要 " + price + " 金币"));
-        UI._off(b, max || s.coins < price);
+        const k = b.dataset.up, lv = up[k], P = GUNS.ups(id)[k].prices, price = P[lv], max = price === undefined, t = GUNUP.step(k, id, mine), e = c => b.querySelector("." + c); GUNUP.bar(b, lv);
+        e("lv").textContent = lv + "/" + P.length + " 级"; e("v").textContent = t.v; e("plus").textContent = t.plus; e("top").textContent = t.top; e("p").textContent = max ? "满级" : "升级 " + price + " 金币";
+        b.setAttribute("aria-label", d.name + CONFIG.upgrades[k].name + " " + lv + " 级，" + t.v + "，" + (max ? "满级" : t.plus + "，升级要 " + price + " 金币")); UI._off(b, max || s.coins < price);
       }
       UI._attFresh(row, d);
       const pack = AMMO.pack(id, s.char), n = s.ammo[id] || 0; q(".left").textContent = pack ? "有 " + n + " 颗" : "不用钱"; if (pack) q(".ammoBuy").textContent = "买 " + pack.n + " 颗 " + pack.price + " 金币"; if (pack) UI._off(q(".ammoBuy"), s.coins < pack.price || n + pack.n > AMMO.top(id));
@@ -11388,28 +11590,31 @@ Object.assign(UI, {
 /* ==================== 商店：特别武器自己的一页（规则在 48_spec.js） ==================== */
 Object.assign(UI, {
   _specPage(d, row, head) {
-    const base = UI._el("div", "base"), mine = UI._el("div", "mine"), up = UI._el("div", "ups specUps"), pack = AMMO.pack(d.id), am = UI._el("div", "base"), say = t => { UI._id("shopMsg").textContent = t; };
+    const base = UI._el("div", "base"), { mine, up: part, at } = GUNUP.box(d, row), up = UI._el("div", "gups specUps"), say = t => { UI._id("shopMsg").textContent = t; };
     // 碎片不够就说差几片，不然照平常的（差几个金币）
     const short = (n, go) => { const lack = n - SPEC.have(); if (lack > 0) say("还差 " + lack + " 片碎片"); else go(); };
     base.append(UI._btn("buy", "解锁", () => short(CONFIG.spec.need, () => { UI._buy(UI.app.buyGun(d.id), 0, UI._got(d, "解锁了")); if (SAVE.data.guns[d.id]) row.focus({ preventScroll: true }); })), UI._el("span", "shardLeft"));
-    const b = UI._btn("up specUp", undefined, () => {
+    const b = UI._btn("gup specUp", undefined, () => {
       const lv = SPEC.lv(SAVE.data.guns[d.id]), c = SPEC.cost(d.id); if (!c) return UI._buy(false);
-      short(c.n, () => UI._buy(SPEC.levelUp(d.id), c.coin, d.name + " " + (lv + 1) + " 级了"));
+      short(c.n, () => {
+        const was = GUNUP.shot(d.id), ok = SPEC.levelUp(d.id); UI._buy(ok, c.coin, d.name + " " + (lv + 1) + " 级了"); if (!ok) return;
+        GUNUP.tell(row, GUNUP.diff(was, GUNUP.shot(d.id), "dmg") + "，花了 " + c.n + " 碎片 " + c.coin + " 金币"); GUNUP.hit(b, b.querySelectorAll(".l i")[lv]); GUNUP.coins();
+      });
     });
-    b.dataset.spec = d.id; b.append(UI._el("span", "n"), UI._el("span", "p"), UI._lv(CONFIG.spec.ups.length), UI._el("span", "v")); up.append(b);
-    am.append(UI._el("span", "left"), UI._btn("buy ammoBuy", "买 " + pack.n + " 颗 " + pack.price + " 金币", () => {
-      if ((SAVE.data.ammo[d.id] || 0) + pack.n > AMMO.top(d.id)) say("带满了"); else UI._buy(UI.app.buyAmmo(d.id), AMMO.pack(d.id, SAVE.data.char).price, "多了 " + pack.n + " 颗");
-    }));
-    mine.append(UI._el("h3", "", "升级"), up); UI._attList(d, mine); mine.append(UI._el("h3", "", "子弹"), am); row.append(head, GUNBOOK.say(d, true), UI._el("p", "specInfo specTop"), base, mine);
+    // 一次升四样：每样一行，写现在 → 之后、加多少
+    const e = (c, t) => UI._el("span", c, t), T = e("gBit"); b.dataset.spec = d.id; T.append(e("n"), e("lv")); b.append(GUNUP._line("", T, e("p")));
+    for (const [k, name] of GUNUP.LIST) { const v = e("gBit"), l = GUNUP._line("gSpec", v, e("top")); v.append(e("u", name), e("v"), e("plus")); l.dataset.k = k; b.append(l); }
+    b.append(GUNUP._bar(CONFIG.spec.ups.length)); up.append(b); part.append(up, UI._ammoBox(d));
+    UI._attList(d, row, at); row.append(head, GUNBOOK.say(d, true), UI._el("p", "specInfo specTop"), base, mine);
   },
   _specFresh(row, d, up) {
     const s = SAVE.data, q = x => row.querySelector(x), have = SPEC.have(), need = CONFIG.spec.need, top = !!up && SPEC.top(up), t = q(".specTop");
-    q(".own").textContent = up ? "已拥有" : need + " 片碎片解锁"; q(".base").hidden = !!up; q(".mine").hidden = !up; t.textContent = (top ? "已满级：" : "满级：") + d.power; t.classList.toggle("on", top);
+    q(".own").textContent = up ? UI._dpsNow(d.id, GUNBOOK.mine(d.id)) : need + " 片碎片解锁"; q(".base").hidden = !!up; q(".mine").hidden = !up; t.textContent = (top ? "满级本事有了：" : "满级本事：") + d.power; t.classList.toggle("on", top);
     UI._off(q(".buy"), have < need); q(".shardLeft").textContent = "碎片 " + have + "/" + need; if (!up) return;
-    UI._attFresh(row, d); up = GUNBOOK.mine(d.id); const lv = SPEC.lv(up), c = SPEC.ups(d.id)[lv], b = q("[data-spec]"), more = c && { ...Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, (lv + 1) * SPEC.per()])), att: up.att }, now = GUNS.stat(d.id, up), next = c && GUNS.stat(d.id, more), hurt = u => Math.round(GUNS.dps(d.id, u));
-    const num = k => UI._num(now[k]) + (c ? " → " + UI._num(next[k]) : ""); b.querySelectorAll(".l i").forEach((x, i) => x.classList.toggle("on", i < lv));
-    b.querySelector(".n").textContent = c ? "升到 " + (lv + 1) + " 级" : "满级"; b.querySelector(".p").textContent = c ? c.n + " 碎片 " + c.coin + " 金币" : ""; b.querySelector(".v").textContent = "秒伤 " + hurt(up) + (c ? " → " + hurt(more) : "") + "　弹匣 " + num("mag");
-    b.setAttribute("aria-label", d.name + " " + lv + " 级，" + (c ? "升级要 " + c.n + " 碎片和 " + c.coin + " 金币" : "满级")); UI._off(b, !c || s.coins < c.coin || have < c.n);
+    UI._attFresh(row, d); up = GUNBOOK.mine(d.id); const lv = SPEC.lv(up), c = SPEC.ups(d.id)[lv], b = q("[data-spec]"), to = c && { ...Object.fromEntries(Object.keys(CONFIG.upgrades).map(k => [k, (lv + 1) * SPEC.per()])), att: up.att }, all = {}; GUNUP.bar(b, lv);
+    for (const l of b.querySelectorAll(".gSpec")) { const t = all[l.dataset.k] = GUNUP.step(l.dataset.k, d.id, up, to); l.querySelector(".v").textContent = t.v; l.querySelector(".plus").textContent = t.plus; l.querySelector(".top").textContent = t.top; }
+    b.querySelector(".n").textContent = c ? "升到 " + (lv + 1) + " 级" : "满级"; b.querySelector(".lv").textContent = lv + "/" + CONFIG.spec.ups.length + " 级"; b.querySelector(".p").textContent = c ? c.n + " 碎片 " + c.coin + " 金币" : "";
+    b.setAttribute("aria-label", d.name + " " + lv + " 级，" + GUNUP.LIST.map(([k, name]) => name + " " + all[k].v).join("，") + "，" + (c ? "升级要 " + c.n + " 碎片和 " + c.coin + " 金币" : "满级")); UI._off(b, !c || s.coins < c.coin || have < c.n);
     const pack = AMMO.pack(d.id, s.char), n = s.ammo[d.id] || 0; q(".left").textContent = "有 " + n + " 颗"; q(".ammoBuy").textContent = "买 " + pack.n + " 颗 " + pack.price + " 金币"; UI._off(q(".ammoBuy"), s.coins < pack.price || n + pack.n > AMMO.top(d.id));
   }
 });
@@ -11913,14 +12118,14 @@ UI._signs.dash = (box, line) => { for (const a of [2, 10]) line("#8ec9ff", [a, 3
 UI._signs.hot = (box, line) => { for (const a of [1, 7, 13]) { box("#ffd45e", [a, 7, 5, 11]); box("#e5382f", [a + 1, 2, 3, 5]); } };
 </script>
 <script>//94_gun_book.js
-/* ==================== 武器图鉴（开始画面的按钮）＝ 枪的简介（选枪的地方的按钮）：全部枪一起看 ====================
+/* ==================== 武器图鉴（开始画面的按钮）＝ 枪的简介（选枪的地方的按钮）：一次看一类（分页和格子在 src/91_gun_tabs.js），按一把看它的说明 ====================
    每把枪的字写在那把枪自己的数字旁边（CONFIG.guns 里的 intro），这里只管排：
      intro: { what 是什么, good 擅长什么, weak 弱点, note 秒伤没算到什么（可以不写）, range 射程不是数字时写什么（可以不写） }，每句最多 15 个字
      perSec: true = 这把枪的 dmg 本来就是「每秒扣多少」（黑洞、毒雾），不用再乘射速；stack: 2 = 平常会叠两份，秒伤乘二
    新加的枪会自己排进来；没写 intro 就用 desc，两样都没有就只写数字。伤害只写秒伤，不写单颗的。
-   它盖在原来的画面上，不换 APP.mode；关：按「关闭」、按空的地方、Esc（跟 94_char_book.js 一样）。 */
+   它盖在原来的画面上，不换 APP.mode；关：按「关闭」、按空的地方、Esc；手机在看一把时先退回格子（跟 94_char_book.js 一样）。 */
 Object.assign(GUNBOOK, {
-  open: false, _from: null, _mode: "", last: null,   // last：选枪的地方最后按的那把
+  open: false, _from: null, _mode: "", _see: null, _first: false, last: null,   // last：选枪的地方最后按的那把
   short(d) { return GUNBOOK.lines(d).slice(0, 2).map(x => x[1]).join("，"); },
   // 数字：全部从 GUNS.stat 来
   num(d) {
@@ -11928,17 +12133,13 @@ Object.assign(GUNBOOK, {
     return { up, now: Math.round(GUNS.dps(d.id, up)), max: Math.round(GUNS.dps(d.id, top)), range: Math.round(s.range), mag: s.mag, hits: pierce > 0 ? pierce < 50 ? "一颗最多打 " + (pierce + 1) + " 只" : "穿过一整排" : "" };
   },
   price(d, own) { return own ? "已拥有" : d.special ? "碎片 " + Math.min(SPEC.have(), CONFIG.spec.need) + "/" + CONFIG.spec.need : d.price + " 金币"; },
-  kinds() {
-    const seen = new Set(), out = []; for (const [name, ids] of CONFIG.gunKinds) { const L = ids.map(id => byId(CONFIG.guns, id)).filter(Boolean); L.forEach(d => seen.add(d.id)); if (L.length) out.push([name, L]); }
-    const rest = CONFIG.guns.filter(d => !seen.has(d.id)); if (rest.length) out.push(["其他", rest]); return out;
-  },
   _build() {
     const B = UI._el("section"), top = UI._el("div", "bar top"), jump = UI._el("div"), list = UI._el("div", "scroll"), h = UI._el("h2"), x = UI._el("button", "", "关闭");
     B.id = "gunBook"; B.hidden = true; B.tabIndex = -1; B.setAttribute("role", "dialog"); B.setAttribute("aria-modal", "true"); h.id = "gunBookT"; B.setAttribute("aria-labelledby", h.id);
-    x.type = "button"; x.id = "gunBookX"; jump.id = "gunBookJump"; jump.setAttribute("role", "group"); jump.setAttribute("aria-label", "跳到哪一种"); list.id = "gunBookList"; top.append(h, x); B.append(top, jump, list); UI._id("stage").append(B);
-    B.addEventListener("click", e => { if (e.target === x || !e.target.closest(".gbOne,.bar,#gunBookJump,h3,p")) GUNBOOK.hide(); });
+    x.type = "button"; x.id = "gunBookX"; jump.id = "gunBookJump"; list.id = "gunBookList"; top.append(h, x); B.append(top, jump, list); UI._id("stage").append(B);
+    B.addEventListener("click", e => { if (e.target === x) GUNBOOK.back(); else if (!e.target.closest(".gbOne,.bar,.gunTabs,.gunGrid,p")) GUNBOOK.hide(); });
     for (const k of ["pointerdown", "mousedown", "touchstart", "touchmove", "wheel"]) B.addEventListener(k, e => e.stopPropagation(), { passive: true });
-    window.addEventListener("keydown", e => { if (!GUNBOOK.open) return; e.stopImmediatePropagation(); if (e.key === "Escape" || e.code === "Escape") { e.preventDefault(); GUNBOOK.hide(); } }, true);
+    window.addEventListener("keydown", e => { if (!GUNBOOK.open) return; e.stopImmediatePropagation(); if (e.key === "Escape" || e.code === "Escape") { e.preventDefault(); GUNBOOK.back(); } }, true);
   },
   _bar(name, now, max, top, text) {
     const tr = UI._el("span", "cbTr"), a = UI._el("i"), b = UI._el("i", "cbMore"); a.style.width = Math.min(1, now / top) * 100 + "%"; b.style.width = Math.max(0, max - now) / top * 100 + "%"; tr.append(a, b);
@@ -11954,21 +12155,28 @@ Object.assign(GUNBOOK, {
     if (I.note) one.append(UI._el("p", "gbNote", "秒伤：" + I.note)); if (d.power) one.append(UI._el("p", "gbTop", "满级本事：" + d.power)); return one;
   },
   _fill() {
-    const list = UI._id("gunBookList"), jump = UI._id("gunBookJump"), K = GUNBOOK.kinds(), N = new Map(CONFIG.guns.map(d => [d.id, GUNBOOK.num(d)])), topD = Math.max(...[...N.values()].map(n => n.max)), topR = Math.max(...CONFIG.guns.filter(d => !(d.intro && d.intro.range)).map(d => N.get(d.id).range)); list.textContent = jump.textContent = "";
-    list.append(UI._el("p", "gbTip", "秒伤＝一直打中一只，每秒扣多少血（不算换弹、角色和强化卡）。箭头后面和绿色那段是升到满级，装着的配件也算进去。"));
-    for (const [name, L] of K) {
-      const h = UI._el("h3", "", name), b = UI._el("button", "", name); b.type = "button"; b.addEventListener("click", () => GUNBOOK._to(h)); jump.append(b); list.append(h);
-      if (L[0].special) list.append(UI._el("p", "gbTip", "不能用金币买。赢了极限，每人拿 " + CONFIG.spec.least + " 到 " + CONFIG.spec.most + " 片碎片，满 " + CONFIG.spec.need + " 片解锁一把。"));
-      const g = UI._el("div", "gbGrid"); for (const d of L) g.append(GUNBOOK._card(d, N.get(d.id), topD, topR)); list.append(g);
-    }
+    const list = UI._id("gunBookList"), N = new Map(CONFIG.guns.map(d => [d.id, GUNBOOK.num(d)])), topD = Math.max(...[...N.values()].map(n => n.max)), topR = Math.max(...CONFIG.guns.filter(d => !(d.intro && d.intro.range)).map(d => N.get(d.id).range)); list.textContent = "";
+    const box = UI._el("div"), side = UI._el("div", "gbSide"); list.append(box, side);
+    GUNBOOK._tab = GUNTAB.make({ where: "book", bar: UI._id("gunBookJump"), box, key: "look", tap: id => GUNBOOK.pick(id), go: () => GUNBOOK.pick(null) });
+    for (const [, L] of GUNTAB.kinds()) for (const d of L) side.append(GUNBOOK._card(d, N.get(d.id), topD, topR));
+    side.append(UI._el("p", "gbTip", "秒伤＝一直打中一只，每秒扣多少血（不算换弹、角色和强化卡）。箭头后面和绿色那段是升到满级，装着的配件也算进去。"));
   },
-  _to(e) { const L = UI._id("gunBookList"); L.scrollTop += e.getBoundingClientRect().top - L.getBoundingClientRect().top - 8; },
+  // 看一把（null = 只看格子）。宽的画面格子在左、那把在右，所以一直有一把开着；手机是那一把盖掉格子
+  _wide() { return (UI.app.view.w > 1 ? UI.app.view.w : window.innerWidth) >= 900; },
+  pick(id, first) {
+    const list = UI._id("gunBookList"), wide = GUNBOOK._wide(); if (!id && wide) id = list.querySelector(".gunSet:not([hidden]) [data-cell]").dataset.cell;
+    GUNBOOK._see = id; GUNBOOK._first = !!first; for (const c of list.querySelectorAll("[data-book]")) { c.hidden = c.dataset.book !== id; c.classList.toggle("on", !c.hidden); }
+    for (const c of list.querySelectorAll("[data-cell]")) c.setAttribute("aria-pressed", String(c.dataset.cell === id));
+    list.classList.toggle("one", !!id); UI._id("gunBookX").textContent = GUNBOOK._inner() ? "返回" : "关闭"; if (!wide) list.scrollTop = 0;
+  },
+  _inner() { return !!GUNBOOK._see && !GUNBOOK._first && !GUNBOOK._wide(); },   // 手机：从格子点进来的，先退回格子
+  back() { const id = GUNBOOK._see; if (!GUNBOOK._inner()) return GUNBOOK.hide(); GUNBOOK.pick(null); const c = GUNBOOK._tab.cell(id); if (c) c.focus(); },
   // id：打开时先看哪一把
   show(from, id) {
     if (GUNBOOK.open || !["menu", "pick", "lobby"].includes(APP.mode)) return; if (!UI._id("gunBook")) GUNBOOK._build();
     GUNBOOK._mode = APP.mode; UI._id("gunBookT").textContent = "武器图鉴"; GUNBOOK.open = true; GUNBOOK._from = from || null; GUNBOOK._fill();
     UI._id("gunBook").hidden = false; for (const s of document.querySelectorAll(".screen")) s.inert = true; UI._id("gunBookList").scrollTop = 0; UI._id("gunBookX").focus({ preventScroll: true });
-    const e = id && document.querySelector("#gunBookList [data-book=" + id + "]"); if (e) { e.classList.add("on"); GUNBOOK._to(e); }
+    if (id) GUNBOOK._tab.to(GUNBOOK._tab.of(id)); GUNBOOK.pick(id || null, !!id);
   },
   hide() {
     if (!GUNBOOK.open) return; GUNBOOK.open = false; UI._id("gunBook").hidden = true; for (const s of document.querySelectorAll(".screen")) s.inert = false;
@@ -12213,7 +12421,7 @@ const PHONE = {
   },
   back() {
     const m = APP.mode, book = PHONE.books.find(o => o.open);
-    if (PHONE.tipOpen) PHONE.tip(false); else if (book) book.hide();
+    if (PHONE.tipOpen) PHONE.tip(false); else if (book) (book.back || book.hide).call(book);
     else if (m === "play") APP.pause();                       // 打的时候：只暂停。暂停、选卡时再按：留在原地
     else if (m === "keys") APP.closeKeys();
     else if (m === "name") LOBBY.named(false);
@@ -12415,7 +12623,7 @@ const SAVE = {
   },
   // 这一版没有的枪（功能拿掉了）：等级、子弹、配件原样收进 away，功能装回来就还给他。平常没有 away 这一栏。
   // 在 TEN.open 之前做，照存档里写的收，所以以后怎么换算都一样。away = { 枪: { "哪一栏": 那把枪的那一份 } }
-  _BY: ["guns", "ammo", "fit", "up15.guns", "boost.fit", "fit4", "atts", "ten.atts", "boost.atts"],   // 后三栏的名字是「枪.配件」
+  _BY: ["guns", "ammo", "ammoNow", "fit", "up15.guns", "boost.fit", "fit4", "atts", "ten.atts", "boost.atts"],   // 后三栏的名字是「枪.配件」
   away(d) {
     const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, at = (o, w) => w.split(".").reduce((x, k) => obj(x)[k], o), mine = (id, w, k) => w.endsWith("atts") ? k.startsWith(id + ".") : k === id;
     const A = {}; for (const id in obj(d.away)) if (/^[a-z0-9]{1,20}$/.test(id)) A[id] = obj(d.away[id]);
@@ -12467,7 +12675,7 @@ const SAVE = {
   // 写成文字：本机那份多写 who（谁的）和 dev（哪个浏览器）
   pack(local) {
     const sort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
-    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts, up15: SAVE.data.ts, boost: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
+    return JSON.stringify({ ...SAVE.data, ...TEN.split(SAVE.data), led: sort(SAVE.led), at: sort({ ...SAVE.at, ten: SAVE.data.ts, up15: SAVE.data.ts, boost: SAVE.data.ts, fit4: SAVE.data.ts, ammoNow: SAVE.data.ts }), moved: SAVE.moved, ...(local ? { who: SAVE.who, dev: SAVE.dev } : {}) });
   },
   read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
   write(key, text) { try { localStorage.setItem(key, text); } catch (e) {} },
