@@ -74,17 +74,16 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #blockChar{grid-column:1/-1}
 .block h2{font-size:26px;margin-bottom:8px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#optLevel,#lobLevel{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media(max-width:1180px){#optLevel,#lobLevel{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #optChar{grid-template-columns:repeat(var(--cWide,5),minmax(0,1fr))}
 .opt{display:flex;flex-direction:column;padding:0;background:var(--ground);border:4px solid transparent;text-align:center;overflow:hidden}
 .opt canvas{width:100%;height:auto;flex:none}
 #optChar canvas{width:min(100%,130px,16vh);margin:0 auto}
+@media(min-width:801px) and (min-height:481px) and (max-height:720px){#optChar canvas{width:min(100%,13vh)}#optLevel{gap:6px}#optLevel .opt b{font-size:20px}}   /* 矮的窗口：难度有两排，人和字小一点 */
 #optMap canvas{width:min(100%,max(100px,calc((50vh - 262px)*1.43)));margin:0 auto}   /* 六张图排两行：画面矮，小图就小一点，不用滚动也看得完 */
 .opt span{flex:1;display:block;padding:6px 4px 8px;line-height:1.35}
 .opt b{display:block;font:400 24px/1.2 var(--title)}
 .opt small{display:block;font-size:14px;color:var(--soft)}
-#optLevel .opt span{padding:3px 4px 4px;line-height:1.25}
+#optLevel .opt span,#lobLevel .opt span{padding:3px 4px 4px;line-height:1.25}
 .opt[aria-pressed=true]{border-color:var(--ink)}
 .opt[aria-pressed=true] span{background:var(--ink);color:var(--bar)}
 .opt[aria-pressed=true] small{color:#5b4850}
@@ -220,7 +219,7 @@ body:not(.compact) .gunOpts .tier{display:none}body:not(.compact) .gunOpts [data
 .zom h3{font:400 26px/1.1 var(--title);margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .zom h3 .coin{font:14px/1.2 sans-serif}.zom h3 .coin b{font-size:16px}
 .zom p{font-size:16px;color:var(--soft)}
-.stat{display:grid;grid-template-columns:34px 1fr 40px;gap:8px;align-items:center;font-size:14px;line-height:1.3}
+.stat{display:grid;grid-template-columns:34px 1fr 48px;gap:8px;align-items:center;font-size:14px;line-height:1.3}
 .stat i{display:block;height:8px;background:var(--ground)}
 .stat i::before{content:"";display:block;height:100%;width:calc(var(--v)*100%);background:var(--c)}
 .stat em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
@@ -597,8 +596,9 @@ body:not(.compact) .gunOpts .gunCell .formTag{top:16px;font-size:12px;line-heigh
 #lobby .modes{margin-bottom:10px}
 @media(max-width:800px){.pickTop{grid-template-columns:minmax(0,1fr)}.modes.tall{flex-direction:row;flex-wrap:wrap;align-items:center}.modeSay{flex-basis:100%}}
 .opt[hidden]{display:none}
-@media(max-height:640px){.modes.tall{gap:4px}.modes.tall button{height:36px}}   /* 矮的窗口：三个玩法也要一眼看完，不用滚 */
-#optLevel.few,#lobLevel.few{grid-template-columns:repeat(3,minmax(0,1fr))}   /* 只能选三个难度的玩法 */
+@media(max-height:720px){.modes.tall{gap:4px}.modes.tall button{height:36px}}   /* 矮的窗口：三个玩法和两排难度也要一眼看完，不用滚 */
+#optLevel.few,#lobLevel.few{grid-template-columns:repeat(2,minmax(0,1fr))}   /* 只能选四个难度的玩法：两个一排 */
+@media(min-width:1181px){#lobLevel.few{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* 全屏按钮：选单每个画面都在右上角（.fs），暂停时一颗大的，打的时候一颗小的 */
 [data-act=full] i{display:inline-block;width:16px;height:14px;vertical-align:-2px;margin-right:7px;background:
   linear-gradient(currentColor 0 0) 0 0/6px 2px,linear-gradient(currentColor 0 0) 0 0/2px 6px,linear-gradient(currentColor 0 0) 100% 0/6px 2px,linear-gradient(currentColor 0 0) 100% 0/2px 6px,
@@ -1162,19 +1162,29 @@ const CONFIG = {
   big: true,   // 地图是不是原本的四倍大（2×2 接起来，看 29_big.js）；false = 旧的小地图
   maps: [],
 
-  // ---------- 难度 ----------  五个，用户 2026-12-30 定：基础 = 旧的简单 ×0.8，其他血和数量 ×1.1（困难先换成 1.6、39、11.5）。walk、trickle 是隔几秒来一只。（这里是一个人玩的数字，人多了照每一行的 join 再加）num 现在没用到, waves 发狂后有几波, burst 第一波冲出来几只, grow 每一波多几只, waveTime 一波几秒, hp 僵尸血量倍数, speed 速度倍数, bosses 几个首领, pay 撤离奖励倍数
+  // ---------- 难度 ----------  六个。前五个用户 2026-12-30 定：基础 = 旧的简单 ×0.8，其他血和数量 ×1.1（困难先换成 1.6、39、11.5）；破限用户 2026-12-31 定。walk、trickle 是隔几秒来一只。（这里是一个人玩的数字，人多了照每一行的 join 再加）num 现在没用到, waves 发狂后有几波, burst 第一波冲出来几只, grow 每一波多几只, waveTime 一波几秒, hp 僵尸血量倍数, speed 速度倍数, bosses 几个首领, pay 撤离奖励倍数
   levels: [
     { id: "basic",  name: "基础", num: 1.5, walk: 0.9 / 1.05 / 0.8, trickle: 1.3 / 1.2 / 1.05 / 0.8, board: 0.67, waves: 4, burst: 12.6, grow: 4.2, waveTime: 18, hp: 0.8, speed: 1, bosses: 1, pay: 0.8, kill: 1, winKeep: 0.8, loseKeep: 0.6,   mix: { 2: 0.25, 3: 0.05, each: 0.02 }, join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, walk: 0.5 } },
     { id: "easy",   name: "简单", num: 1.5, walk: 0.9 / 1.05 / 1.1, trickle: 1.3 / 1.2 / 1.05 / 1.1, board: 0.67, waves: 4, burst: 17.3, grow: 5.8, waveTime: 18, hp: 1.1, speed: 1, bosses: 1, pay: 1, kill: 1,   mix: { 2: 0.25, 3: 0.05, each: 0.02 }, join: { num: [0.15, 0.18, 0.21], hp: [0.15, 0.18, 0.21], boss: 0.15, walk: 0.5 } },
     { id: "normal", name: "普通", num: 1.15, walk: 0.6 / 1.05 / 1.1, trickle: 1 / 1.2 / 1.05 / 1.1, board: 0.87, waves: 6, burst: 28.9, grow: 9.24, waveTime: 18, hp: 1.43, speed: 1,    bosses: 3, pay: 1.8, kill: 1.1, mix: { 2: 0.3, 3: 0.1, each: 0.04 }, join: { num: [0.35, 0.4, 0.3], hp: [0.35, 0.4, 0.3], boss: 0.3, walk: 0.8 } },
-    { id: "hard",   name: "困难", num: 1.15, walk: 0.5 / 1.05 / 1.1, trickle: 0.7 / 1.2 / 1.05 / 1.1, board: 0.87, waves: 8, burst: 42.9, grow: 12.65, waveTime: 18, hp: 1.76, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, mix: { 2: 0.35, 3: 0.15, each: 0.04 }, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, walk: 1 } },
-    { id: "extreme", name: "极限", num: 1.495, walk: 0.4 / 1.05 / 1.1, trickle: 0.4 / 1.2 / 1.05 / 1.1, board: 0.67, waves: 10, burst: 63.5, grow: 17.3, waveTime: 18, hp: 2.2, speed: 1.15, bosses: 9, split: true, pay: 3.5, kill: 1.3, mix: { 2: 0.35, 3: 0.2, each: 0.04 }, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, walk: 1 } }
+    { id: "hard",   name: "困难", num: 1.15, walk: 0.5 / 1.05 / 1.1, trickle: 0.7 / 1.2 / 1.05 / 1.1, board: 0.87, waves: 8, burst: 42.9, grow: 12.65, waveTime: 18, hp: 1.95, speed: 1.08, bosses: 6, pay: 2.5, kill: 1.2, mix: { 2: 0.35, 3: 0.15, each: 0.04 }, join: { num: [0.35, 0.35, 0.3], hp: [0.35, 0.35, 0.3], boss: 0.45, walk: 1 } },
+    { id: "extreme", name: "极限", num: 1.495, walk: 0.4 / 1.05 / 1.1, trickle: 0.4 / 1.2 / 1.05 / 1.1, board: 0.67, waves: 10, burst: 63.5, grow: 17.3, waveTime: 18, hp: 2.2, speed: 1.15, bosses: 9, split: true, draws: 2, pay: 3.5, kill: 1.3, mix: { 2: 0.35, 3: 0.2, each: 0.04 }, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, walk: 1 } },
+    { id: "beyond", name: "破限", num: 1.495, walk: 0.3 / 1.05 / 1.1, trickle: 0.35 / 1.2 / 1.05 / 1.1, board: 0.67, waves: 12, burst: 78, grow: 21, waveTime: 18, hp: 3, speed: 1.2, bosses: 11, split: true, draws: 4, pay: 4.5, kill: 1.4, mix: { 2: 0.35, 3: 0.25, each: 0.04 }, join: { num: [0.4, 0.45, 0.5], hp: [0.4, 0.45, 0.5], boss: 0.45, walk: 1 } }
   ],
-  // split 最后一波的首领换成裂王，赢了拿碎片；没写就是普通的首领
+  // split 赢了拿碎片，draws = 抽几次（用户 2026-12-31 15:33 定：极限 2 次、破限 4 次），每次几片照 CONFIG.spec 的 least、most，想不一样就在那一行写 shard: [最少, 最多]（跟打死几只裂王没有关系）；下面 bossPlan 没写到的玩法，最后一波的首领换成裂王
   // join 多人加成，都是一个人的数字再加几成（.5 = 多 50%）：num 防守的数量, hp 防守的血，各写三个：[第 2 个人, 第 3 个人, 第 4 个人] 进来各加多少（四个人 = 1 + 三个加起来）
   //   boss 首领和裂王的血, walk 护送路上来得多快：每多一个人加多少
   // mix 整局防守加起来：中级占几成（2）、上级一个人玩时占几成（3）、每多一个人上级再多几成（each）；剩下的是下级，首领和裂王另外算。前几波上级少、最后几波多（60_rounds.js 的 _steep）；同一级里照 weight
   // walk 护送路上隔几秒来一只, trickle 防守时补充的间隔（游戏里再乘 1.2，所以写 几秒 / 1.2；后面的 / 1.05 是多半成）, board 现在没用到（上车时不来僵尸）；每波 waveTime 秒，最后一波全部打完救援车才来
+
+  // ---------- 护送的防守：哪一波来哪些 Boss ----------  用户 2026-12-31 14:56 定。[第几波, …]，同一波写两次就来两只；没写到的难度照上面的 bosses 排（从最后一波往前，一波一只首领）
+  // 只管护送；长跑照 bosses，守地方没有 Boss。这里写的那种不在（功能被拿掉）就用首领代替。gap 同一波的几只 Boss 隔几秒进场
+  bossPlan: {
+    gap: 5,
+    hard:    { boss: [1, 2, 3, 4, 5, 6, 7, 8], storm: [5, 8] },                                             // 雷王从困难开始
+    extreme: { boss: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], storm: [3, 5, 7, 9], iron: [8], hydra: [6, 10] },    // 裂王两只、铁甲王一只
+    beyond:  { boss: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], storm: [1, 3, 5, 7, 9, 11], iron: [6, 10], hydra: [8, 12] }     // 裂王、铁甲王各两只
+  },
 
   // ---------- 金币 ----------
   coins: { perHostage: 130, allSafeBonus: 130, winKeep: 1, loseKeep: 0.8 }, // 每救出一个人质, 全部救出再加, 赢/输时打僵尸的金币留几成（难度自己写了 winKeep、loseKeep 就照它的，看 ROUNDS.keep）；难度的 pay 只乘撤离奖励
@@ -1523,7 +1533,7 @@ const GAME = {
       // 强化卡的效果都记在这里，各部分自己来读
       mods: GAME._mods(),
       cards: null, taken: {}, walls: [],
-      p: null, hostages: [], turrets: [], zs: [], bullets: [], acids: [], medkits: [], car: null,
+      p: null, hostages: [], turrets: [], zs: [], bullets: [], acids: [], zput: [], medkits: [], car: null,
       round: {}, events: [] };
     PEOPLE.init(g); DOORS.init(g); GUNS.init(g); EXTRAS.init(g); ROUNDS.init(g); CORE.run("begun", g);
     if (!g.co) GAME._solo(g);
@@ -1583,7 +1593,7 @@ const GAME = {
   },
   // 存档读回来（JSON）后叫一次，叫几次都可以：g.p 重新指回 g.ps 里的人，旧版的局少了什么就补上
   wake(g) {
-    const m = g.map, W = [["events", []], ["walls", []], ["turrets", []], ["boomQ", []], ["taken", {}], ["cards", null], ["pick", null], ["me", 0], ["found", true], ["spent", 0], ["wallet", 0], ["extra", { wall: false, skill: false, buy: false, gap: 0 }]];
+    const m = g.map, W = [["events", []], ["walls", []], ["turrets", []], ["boomQ", []], ["zput", []], ["taken", {}], ["cards", null], ["pick", null], ["me", 0], ["found", true], ["spent", 0], ["wallet", 0], ["extra", { wall: false, skill: false, buy: false, gap: 0 }]];
     for (const [k, v] of W) if (g[k] === undefined) g[k] = v;
     for (const k of ["doors", "loot", "nests", "route"]) m[k] = m[k] || [];
     m.doorAt = m.doorAt || new Array(m.solid.length).fill(0); m.base = m.base || null;
@@ -3641,7 +3651,7 @@ const PEOPLE = {
   },
 
   // 现在一秒走多远（角色、升级、跑鞋卡、手上的枪）；房主和加入的人都用这个，才会一样
-  speed(g, p) { const was = g.p; g.p = p; const k = GUNS.walk(g); g.p = was; return PEOPLE.now(p, "speed") * (1 + ((p.mods && p.mods.speed) || 0)) * k; },
+  speed(g, p) { const was = g.p; g.p = p; const k = GUNS.walk(g); g.p = was; return PEOPLE.now(p, "speed") * (1 + ((p.mods && p.mods.speed) || 0)) * k * CORE.ask("walkK", 1, g, p); },
   _player(g, inp, dt) {
     const p = g.p, regen = PEOPLE.now(p, "regen"), mx = inp.mx || 0, my = inp.my || 0, l = hyp(mx, my);
     const act = l > 0.05 || !!inp.fire || isFinite(inp.aim) && Math.abs(inp.aim - p.a) > 0.02; p.idle = act ? 0 : (p.idle || 0) + dt;   // 多久没碰键盘鼠标
@@ -4223,6 +4233,7 @@ const GUNS = {
   },
   _fly(g, dt) {
     const m = g.map, list = g.bullets; GUNS._z.moved = true;
+    if (list.length) CORE.run("bulletsFly", g, list, dt);           // 功能要改子弹怎么飞（干扰丧尸），加入的人画的也一样
     let keep = 0;
     for (let i = 0; i < list.length; i++) {
       if (g.co) GAME.as(g, list[i].who);                            // 强化效果和金币照开枪的人算
@@ -4249,6 +4260,8 @@ const GUNS = {
   // 子弹、电磁炮的光、反弹激光（b）打中 z，扣血之前叫：有的僵尸会让它变弱（ZOMBIES._kind.种类.shot）。
   // b.dmg 会变成变弱后的，原来的留在 b.raw（跳的电、地上的火、毒、黑洞照 b.raw 算）；光和激光的 b.pierce 没写 = 不限只数
   struck(g, b, z) { const T = ZOMBIES._kind[z.kind]; if (!T || !T.shot) return; if (b.raw === undefined) b.raw = b.dmg; b.dmg = T.shot(g, b, z, b.dmg); },
+  // 真的要扣几滴血：正面有甲的（铁甲王）自己算（ZOMBIES._kind.种类.skin）。只管这一下，不影响后面打到的；子弹、电磁炮、激光才算，ang = 往哪个方向飞
+  skin(g, z, dmg, ang) { const T = ZOMBIES._kind[z.kind]; return T && T.skin && !SPEC.guest(g) ? T.skin(g, z, dmg, ang) : dmg; },
   // 这一小段路上由近到远打僵尸
   _hits(g, b, x0, y0, ux, uy, len) {
     const zs = g.zs, Q = GUNS._z, R = (b.blast ? GUNS._SIZE_BLAST : GUNS._SIZE) + (b.att ? b.att.fat : 0);
@@ -4273,7 +4286,7 @@ const GUNS = {
       ATTS_A.hit(b, best);
       GUNS.struck(g, b, best);                      // 要在 K.hit 前面：分裂散弹分出来的才会一起变弱
       const K = (b.from === "p" || GUNS._kind[b.gun]?.any) && GUNS._kind[b.gun]; if (K && K.hit) K.hit(g, b, best);   // 特别的枪打中时另外做什么
-      ZOMBIES.hurt(g, best, b.dmg, Math.atan2(uy, ux), b.push);
+      { const a = Math.atan2(uy, ux); ZOMBIES.hurt(g, best, GUNS.skin(g, best, b.dmg, a), a, b.push); }
       if (b.pierce-- <= 0) return bt;
     }
   },
@@ -5504,8 +5517,8 @@ CONFIG.atts.shock = [
 ];
 </script>
 <script>//48_spec.js
-/* ==================== 特别武器：不能用金币买，要用赢了极限拿到的碎片解锁 ====================
-   碎片：赢了有裂王的难度（极限），只有护送给（玩法写了 noShard 的不给），每个玩家在自己的电脑上各拿 1–5 片（每个数字机会一样），跟金币一起进自己的存档。输了、半路离开没有。
+/* ==================== 特别武器：不能用金币买，要用赢了极限、破限拿到的碎片解锁 ====================
+   碎片：赢了有裂王的难度（写了 split 的：极限、破限），只有护送给（玩法写了 noShard 的不给），每个玩家在自己的电脑上自己抽：极限抽 2 次、破限抽 4 次，每次 1–5 片（每个数字机会一样），跟金币一起进自己的存档。输了、半路离开没有。
    存档 sg = { 哪个浏览器: [拿过几片, 用掉几片] }，只会变大，合并时取大的，所以搬存档不会多也不会少。
    一把特别武器只有一条等级（0–5）：升一级 = 四样升级（伤害 射速 弹匣 装弹，各 15 级）一起加 3 级；第 5 级才有特别本事（SPEC.top）。
    地上的东西：g.spec = [{ k 哪一种, id, who 谁的, top 满级的, x, y, a, r, t 还剩几秒, … }]，只有房主会加（SPEC.add），加入的人照送来的画。
@@ -5518,7 +5531,7 @@ CONFIG.atts.shock = [
    子弹型的枪另外可以写 GUNS._kind.枪id = { fire, hit(g,b,z), land(g,b) 子弹停下来（到底、撞墙、打中最后一只）时 } */
 CONFIG.spec = {
   need: 100,                       // 几片解锁一把
-  least: 1, most: 5,               // 赢了极限：每个人最少、最多几片
+  least: 1, most: 5,               // 赢了：每个人每抽一次最少、最多几片，抽几次写在难度那一行的 draws（难度那一行自己写了 shard: [最少, 最多] 就照它）
   ups: [{ n: 5, coin: 300 }, { n: 10, coin: 600 }, { n: 15, coin: 1000 }, { n: 20, coin: 1500 }, { n: 30, coin: 2500 }],   // 升到 1–5 级：几片碎片；coin 只是五级之间的比例，每把总共多少金币在 00_tiers.js
   cap: {}                          // 地上的每一种：每个玩家同时最多几个，多了旧的先没（每把自己写）
 };
@@ -5572,11 +5585,17 @@ const SPEC = {
     const s = SAVE.data.sg, d = i ? 0 : -SPEC._sum(); if (d > 0) s.owe = [(s.owe ? s.owe[0] : 0) + d, 0];
     const k = SAVE.dev || "x", a = s[k] || [0, 0]; s[k] = i ? [a[0], a[1] + n] : [a[0] + n, a[1]];
   },
-  luck() { const C = CONFIG.spec; return C.least + Math.floor(Math.random() * (C.most - C.least + 1)); },
+  shard(L) { return L && L.shard || [CONFIG.spec.least, CONFIG.spec.most]; },   // 这个难度抽一次给 [最少, 最多] 几片
+  draws(L) { return L && L.draws || 1; },   // 赢一局抽几次
+  luck(L) { const [a, b] = SPEC.shard(L); let n = 0; for (let i = SPEC.draws(L); i--;) n += a + Math.floor(Math.random() * (b - a + 1)); return n; },   // 每次各抽各的，加起来
+  // 商店里的字：哪几个难度才有（极限或破限）、每个难度赢一局最少到最多几片
+  _hard: () => CONFIG.levels.filter(L => L.split),
+  where() { return SPEC._hard().map(L => L.name).join("或"); },
+  range() { return SPEC._hard().map(L => L.name + " " + SPEC.shard(L).map(n => n * SPEC.draws(L)).join("–")).join("、"); },
   // 结算时叫（APP.bank，每个人自己的电脑）：赢了才有，同一局只拿一次（won 记进存档，断线、重开网页再回来也不会再拿）
   prize(g) {
     if (!g.win || !g.opt || !(ROUNDS.level(g) || {}).split || (byId(CONFIG.modes, g.mode) || {}).noShard) return; const key = g.map.id + ":" + g.map.seed; if (SAVE.data.won === key) return;
-    g.shard = SPEC.luck(); SAVE.data.won = key; SPEC._book(0, g.shard);
+    g.shard = SPEC.luck(ROUNDS.level(g)); SAVE.data.won = key; SPEC._book(0, g.shard);
   },
   // ---------- 商店 ----------
   unlock(id) {
@@ -6474,7 +6493,7 @@ SPEC.on.laser = {
     if (got.length > 1) got.sort((a, b) => a[0] - b[0]); return got;
   },
   // 二阶、三阶：光从旁边 (x,y) 擦过，烤到一点（side.k）；中间隔着墙就没事。护盾照样挡
-  near(g, x, y, z, dmg, a) { if (!MAPS.see(g.map, x, y, z.x, z.y)) return; const b = { dmg }; GUNS.struck(g, b, z); if (g.mods.slow > 0) z.slowT = 1; ZOMBIES.hurt(g, z, b.dmg, a, 0); },
+  near(g, x, y, z, dmg, a) { if (!MAPS.see(g.map, x, y, z.x, z.y)) return; const b = { dmg }; GUNS.struck(g, b, z); if (g.mods.slow > 0) z.slowT = 1; ZOMBIES.hurt(g, z, GUNS.skin(g, z, b.dmg, a), a, 0); },
   // 在 (x,y) 撞到墙的哪一面：1 = 左右那面，2 = 上下那面，3 = 正好撞进角落
   side(m, x, y, ux, uy) {
     const T = m.tile, cx = Math.floor((x - ux * 0.02) / T), cy = Math.floor((y - uy * 0.02) / T), sx = ux > 0 ? 1 : -1, sy = uy > 0 ? 1 : -1;
@@ -6496,7 +6515,7 @@ SPEC.on.laser = {
       if (by) { o.hit.push(z.id); C.near(g, x0 + o.ux * t, y0 + o.uy * t, z, o.dmg * C.pow(o) * S.k, Math.atan2(o.uy, o.ux)); continue; }
       o.hit.push(z.id); GUNS.struck(g, o, z); GAME.emit(g, "hit", { x: x0 + o.ux * t, y: y0 + o.uy * t, kind: z.kind });
       if (g.mods.slow > 0) z.slowT = 1;
-      ZOMBIES.hurt(g, z, o.dmg * C.pow(o), Math.atan2(o.uy, o.ux), o.push); o.k *= o.thin;
+      ZOMBIES.hurt(g, z, GUNS.skin(g, z, o.dmg * C.pow(o), Math.atan2(o.uy, o.ux)), Math.atan2(o.uy, o.ux), o.push); o.k *= o.thin;
       if (o.pierce !== undefined && o.pierce-- <= 0) return t;
     }
     return -1;
@@ -6530,7 +6549,7 @@ GUNS._kind.laser = {
         const d = Math.min(L.len, Math.max(0, (z.x - p.x) * L.ux + (z.y - p.y) * L.uy)); C.near(g, p.x + L.ux * d, p.y + L.uy * d, z, dmg * n * S.k, a); continue;
       }
       GUNS.struck(g, b, z); if (told++ < 2) GAME.emit(g, "hit", { x: p.x + L.ux * t, y: p.y + L.uy * t, kind: z.kind });
-      if (g.mods.slow > 0) z.slowT = 1; ZOMBIES.hurt(g, z, b.dmg * k, a, s.push); k *= s.thin || C.THIN;
+      if (g.mods.slow > 0) z.slowT = 1; ZOMBIES.hurt(g, z, GUNS.skin(g, z, b.dmg * k, a), a, s.push); k *= s.thin || C.THIN;
       if (b.pierce !== undefined && b.pierce-- <= 0) { p.beamCut = Math.max(1, t); break; }   // 被护盾挡住
     }
     if (!p.beamCut && L.door >= 0) DOORS.hit(g, L.door, b.dmg);
@@ -6790,7 +6809,7 @@ GUNS._kind.rail = {
       GUNS.struck(g, b, z); const e = clamp(near, 0, L.len);
       if (g.mods.slow > 0) z.slowT = 1; if (s.daze) ATTS.daze(z, s.daze);
       if (told++ < K.TELL) GAME.emit(g, "hit", { x: p.x + ux * e, y: p.y + uy * e, kind: z.kind });
-      ZOMBIES.hurt(g, z, b.dmg, p.a, s.push * c); if (b.pierce !== undefined && b.pierce-- <= 0) { p.railCut = Math.max(1, e); break; }
+      ZOMBIES.hurt(g, z, GUNS.skin(g, z, b.dmg, p.a), p.a, s.push * c); if (b.pierce !== undefined && b.pierce-- <= 0) { p.railCut = Math.max(1, e); break; }
     }
     if (L.door >= 0 && !p.railCut) DOORS.hit(g, L.door, b.dmg);
     if (s.pulse) K.pulse(g, p, s, b, c, got, L, ux, uy);
@@ -6828,7 +6847,7 @@ SPEC.on.storm = {
   },
   _bolt(g, o, z) {   // 画一道雷：圈里没有丧尸就随便劈一个地方
     let x = z && z.x, y = z && z.y; if (!z) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * o.r * 0.85, t = MAPS.ray(g.map, o.x, o.y, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d) * 0.95; x = o.x + Math.cos(a) * d * t; y = o.y + Math.sin(a) * d * t; }
-    SPEC.on.chain.show(g, [x, y], SPEC.on.storm._S().wide, 3); GAME.emit(g, "bolt", { x, y });
+    SPEC.on.chain.show(g, [x, y], SPEC.on.storm._S().wide, 3); GAME.emit(g, "spark", { x, y });
   },
   one(g, o, dt) {   // 房主
     const T = SPEC.on.storm, S = T._S(); if ((o.next -= dt) > 0) return; o.next += S.every;
@@ -6951,7 +6970,8 @@ const ZOMBIES = {
   // 每种僵尸自己的能力（src/feat/z_…）在这里登记，都可以不写：ZOMBIES._kind.种类 = {
   //   cd 刚出来时能力冷却几秒（数字，或 (d, 乱数 0–1) => 几秒）, sight 多近才算看得到目标（没写就用资料的 range）, cast 做 cast 动作几秒, smash 有几成机会一口撞坏路障
   //   act(g, z, d, w, dt) 每步都叫，改 w 就改这一步怎么走：w = { go 走多快的倍数, vx, vy 方向, face 面向（null = 照走的方向）, to 目标在哪个方向, D 目标多远, slow 变慢剩几成, R 走路用的半径 }；回 true = 这一步到此为止
-  //   after(g, z, d) 死了以后, shot(g, b, z, dmg) 被子弹、电磁炮、反弹激光打中（扣血之前，GUNS.struck）：回伤害变成多少，这一下和之后每一下都照它；也可以改 b.pierce（还能再穿几只，没写 = 不限） }
+  //   after(g, z, d) 死了以后, shot(g, b, z, dmg) 被子弹、电磁炮、反弹激光打中（扣血之前，GUNS.struck）：回伤害变成多少，这一下和之后每一下都照它；也可以改 b.pierce（还能再穿几只，没写 = 不限）
+  //   skin(g, z, dmg, ang) 只改这一下真的扣几滴血（正面有甲的），后面打到的不变 }
   // d 是它在 CONFIG.zombies 的那一行
   _kind: {}, _w: {},
   // 私有小常数
@@ -7000,9 +7020,12 @@ const ZOMBIES = {
       burn: undefined, burnK: undefined, burnD: undefined, burnBy: undefined, burnSrc: undefined, burnT: undefined, emberT: undefined, fireT: undefined, blazeT: undefined, blazeD: undefined, blazeBy: undefined, holeT: undefined,
       blueT: undefined, blazeN: undefined, blazeP: undefined, litT: undefined, toxK: undefined, mad: undefined, madW: undefined,   // 破级：蓝火、火还能传几只、几阶的毒、几时才能再疯
       toxT: undefined, toxTell: undefined, toxD: undefined, toxBy: undefined, toxTop: undefined, toxU: undefined, toxPass: undefined, zw: undefined, zd: undefined, zh: undefined, zx: undefined, zy: undefined, zn: undefined,
+      quickT: undefined, quickK: undefined, quickB: undefined,   // 号令：到第几秒为止跑快几倍、咬快几倍（ZOMBIES.hurry）
+      biteK: undefined, plate: undefined, plateMax: undefined, again: undefined, tx: undefined, ty: undefined, fx: undefined, fy: undefined, mark: undefined,   // 咬乘几倍（守地方越后面越痛）、正面的甲还剩多少和原本多少、拉起来的（不给金币）、出招要去哪里和从哪里、地上的提示是第几号
       jw: 0, jx: x, jy: y, jn: 0, thru: 0 };   // 堵门口（_jam）：想走了多远、从哪里算起、连续几次没走动、还有多少路不理推挤
     z.esc = esc; z.crew = crew;         // 出来时有几个人（加入的人照这个算血）
     if (o) Object.assign(z, o);
+    if (d.plate && z.plate === undefined) z.plate = z.plateMax = z.max / d.hp * d.plate;   // 正面的甲跟血一样乘难度和人数
     g.zs.push(z);
     return z;
   },
@@ -7019,7 +7042,7 @@ const ZOMBIES = {
     }
     if (z.hp > 0) return;
     z.hp = 0; g.kills++; if (g.co) g.p.kills = (g.p.kills || 0) + 1; g.killsBy[z.kind] = (g.killsBy[z.kind] || 0) + 1;
-    const f = this.form(z.kind, z.small, z.gen), all = (g.coinFrac || 0) + this.coin(g, f);   // 只有房主会走到这里，加入的人收结果；不到一个的留在 coinFrac，下一只再加
+    const f = this.form(z.kind, z.small, z.gen), all = (g.coinFrac || 0) + (z.again ? 0 : this.coin(g, f));   // 只有房主会走到这里，加入的人收结果；不到一个的留在 coinFrac，下一只再加
     const coin = Math.floor(all + 1e-6);
     g.coinFrac = Math.max(0, all - coin); g.coins += coin;
     GAME.emit(g, "kill", { x: z.x, y: z.y, kind: z.kind, r: z.r, coin, small: z.small, gen: z.gen, more: f.more });
@@ -7113,7 +7136,7 @@ const ZOMBIES = {
     if (z.stun > 0) go = 0;
 
     // 走路 + 被同伴推开，一次走完
-    const v = z.sp * slow * go * dt; let sx = this._px[i], sy = this._py[i]; const sl = hyp(sx, sy);
+    const quick = z.quickT > g.t, v = z.sp * slow * go * (quick ? z.quickK : 1) * dt; let sx = this._px[i], sy = this._py[i]; const sl = hyp(sx, sy);
     if (sl > 5) { sx *= 5 / sl; sy *= 5 / sl; }
     if (z.thru > 0) { if (D < K.jamD) z.thru = 0; else { sx = sy = 0; z.thru -= v; } }   // 刚才堵住了：先不理旁边的推挤，过了门再说
     let stuck = false;
@@ -7124,12 +7147,14 @@ const ZOMBIES = {
 
     // 咬人，没人咬就咬挡路的路障
     if (z.cool > 0 || z.stun > 0 || z.st !== "walk") return;
-    if (d.bite > 0 && D < z.r + t.r) { z.cool = K.biteEvery; this._bite(g, t, this.form(z.kind, z.small, z.gen).bite); }
+    if (d.bite > 0 && D < z.r + t.r) { z.cool = quick ? K.biteEvery / z.quickB : K.biteEvery; this._bite(g, t, this.form(z.kind, z.small, z.gen).bite * (z.biteK || 1)); }
     else if (stuck && g.walls.length && EXTRAS.wallAt) {
       const w = EXTRAS.wallAt(g, z.x + z.dx * 5, z.y + z.dy * 5, R + 2);
       if (w) { z.jw = 0; z.jx = z.x; z.jy = z.y; z.cool = K.biteEvery; EXTRAS.hitWall(g, w, M && M.smash && Math.random() < M.smash ? w.hp + 1 : Math.max(K.wallMin, d.bite)); }
     }
   },
+  // 催它：接下来 sec 秒跑快 k 倍、咬快 b 倍。几个一起催取比较快的，不叠
+  hurry(g, z, sec, k, b) { const on = z.quickT > g.t; z.quickK = on ? Math.max(z.quickK, k) : k; z.quickB = on ? Math.max(z.quickB, b) : b; z.quickT = Math.max(on ? z.quickT : 0, g.t + sec); },
   // 堵在窄门口：两只一起挤、谁也不让谁，后面的全部过不来。想走却走不动一秒多、又是那一堆里排最前面的，就让它先过（z.thru），后面的自然跟上。
   // 只放最前面的那只：空地上刚出来挤成一团的、围着人的、乖乖排队的都不算，看起来跟平常一样。只有房主算，加入的人照收到的位置画
   _jam(g, z, D, way) {
@@ -7172,6 +7197,7 @@ const ZOMBIES = {
   _after(g, z) {
     const K = this._k, d = this._d(z.kind), M = this._kind[z.kind];
     if (M && M.after) M.after(g, z, d);
+    CORE.run("zomDead", g, z);
     if (g.mods.killBlast > 0 && Math.random() < g.mods.killBlast) GUNS.blast(g, z.x, z.y, K.corpseR, K.corpseDmg, "p");
   }
 };
@@ -7210,7 +7236,7 @@ ZOMBIES._kind.spit = {
       if (z.stT <= 0) {
         z.st = "walk"; z.cd = d.every - K.cast; z.a = to;
         const c = Math.cos(to), s = Math.sin(to);
-        g.acids.push({ x: z.x + c * z.r * 0.8, y: z.y + s * z.r * 0.8, vx: c * K.acidSpeed, vy: s * K.acidSpeed, r: 7, dmg: d.acid, left: d.range * 1.3 });
+        g.acids.push({ x: z.x + c * z.r * 0.8, y: z.y + s * z.r * 0.8, vx: c * K.acidSpeed, vy: s * K.acidSpeed, r: 7, dmg: d.acid * (z.biteK || 1), left: d.range * 1.3 });
         GAME.emit(g, "spit", { x: z.x, y: z.y });
       }
     } else if (z.look) {
@@ -7324,7 +7350,7 @@ Object.assign(ZOMBIES, {
   _dash(g, z, d, dt, R) {
     const K = this._k, c = Math.cos(z.da), s = Math.sin(z.da), x = z.x, y = z.y, v = d.dash * dt;
     const bump = MAPS.move(g.map, z, c * v, s * v, R, true);
-    if (!z.dashed) for (const o of this._prey) if (!o.dead && !o.down && o.safe !== true && hyp(o.x - z.x, o.y - z.y) < z.r + o.r) { z.dashed = true; z.cool = K.biteEvery; this._bite(g, o, d.bite); break; }
+    if (!z.dashed) for (const o of this._prey) if (!o.dead && !o.down && o.safe !== true && hyp(o.x - z.x, o.y - z.y) < z.r + o.r) { z.dashed = true; z.cool = K.biteEvery; this._bite(g, o, d.bite * (z.biteK || 1)); break; }
     const wall = bump && (z.x - x) * c + (z.y - y) * s < v * 0.6;     // 几乎没前进 = 正面撞上（擦边不算）
     if (wall) {
       z.stun = K.stun;
@@ -7371,10 +7397,10 @@ Object.assign(ZOMBIES, {
 </script>
 <script>//51_z11_hydra.js
 /* ==================== 裂王：打死分成两只，一直分到很小；会停一下往地上重踩 ==================== */
-// 裂王：只有难度写了 split 的才有（现在是极限），一只，在最后一波。打死分成 into 只，血一直除，直到「没乘难度和人数的血」低于 until 的才真的死
+// 裂王：只有难度写了 split 的才有（极限、破限）；第几波出照 bossPlan，没写的玩法在最后一波。打死分成 into 只，血一直除，直到「没乘难度和人数的血」低于 until 的才真的死
 // coin 整只打完总共几个, shrink 每一层大小和伤害的倍数, quick 每一层速度的倍数, 重踩：stomp 伤害, reach 半径是身体几倍, windup 预告几秒, every 隔几秒, stompers 前几层会踩
 CONFIG.zombies.push(
-  { id: "hydra",   name: "裂王",   desc: "只在极限。打死就分两只，越分越小", size: 64, hp: 95000, speed: 46, bite: 30, coin: 150, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
+  { id: "hydra",   name: "裂王",   desc: "极限和破限才有。打死就分两只，越分越小", size: 64, hp: 95000, speed: 46, bite: 30, coin: 150, threat: 99, weight: 0, color: "#8a5ad0", boss: true, last: true, hunt: true,
     into: 2, until: 3000, shrink: 0.8, quick: 1.1, stomp: 24, reach: 2.4, windup: 0.8, every: 4, stompers: 4, tier: 4 });
 ZOMBIES._kind.hydra = {
   cd: 2,
@@ -7423,6 +7449,339 @@ ZOMBIES._kind.shield = {
   }
 };
 </script>
+<script>//51_z13_jam.js
+/* ==================== 干扰：身边一圈里飞的子弹会歪；人站进圈里开枪就不歪 ====================
+   radius 圈多大, bend 一颗子弹一辈子最多歪几度（几只叠在一起、飞过几个圈都一样）
+   歪的：普通子弹、散弹、狙击、冰冻枪、会追的、黑洞枪的球、炮台的子弹。不歪的：会炸的（b.blast）、燃烧弹、闪电弹；火、毒、电、激光、电磁炮、地雷本来就不在 g.bullets 里 */
+CONFIG.zombies.push(
+  { id: "jam",     name: "干扰",   desc: "身边一圈，子弹会歪。走进圈里打就不歪", size: 21, hp: 1000, speed: 72, bite: 8, threat: 4, weight: 2, color: "#5a6fd8", radius: 130, bend: 25, tier: 2 });
+{
+  const on = [];   // 这一步有哪几只（不放进规则物件，才不会算进连线版本号）
+  ZOMBIES._kind.jam = {
+    RUN: 80,                           // 飞多远弯完：慢慢弯，不是突然折
+    OUT: { napalm: true, chain: true },   // 火、电的弹不歪
+    live(z) { return z.kind === "jam" && z.hp > 0 && !z.asleep; },   // 睡着的没有圈
+    // 房主和加入的人都算（各自抽往哪边歪，打中算房主的）。子弹身上：jamT 会歪几弧度（0 = 还没遇到）, jamA 已经歪了多少, jamNo 哪几只的圈对它没用
+    fly(g, list, dt) {
+      const zs = g.zs, K = ZOMBIES._kind.jam; on.length = 0;
+      for (let i = 0; i < zs.length; i++) if (K.live(zs[i])) on.push(zs[i]);
+      if (!on.length) return;
+      const d = ZOMBIES._d("jam"), R = d.radius * d.radius, near = (z, x, y) => (x -= z.x) * x + (y -= z.y) * y < R;
+      for (const b of list) {
+        if (b.blast > 0 || K.OUT[b.gun]) continue;
+        const v = hyp(b.vx, b.vy) || 1;
+        if (b.jamT === undefined) {     // 刚射出来：往回退 back 就是开枪的人（炮台也一样），他站在谁的圈里，谁就管不到这颗
+          const x = b.x - b.vx / v * b.back, y = b.y - b.vy / v * b.back; b.jamT = b.jamA = 0; b.jamNo = null;
+          for (const z of on) if (near(z, x, y)) (b.jamNo = b.jamNo || []).push(z.id);
+        }
+        let hit = false; for (const z of on) if (near(z, b.x, b.y) && !(b.jamNo && b.jamNo.includes(z.id))) { hit = true; break; }
+        if (!hit) continue;
+        b.hi = -1; b.hn = 2; if (b.aim !== undefined) b.aim = -1;   // 会追的：在圈里追不了（49_gun_home.js、三阶分裂散弹）
+        if (!b.jamT) {                  // 第一次飞进圈：抽往哪边、歪多少（偏向大的），以后都用这一个
+          b.jamT = (Math.random() < 0.5 ? -1 : 1) * Math.max(0.01, d.bend * Math.PI / 180 * Math.sqrt(Math.random()));
+          if (!(Math.abs(g.t - g.jamAt) < 0.12)) { g.jamAt = g.t; g.events.push({ k: "jamBend", x: b.x, y: b.y }); }   // 每台电脑自己听自己的
+        }
+        const T = Math.abs(b.jamT), w = Math.min(T - b.jamA, T * v * dt / K.RUN); if (w <= 0) continue;
+        b.jamA += w; const c = Math.cos(w), s = b.jamT < 0 ? -Math.sin(w) : Math.sin(w), x = b.vx;
+        b.vx = x * c - b.vy * s; b.vy = x * s + b.vy * c;
+      }
+    }
+  };
+}
+CORE.on("bulletsFly", (g, list, dt) => ZOMBIES._kind.jam.fly(g, list, dt));
+</script>
+<script>//51_z14_slime.js
+/* ==================== 黏液：看到人就往他脚下吐一滩黏液，踩到走得慢 ====================
+   every 几秒吐一次, far 看多远, goo 黏液 { r 多大, stay 留几秒, slow 慢几成（几滩不叠）, most 全场最多几滩 }。只有玩家会慢；人质不会。冲刺、被拉走不受影响 */
+CONFIG.zombies.push(
+  { id: "slime",   name: "黏液",   desc: "往你脚下吐黏液，踩到走得慢", size: 22, hp: 900, speed: 74, bite: 8, threat: 3, weight: 2, color: "#2fae8f", every: 4, far: 330, goo: { r: 62, stay: 6, slow: 0.45, most: 14 }, tier: 2 });
+ZOMBIES._kind.slime = {
+  cd: (d, u) => 0.8 + u * 1.6, cast: 0.5,
+  FLY: 0.3, LEAD: 45, FULL: 3,   // 黏液飞几秒才落地（还没落地不会慢）, 人在跑就吐前面一点, 那里已经有一滩、还会留这么久（或别只正要吐那里）就先不吐
+  act(g, z, d, w) {
+    const K = ZOMBIES._kind.slime;
+    if (z.st === "cast") {
+      if (z.stun > 0) { z.st = "walk"; z.cd = 1; return; }   // 被电晕：吐不出来
+      const p = K.find(g, z, d); if (p) K.aim(z, p);
+      w.go = 0; w.face = Math.atan2(z.ty - z.y, z.tx - z.x); if (z.stT > 0) return;
+      z.st = "walk"; z.cd = d.every - K.cast; z.a = w.face; const q = K.spot(g, z, z.tx, z.ty), c = Math.cos(z.a) * z.r, s = Math.sin(z.a) * z.r;
+      ZPUT.add(g, "goo", { x: Math.round(q.x), y: Math.round(q.y), r: d.goo.r, t: d.goo.stay + K.FLY, by: z.id, tx: z.x + c, ty: z.y + s });
+      return;
+    }
+    if (z.cd > 0 || z.stun > 0) return;
+    const p = K.find(g, z, d); if (!p) { z.cd = 0.25; return; }   // 看不到人就不吐，等一下再看
+    K.aim(z, p); const q = K.spot(g, z, z.tx, z.ty), near = (x, y) => hyp(x - q.x, y - q.y) < d.goo.r * 0.6; let n = 0;
+    for (const o of g.zput) if (o.k === "goo") n += o.t > K.FULL && near(o.x, o.y) ? 99 : 1;
+    for (const o of g.zs) if (o.kind === "slime" && o.st === "cast" && o.hp > 0) n += near(o.tx, o.ty) ? 99 : 1;   // 正要吐的也算
+    if (n >= d.goo.most) { z.cd = 0.25; return; }
+    z.st = "cast"; z.stT = K.cast; w.go = 0; w.face = w.to;
+  },
+  // 看得到的最近一个玩家
+  find(g, z, d) {
+    let t = null, D = d.far; for (const p of GAME.men(g)) { if (p.down || p.hp <= 0) continue; const q = hyp(p.x - z.x, p.y - z.y); if (q < D && MAPS.see(g.map, z.x, z.y, p.x, p.y)) { D = q; t = p; } }
+    return t;
+  },
+  aim(z, p) { const k = p.moving ? ZOMBIES._kind.slime.LEAD : 0; z.tx = p.x + (p.dx || 0) * k; z.ty = p.y + (p.dy || 0) * k; },
+  // 吐到 (x, y) 会落在哪里：被墙、关着的门挡住就落在墙前面
+  spot(g, z, x, y) {
+    const m = g.map, l = hyp(x - z.x, y - z.y), k = MAPS.ray(m, z.x, z.y, x, y), f = k < 1 ? Math.max(0, l * k - 16) / (l || 1) : 1, q = { x: z.x + (x - z.x) * f, y: z.y + (y - z.y) * f };
+    return MAPS.blocked(m, q.x, q.y, 6) ? { x: z.x, y: z.y } : q;
+  },
+  // 这一点有没有踩在黏液里：要落地了，隔着墙不算
+  on(g, x, y) {
+    const L = g.zput, F = ZOMBIES._kind.slime.FLY; if (!L) return false;
+    for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.k !== "goo" || o.max - o.t < F) continue; const dx = o.x - x, dy = o.y - y; if (dx * dx + dy * dy < o.r * o.r && MAPS.see(g.map, o.x, o.y, x, y)) return true; }
+    return false;
+  }
+};
+</script>
+<script>//51_z15_hop.js
+/* ==================== 跳跃：蹲一下，跳过丧尸和路障，落在人旁边 ====================
+   跳不过真的墙和关着的门：整条路线先用身体宽度看过，不行就这次不跳、照常走。落地不另外伤人，只有平常的咬。
+   leap 离人多近到多远才跳, gap 落在离人中心多远（人和它中间还空着一点，来得及走开）, again 这次跳不成，几秒后再看 */
+CONFIG.zombies.push(
+  { id: "hop",     name: "跳跃",   desc: "跳过路障，落在你身边", size: 18, hp: 800, speed: 95, bite: 14, threat: 4, weight: 2, color: "#2fb3a8", windup: 0.35, dashTime: 0.6, every: 5, leap: [130, 360], gap: 62, again: 0.5, tier: 2 });
+const HOP = {
+  SIDE: [0, 0.5, -0.5, 1, -1], NEAR: 3,   // 落在人的哪一边（0 = 靠自己这边，不行就往旁边转）, 离每个人至少再空多少
+  _r: z => Math.min(z.r, 24),
+  // 跳到哪里：回 { x, y }，跳不成回 null。to 目标在哪个方向, D 多远
+  plan(g, z, d, to, D) {
+    const m = g.map, R = HOP._r(z), X = z.x + Math.cos(to) * D, Y = z.y + Math.sin(to) * D;
+    if (D < d.leap[0] || D > d.leap[1]) return null;
+    for (const s of HOP.SIDE) {
+      const x = X - Math.cos(to + s) * d.gap, y = Y - Math.sin(to + s) * d.gap;
+      if (MAPS._deep(m, x, y, R, true) > 0.01 || !MAPS.see(m, x, y, X, Y) || ZPUT.on(g, "hop", x, y)) continue;   // 路障上、隔着墙、别只正要落在那里
+      if (ZOMBIES._prey.some(o => !o.dead && !o.down && hyp(o.x - x, o.y - y) < z.r + o.r + HOP.NEAR)) continue;
+      if (HOP.clear(m, z, x, y, R)) return { x, y };
+    }
+    return null;
+  },
+  clear(m, z, x, y, R) { const n = Math.ceil(hyp(x - z.x, y - z.y) / 5); for (let i = 1; i <= n; i++) if (MAPS.blocked(m, z.x + (x - z.x) * i / n, z.y + (y - z.y) * i / n, R)) return false; return true; },
+  // 跳完了，或在空中被打断：影子收掉；刚好在路障上面就退到路线上最近的空位（先往回找）
+  off(g, z) {
+    ZPUT.drop(g, "hop", z.mark); z.mark = undefined; if (z.hp <= 0) return;
+    const m = g.map, R = HOP._r(z), bad = (x, y) => MAPS._deep(m, x, y, R, true) > 0.01; if (!bad(z.x, z.y)) return;
+    const { x, y } = z, a = [[z.fx, z.fy], [z.tx, z.ty]].map(([u, v]) => ({ x: u - x, y: v - y, l: hyp(u - x, v - y) || 1 }));
+    for (let s = 3; s < 400; s += 3) for (const q of a) { const k = Math.min(1, s / q.l), u = x + q.x * k, v = y + q.y * k; if (!bad(u, v) && MAPS.see(m, x, y, u, v)) { z.x = u; z.y = v; return; } }
+    MAPS.move(m, z, 0, 0, R, true);
+  }
+};
+ZOMBIES._kind.hop = {
+  cd: (d, u) => 1 + u * 3,   // 一起出来的不会同时跳
+  act(g, z, d, w, dt) {
+    if (z.stun > 0 && z.st !== "walk") { z.st = "walk"; z.stT = 0; }
+    if (z.st === "windup") {
+      w.go = 0; w.face = w.to; if (z.stT > 0) return;
+      const q = HOP.plan(g, z, d, w.to, w.D); if (!q) { z.st = "walk"; z.cd = d.again; return; }
+      z.st = "dash"; z.stT = d.dashTime; z.a = w.to; z.fx = z.x; z.fy = z.y; z.tx = q.x; z.ty = q.y; z.mark = ZPUT.add(g, "hop", { x: q.x, y: q.y, r: z.r + 6, t: d.dashTime, by: z.id }).id;
+    } else if (z.st === "dash") {   // 在空中：走 MAPS.move，只有路障不挡，所以被黑洞拉歪了也进不了墙
+      const k = Math.min(1, dt / (z.stT + dt)); MAPS.move(g.map, z, (z.tx - z.x) * k, (z.ty - z.y) * k, w.R);
+      if (z.stT <= 1e-9) { z.st = "walk"; z.stT = 0; z.thinkT = 0; HOP.off(g, z); GAME.emit(g, "hop", { x: z.x, y: z.y }); }
+      return true;
+    } else if (z.cd <= 0 && z.stun <= 0 && w.D >= d.leap[0] && w.D <= d.leap[1]) {
+      if (HOP.plan(g, z, d, w.to, w.D)) { z.st = "windup"; z.stT = d.windup; z.cd = d.every; w.go = 0; w.face = w.to; } else z.cd = d.again;
+    }
+  }
+};
+// 空中被冻住、电晕、发疯、打死、搬走（那几步不会叫 act）：在这里收尾
+CORE.on("zombies", g => { for (const z of g.zs) if (z.mark !== undefined && z.kind === "hop" && (z.st !== "dash" || z.hp <= 0)) HOP.off(g, z); });
+</script>
+<script>//51_z16_order.js
+/* ==================== 号令：旁边的丧尸跑快三成、咬快两成五；打死它就停 ====================
+   range 旁边多近, quick 跑快几倍, gnaw 咬快几倍, keep 还有同伴在就离人这么远, beat 几秒催一次, last 催一次管几秒（比 beat 久一点，才不会断断续续）。
+   两只一起催不叠（ZOMBIES.hurry）；它自己和别的号令都不会变快；冻住的时候不会催 */
+CONFIG.zombies.push(
+  { id: "order",   name: "号令",   desc: "旁边的丧尸跑得更快、咬得更快", size: 23, hp: 2200, speed: 66, bite: 10, threat: 4, weight: 1.2, color: "#3f6fd0", range: 180, quick: 1.3, gnaw: 1.25, keep: 145, beat: 0.15, last: 0.25, tier: 3 });
+ZOMBIES._kind.order = {
+  sight: 165, SUPPORT: { heal: 1, order: 1, raise: 1 },   // 会躲后面的：只剩这几种就不躲了，自己上
+  act(g, z, d, w) {
+    if (z.cd <= 0) {
+      z.cd = d.beat; const R = d.range * d.range;
+      for (const o of g.zs) { if (o.hp <= 0 || o.asleep || o.kind === "order") continue; const x = o.x - z.x, y = o.y - z.y; if (x * x + y * y <= R) ZOMBIES.hurry(g, o, d.last, d.quick, d.gnaw); }
+    }
+    if (!z.look || w.D >= d.keep) return;
+    const S = ZOMBIES._kind.order.SUPPORT; if (!g.zs.some(o => o.hp > 0 && !o.asleep && !S[o.kind])) return;
+    w.face = w.to; if (w.D < d.keep - 30) { w.go = 0.8; w.vx = -Math.cos(w.to); w.vy = -Math.sin(w.to); } else w.go = 0;
+  }
+};
+</script>
+<script>//51_z17_raise.js
+/* ==================== 唤尸：每 6 秒把旁边刚死的「普通」「快跑」拉起来，最多两只，只有一半血 ====================
+   range 旁边多近, every 隔几秒, most 一次几只, fresh 死了几秒内才拉得起来, half 剩几成血, clear 离人这么近的不拉（不会从脚底下冒出来）, groggy 刚起来先愣几秒, keep 还有同伴在就离人这么远。
+   同一只只拉一次（z.again），所以一定打得完。小的（分裂出来、首领叫出来的）不拉 */
+CONFIG.zombies.push(
+  { id: "raise",   name: "唤尸",   desc: "把刚打死的丧尸再拉起来", size: 22, hp: 2000, speed: 62, bite: 8, threat: 5, weight: 1.2, color: "#3a9a8c", range: 240, every: 6, most: 2, fresh: 6, half: 0.5, clear: 70, groggy: 0.6, keep: 200, tier: 3 });
+ZOMBIES._kind.raise = {
+  cd: 3, sight: 220, cast: 0.8, MAX: 24,                  // MAX 最多记几具
+  WHO: { normal: 1, fast: 1 }, SUPPORT: { heal: 1, order: 1, raise: 1 },   // 会躲后面的：只剩这几种就不躲了，自己上
+  act(g, z, d, w) {
+    const K = ZOMBIES._kind.raise;
+    if (z.st === "cast") {
+      if (z.stun > 0) { z.st = "walk"; z.stT = 0; z.cd = 2; }   // 被电晕就断掉，等一下再来
+      else { w.go = 0; if (z.stT <= 0) { z.st = "walk"; z.cd = d.every - K.cast; K.up(g, z, d); } return; }
+    } else if (z.cd <= 0 && z.stun <= 0) { if (K.near(g, z, d).length) { z.st = "cast"; z.stT = K.cast; w.go = 0; return; } z.cd = 0.3; }
+    if (!z.look || w.D >= d.keep || !g.zs.some(o => o.hp > 0 && !o.asleep && !K.SUPPORT[o.kind])) return;
+    w.face = w.to; if (w.D < d.keep - 30) { w.go = 0.8; w.vx = -Math.cos(w.to); w.vy = -Math.sin(w.to); } else w.go = 0;
+  },
+  // 记一具尸体：g.dead 里照死的先后排，过期的从前面拿掉
+  note(g, z) {
+    const K = ZOMBIES._kind.raise; if (!K.WHO[z.kind] || z.small || z.again) return;
+    const L = K.tidy(g); if (L.length >= K.MAX) L.shift();
+    L.push({ kind: z.kind, x: z.x, y: z.y, t: g.t, max: z.max, sp: z.sp, esc: z.esc, crew: z.crew, biteK: z.biteK, room: z.room });
+  },
+  tidy(g) { const L = g.dead || (g.dead = []), F = byId(CONFIG.zombies, "raise").fresh; while (L.length && g.t - L[0].t > F) L.shift(); return L; },
+  // 现在拉得起来的，近的先；场上满了就没有
+  near(g, z, d) {
+    if (!g.dead || !g.dead.length || g.zs.length >= ROUNDS.room(g)) return [];
+    const K = ZOMBIES._kind.raise, out = [];
+    for (const c of K.tidy(g)) {
+      const q = hyp(c.x - z.x, c.y - z.y); if (q > d.range || ZOMBIES._prey.some(o => !o.dead && !o.down && o.safe !== true && hyp(o.x - c.x, o.y - c.y) < d.clear) || g.walls.length && EXTRAS.wallAt && EXTRAS.wallAt(g, c.x, c.y, 14)) continue;
+      out.push({ c, q });
+    }
+    return out.sort((a, b) => a.q - b.q).map(o => o.c);
+  },
+  up(g, z, d) {
+    const K = ZOMBIES._kind.raise; let n = 0;
+    for (const c of K.near(g, z, d)) {
+      if (n >= d.most || g.zs.length >= ROUNDS.room(g)) break;
+      const s = MAPS.free(g.map, c.x, c.y, ZOMBIES._d(c.kind).size); if (!ROUNDS._reach(g, s)) continue;
+      const o = ZOMBIES.make(g, c.kind, s.x, s.y, { again: true, esc: c.esc, crew: c.crew, stun: d.groggy, cool: d.groggy, ...(c.room === undefined ? null : { room: c.room }) });
+      o.max = o.hp = c.max * d.half; o.sp = c.sp; o.biteK = c.biteK;   // 照死掉那只的一半；放在 make 后面，守地方才不会又乘一次
+      g.dead.splice(g.dead.indexOf(c), 1); n++; GAME.emit(g, "raise", { x: o.x, y: o.y });
+    }
+  }
+};
+CORE.on("zomDead", (g, z) => ZOMBIES._kind.raise.note(g, z));
+</script>
+<script>//51_z18_hook.js
+/* ==================== 钩子：看准一个玩家，甩出钩子把他拉到身边 ====================
+   钩到不扣血，只有咬才扣。墙、关着的门、路障都挡得住；只钩玩家。被拉走用 PULL（55_pull.js），飞着的钩子是 ZPUT 的 hook（56_z18_hook.js）。
+   reach 多远以内才出手, close 太近不钩 */
+CONFIG.zombies.push(
+  { id: "hook",    name: "钩子",   desc: "甩钩子把你拉过去",   size: 27, hp: 3200, speed: 60, bite: 22, threat: 5, weight: 1.4, color: "#96603a", reach: 400, close: 110, windup: 0.8, every: 8, tier: 3 });
+const HOOK = {
+  LOCK: 0.25, MORE: 40,             // 甩之前几秒锁定方向, 钩子比 reach 多飞多远
+  FLY: 900, PULL: 640, BACK: 0.28,  // 钩子一秒飞多远, 拉人一秒多远, 没钩到收回来几秒
+  HEAD: 10, SIDE: 8, SAFE: 2,       // 钩子头多大, 拉到离它身体多远, 被拉完几秒内不会再被钩中
+  AIR: 14, GOT: 12, EMPTY: 10,      // 写在 o.r 里送给加入的人：飞出去、钩到了、空的收回来
+  AGAIN: 0.2,                       // 没有人可以钩，几秒后再看
+  free(g, p) { return !p.down && p.hp > 0 && !p.pull && !(p.pullEnd > g.t + PULL.REST - HOOK.SAFE); },
+  see: (m, z, p) => MAPS.ray(m, z.x, z.y, p.x, p.y, true) >= 1,   // 路障也算挡住
+  find(g, z, far) { let b = null, bd = far * far; for (const p of GAME.men(g)) { const x = p.x - z.x, y = p.y - z.y, q = x * x + y * y; if (q < bd && HOOK.free(g, p) && HOOK.see(g.map, z, p)) { bd = q; b = p; } } return b; },
+  go(g, z, d) {
+    const c = Math.cos(z.da), s = Math.sin(z.da), L = d.reach + HOOK.MORE, l = Math.max(20, MAPS.ray(g.map, z.x, z.y, z.x + c * L, z.y + s * L, true) * L - 3);
+    ZPUT.add(g, "hook", { x: z.x, y: z.y, tx: z.x + c * l, ty: z.y + s * l, r: HOOK.AIR, t: l / HOOK.FLY, by: z.id });
+    z.st = "cast"; z.stT = ZOMBIES._kind.hook.cast; z.a = z.da; GAME.emit(g, "hookGo", { x: z.x, y: z.y });
+  },
+  // 换成下一段：r 哪一段, 从 (x,y) 收回来要几秒
+  turn(o, r, x, y, t) { o.r = r; o.tx = x; o.ty = y; o.t = o.max = t; },
+  // 钩到 p：拉到 z 旁边。旁边站不下（墙、路障）就停在路上比较远的空位
+  catch(g, o, z, p) {
+    const x = p.x - z.x, y = p.y - z.y, l = hyp(x, y) || 1; let s = z.r + p.r + HOOK.SIDE; while (s < l && MAPS._deep(g.map, z.x + x / l * s, z.y + y / l * s, p.r, true) > 0.01) s += 5; s = Math.min(s, l);
+    if (!PULL.start(g, p, z.x + x / l * s, z.y + y / l * s, HOOK.PULL)) return;
+    HOOK.turn(o, HOOK.GOT, p.x, p.y, (l - s) / HOOK.PULL + 0.1); o.who = p.n || 0; z.a = z.da = Math.atan2(y, x); z.stT = o.t + 0.1; GAME.emit(g, "hookHit", { x: p.x, y: p.y });
+  },
+  // 飞着的钩子每一步（只有房主）。o.t = 0 就会不见
+  step(g, o, dt) {
+    const z = g.zs.find(z => z.id === o.by && z.hp > 0), p = o.r === HOOK.GOT ? GAME.seat(g, o.who) : null, m = g.map;
+    if (!z || z.st !== "cast" || z.stop > g.t) { if (p) PULL.stop(g, p); o.t = 0; return; }   // 它死了、冻住、电晕、被搬走：放人、收回
+    const done = () => { o.t = 0; z.st = "walk"; z.stT = 0; }, left = o.t - dt; o.x = z.x; o.y = z.y;
+    if (o.r === HOOK.GOT) { if (!p || !p.pull) done(); return; }
+    if (o.r === HOOK.EMPTY) { if (left <= 1e-9) done(); return; }
+    const k = clamp(1 - left / o.max, 0, 1), x = z.x + (o.tx - z.x) * k, y = z.y + (o.ty - z.y) * k, c = MAPS._cell(m, x, y); let b = null, bd = 1e9;
+    for (const q of GAME.men(g)) { const u = q.x - x, v = q.y - y, e = u * u + v * v, R = HOOK.HEAD + q.r; if (e < R * R && e < bd && HOOK.free(g, q) && HOOK.see(m, z, q)) { bd = e; b = q; } }
+    if (b) HOOK.catch(g, o, z, b); else if (left <= 1e-9 || m.solid[c] || m.barr[c]) { HOOK.turn(o, HOOK.EMPTY, x, y, HOOK.BACK + dt); z.stT = HOOK.BACK + 0.1; }
+  }
+};
+ZOMBIES._kind.hook = {
+  cd: (d, u) => 1 + u * 2, cast: 1.2,
+  act(g, z, d, w) {
+    if (z.stun > 0 && z.st !== "walk") { z.st = "walk"; z.stT = 0; }
+    if (z.st === "windup") {
+      if (z.stT > HOOK.LOCK) { const p = HOOK.find(g, z, d.reach + HOOK.MORE); if (p) z.da = Math.atan2(p.y - z.y, p.x - z.x); }   // 最后一小段方向锁定，人可以闪开
+      w.go = 0; w.face = z.da; if (z.stT <= 0) HOOK.go(g, z, d);
+    } else if (z.st === "cast") { if (z.stT > 0) return true; z.st = "walk"; }   // 站稳，等钩子回来
+    else if (z.cd <= 0 && z.stun <= 0) {
+      const p = HOOK.find(g, z, d.reach); if (!p || dist(p, z) < d.close) { z.cd = HOOK.AGAIN; return; }
+      z.st = "windup"; z.stT = d.windup; z.cd = d.every; z.da = Math.atan2(p.y - z.y, p.x - z.x); w.go = 0; w.face = z.da;
+    }
+  }
+};
+</script>
+<script>//51_z19_iron.js
+/* ==================== 铁甲王：正面一大片铁甲，子弹打不太进；转身很慢，要绕到背后打。甲碎了会停一下吼一声，然后发狂变快 ==================== */
+// 只照 bossPlan 出（极限第 8 波，破限第 6、10 波）。算子弹的（枪、炮台、电磁炮、激光）才看正面背面；爆炸、火、毒、电不管哪一面都是全进身体
+// plate 甲多厚（跟血一样乘难度和人数，在 ZOMBIES.make 里算）, front 正面左右各多宽（1.31 = 75 度）, hard 有甲时正面的子弹先剩几成（用户 2026-12-31 16:55「前面调硬一些」）, soak 剩下的几成进甲, turn 每秒转多少 [平常, 发狂]（0.87 = 50 度、2.1 = 120 度；50 度最慢的铁壁也绕得到背后）, rage 甲碎后跑多快
+CONFIG.zombies.push(
+  { id: "iron",    name: "铁甲王", desc: "正面有 6 万血的甲，绕到背后打", size: 62, hp: 250000, plate: 60000, speed: 46, rage: 75, bite: 25, coin: 150, threat: 99, weight: 0, color: "#4f7f9c", boss: true, last: true, plan: true, hunt: true,
+    front: 1.31, hard: 0.5, soak: 0.8, turn: [0.87, 2.1], tier: 4 });
+ZOMBIES._kind.iron = {
+  sight: 900, cast: 0.9,   // cast 甲碎以后停几秒
+  // a = 从它中间看过去的方向：是不是正面
+  front(z, a) { return Math.cos(a - z.a) > Math.cos(ZOMBIES._d("iron").front); },
+  skin(g, z, dmg, ang) {
+    if (!(z.plate > 0) || !this.front(z, ang + Math.PI)) return dmg;
+    const d = ZOMBIES._d("iron"), h = dmg * d.hard, p = h * d.soak; if (p < z.plate) { z.plate -= p; return h - p; }
+    const f = z.plate / p; z.plate = 0; z.st = "cast"; z.stT = this.cast; GAME.emit(g, "plateOff", { x: z.x, y: z.y }); return f * (h - p) + (1 - f) * dmg;   // 甲不够挡的那一份照平常全进身体
+  },
+  act(g, z, d, w, dt) {
+    if (z.st === "cast") { if (z.stT > 0) { w.go = 0; w.face = z.a; return; } z.st = "walk"; }
+    const mad = !(z.plate > 0); if (mad) w.go *= d.rage / d.speed;
+    // 自己慢慢转，不用大家的快转身：看得到人就对着人，不然对着走的方向
+    if (!(z.stun > 0)) { const q = (z.look ? w.to : Math.atan2(w.vy, w.vx)) - z.a, k = d.turn[mad ? 1 : 0] * w.slow * dt; z.a += clamp(Math.atan2(Math.sin(q), Math.cos(q)), -k, k); }
+    w.face = z.a;
+  }
+};
+</script>
+<script>//51_z20_storm.js
+/* ==================== 雷王：举手叫雷，地上先亮红圈，两秒后劈下来 ====================
+   every 隔几秒叫一次, bolts 几道, each 每多一个玩家多几道, wait 红圈亮几秒, dmg 圈里的人扣几滴, r 圈多大, off 炮台停火几秒,
+   near 有人离它这么近才叫（不看墙，躲在墙后面没有用）, far 多远以内的人和炮台会被劈, most 场上最多同时亮几次的份（几只雷王一起在也一样） */
+CONFIG.zombies.push(
+  { id: "storm",   name: "雷王",   desc: "红圈亮了快跑开，两秒后打雷", size: 64, hp: 60000, speed: 48, bite: 30, coin: 60, threat: 99, weight: 0, color: "#46568c", boss: true, plan: true,
+    every: 6, bolts: 3, each: 1, wait: 2, dmg: 25, r: 80, off: 3, near: 760, far: 1000, most: 2, tier: 4 });
+ZOMBIES._kind.storm = {
+  cd: 3, cast: 0.8,
+  act(g, z, d, w) {
+    const Z = ZOMBIES, C = Z._kind.storm.cast;
+    if (z.st === "cast") { w.go = 0; w.face = w.to; if (z.stT <= 0) { z.st = "walk"; z.cd = Z._boltAll(g, z, d) ? d.every - C : 0.5; } }
+    else if (z.cd <= 0 && z.stun <= 0) { if (Z._boltMen(g, z, d.near).length && Z._boltRoom(g, d)) { z.st = "cast"; z.stT = C; w.go = 0; } else z.cd = 0.4; }
+  },
+  after(g, z) { if (g.zput) g.zput = g.zput.filter(o => o.k !== "bolt" || o.by !== z.id); }   // 它死了，还没劈下来的就不劈了
+};
+Object.assign(ZOMBIES, {
+  _boltN(g, d) { return d.bolts + d.each * (ROUNDS.crowd(g) - 1); },
+  _boltMen(g, z, R) { return GAME.men(g).filter(p => !p.down && dist(p, z) < R); },
+  _boltRoom(g, d) { const n = this._boltN(g, d); return (g.zput || []).filter(o => o.k === "bolt").length + n <= n * d.most; },
+  // 一次叫好几道：每个站着的人脚下先各一道，剩下的放在随便一个人要走过去的地方，或炮台上。回有没有叫成
+  _boltAll(g, z, d) {
+    const men = this._boltMen(g, z, d.far); if (!men.length || !this._boltRoom(g, d)) return false;
+    const tur = (g.turrets || []).filter(t => dist(t, z) < d.far), any = L => L[Math.floor(Math.random() * L.length)], R = d.r;
+    // 圈跟圈离 gap 以上才放，留得出路；挤不下才放近一点（最少 0.8 个圈，不会整个叠在一起）
+    const ok = (x, y, gap) => { for (const o of g.zput || []) if (o.k === "bolt" && hyp(o.x - x, o.y - y) < gap) return false; return x > 20 && y > 20 && x < g.map.W - 20 && y < g.map.H - 20 && !MAPS.blocked(g.map, x, y, 16); };
+    const put = q => { if (q) ZPUT.add(g, "bolt", { x: q.x, y: q.y, r: R, t: d.wait, by: z.id }); return !!q; };
+    const by = (o, a, lo, hi, gap) => {   // o 旁边 lo–hi 远、看得到、没被雷王挡住的地方，先试 a 那个方向，再慢慢往两边找
+      for (let i = 0; i < 16; i++) { const b = a + (Math.random() - 0.5) * Math.min(6.3, 0.5 + i * 0.6), l = lo + Math.random() * (hi - lo), x = o.x + Math.cos(b) * l, y = o.y + Math.sin(b) * l; if (ok(x, y, gap) && hyp(x - z.x, y - z.y) > z.r + R * 0.6 && MAPS.see(g.map, o.x, o.y, x, y)) return { x, y }; }
+      return null;
+    };
+    let n = this._boltN(g, d);
+    for (const p of men) if (n > 0 && ok(p.x, p.y, R * 0.6) && put(ok(p.x, p.y, R * 1.3) ? p : by(p, Math.random() * 6.3, R * 0.3, R * 1.4, R * 1.3))) n--;   // 几个人站在一起：往旁边挪一点；脚下几乎就是别人那一圈的，不再叠
+    for (; n > 0; n--) {
+      const t = tur.length && Math.random() < 0.5 ? any(tur) : null, p = any(men), a = p.moving ? Math.atan2(p.dy, p.dx) : Math.random() * 6.3; let q = t && ok(t.x, t.y, R * 1.3) ? t : by(p, a, R * 2.4, R * 3.6, R * 2.4);
+      for (const [gap, away] of [[2.4, 0], [1.3, 2.2], [0.8, 2.2], [0.8, 1]]) for (const o of [...men, z]) if (!q) { q = by(o, Math.random() * 6.3, R, R * 6, R * gap); if (q && men.some(p => dist(p, q) < R * away)) q = null; }   // 挤的时候放到离人远一点的地方
+      if (!put(q)) break;
+    }
+    GAME.emit(g, "boltOn", { x: z.x, y: z.y }); return true;
+  },
+  // 劈下来：圈里的人扣血，炮台停火（重新算，不是加上去）。人质不会躲，不打
+  _boltHit(g, o) {
+    const d = this._d("storm"), q = o.r * o.r, on = p => (p.x - o.x) ** 2 + (p.y - o.y) ** 2 < q;
+    GAME.emit(g, "bolt", { x: o.x, y: o.y });
+    for (const t of g.turrets || []) if (on(t)) t.off = g.t + d.off;
+    for (const p of GAME.men(g)) if (!p.down && on(p)) PEOPLE.hurtPlayer(g, d.dmg, p);
+  }
+});
+</script>
 <script>//53_form_ice.js
 /* ==================== 冰冻枪破级：二阶「冰锥」、三阶「冰墙」 ====================
    二阶：两发合成一根又长又粗的大冰锥，一路穿过去（pierce + 1 只），打中的照样变慢。
@@ -7459,7 +7818,7 @@ const ICEWALL = {
       w.t -= dt; if (w.t <= 0) w.hp = 0;
       for (let i = 0; i < zs.length && w.hp > 0; i++) {
         const z = zs[i], R = w.r + z.r * 0.8, dx = z.x - w.x; if (dx > R || dx < -R) continue; const dy = z.y - w.y; if (dy > R || dy < -R || z.hp <= 0 || z.stop > g.t || z.asleep) continue;
-        const d = hyp(dx, dy); if (d >= R) continue; if (ZOMBIES._d(z.kind).boss || z.st === "dash") { w.hp = 0; break; }   // 首领、冲撞：直接撞碎
+        const d = hyp(dx, dy); if (d >= R || z.kind === "hop" && z.st === "dash") continue; /* 跳在空中：越过去，不碰 */ if (ZOMBIES._d(z.kind).boss || z.st === "dash") { w.hp = 0; break; }   // 首领、冲撞：直接撞碎
         const nx = d > 0.1 ? dx / d : -z.dx || 1, ny = d > 0.1 ? dy / d : -z.dy, k = Math.min(R - d, 5); MAPS.move(g.map, z, nx * k, ny * k, Math.min(z.r, 24), true);
         if (nx * z.dx + ny * z.dy > -0.5) continue;   // 从旁边擦过去：滑开；正面顶着的停下来啃
         z.stun = Math.max(z.stun, 0.04); if (z.cool <= 0) { z.cool = ZOMBIES._k.biteEvery; w.hp -= Math.max(5, ZOMBIES._d(z.kind).bite); }
@@ -7471,6 +7830,88 @@ const ICEWALL = {
 CORE.rules.push(ICEWALL); CORE.on("zombies", (g, dt) => ICEWALL.step(g, dt));
 // 变成冰墙的：里面那只也没了，不会分裂、不会爆（强化卡「尸爆」照旧）
 { const after = ZOMBIES._after; ZOMBIES._after = function (g, z) { if (!z.iced) return after.call(this, g, z); const K = this._k; if (g.mods.killBlast > 0 && Math.random() < g.mods.killBlast) GUNS.blast(g, z.x, z.y, K.corpseR, K.corpseDmg, "p"); }; }
+</script>
+<script>//55_pull.js
+/* ==================== 玩家被拉走（钩子丧尸） ====================
+   PULL.start(g, p, x, y, v)：把 p 用每秒 v 的速度直直拉到 (x, y)。走的是平常的 MAPS.move，所以拉不进墙、关着的门、路障、地图外面；拉不动、到了、超过 LONG 秒就停。
+   p.pull = { id, x, y, v, t 拉了几秒 }；被拉的时候不能走、不能冲刺，照样能开枪。
+   连线：房主决定拉谁，加入的人收到以后自己也拉到同一个地方，这一段先不对位置（SYNC._input 看 PULL.busy），才不会来回弹。 */
+const PULL = {
+  LONG: 0.9, REST: 0.4,              // 最多拉几秒；拉完几秒内房主先不跟他对位置（网络慢的人还在路上）
+  start(g, p, x, y, v) { if (p.down || p.hp <= 0 || p.pull) return false; p.pull = { id: p.pullN = ((p.pullN || 0) + 1) % 4, x, y, v, t: 0 }; p.rush = null; return true; },
+  stop(g, p) { if (p.pull) { p.pull = null; p.pullEnd = g.t + PULL.REST; } },   // 拉到一半放手（钩子丧尸死了、冻住）
+  busy(g, p) { return !!p.pull || p.pullEnd > g.t; },
+  step(g, p, dt) {
+    const L = p.pull; if (!L) return false; if (p.down || p.hp <= 0) { p.pull = null; return false; }
+    const dx = L.x - p.x, dy = L.y - p.y, d = hyp(dx, dy), k = Math.min(d, L.v * dt), x = p.x, y = p.y; L.t += dt; p.rush = null;
+    if (d > 0.5) MAPS.move(g.map, p, dx / d * k, dy / d * k, p.r, true);
+    p.moving = true; p.dx = d > 0.5 ? dx / d : 0; p.dy = d > 0.5 ? dy / d : 0;
+    if (d - k < 1 || L.t >= PULL.LONG || hyp(p.x - x, p.y - y) < k * 0.2) { p.pull = null; p.pullEnd = g.t + PULL.REST; }
+    return true;
+  }
+};
+CORE.rules.push(PULL);
+CORE.on("selfMove", (v, g, p, dt) => v || PULL.step(g, p, dt));
+CORE.on("bodyW", (w, p) => { const L = p.pull; w.w(L ? 1 : 0, 1); if (L) { w.w(L.id, 2); w.xy(L); w.w(L.v / 8, 8); } });
+CORE.on("bodyR", (r, p) => { p.pull = null; if (r.r(1)) p.pull = { id: r.r(2), x: r.r(14) - WIRE._OFF, y: r.r(14) - WIRE._OFF, v: r.r(8) * 8 }; });
+CORE.on("gotMan", (g, p, q, cd, me) => { if (me && p.pull && !q.pull) { p.pull.x = q.x; p.pull.y = q.y; }   // 房主那边已经停了：停在同一个地方
+  if (me && q.pull && !p.pull && !(p.pullId === q.pull.id && g.t - p.pullAt < 2) && !p.down) { p.pull = { ...q.pull, t: 0 }; p.pullId = q.pull.id; p.pullAt = g.t; p.rush = null; } });
+</script>
+<script>//55_zput.js
+/* ==================== 丧尸放在地上的东西：黏液、落地的影子、雷圈、飞着的钩子 ====================
+   一个 = g.zput 里的一项 { k 哪一种, id 号码, x, y, r 半径, t 还剩几秒, max 原本几秒, by 哪只丧尸放的 }；种类写了 far 的多 { tx, ty 另一头 }。
+   丧尸自己的文件夹登记：ZPUT.reg("名字", { far: true 有另一头, step(g, o, dt) 每步, end(g, o) 时间到 })，两个都只有房主会叫。先后 = 连线的号码。
+   怎么画写 DRAW._zput.名字（79_draw_zput.js）。加入的人也有 g.zput（照现在画面播到的那一刻），所以「踩到会慢」两边算出来一样。 */
+const ZPUT = {
+  K: [], _def: {}, MAX: 60,          // 最多同时几个（多了旧的先不见）
+  reg(k, o) { ZPUT.K.push(k); ZPUT._def[k] = o || {}; },
+  add(g, k, o) {
+    const L = g.zput || (g.zput = []); if (L.length >= ZPUT.MAX) L.shift();
+    const q = { k, id: g.zputId = ((g.zputId || 0) + 1) % 256, x: o.x, y: o.y, r: o.r || 0, t: o.t, max: o.t, by: 0, ...o }; L.push(q); return q;
+  },
+  find(g, k, id) { const L = g.zput; for (let i = 0; i < L.length; i++) if (L[i].k === k && L[i].id === id) return L[i]; return null; },
+  drop(g, k, id) { g.zput = g.zput.filter(o => o.k !== k || o.id !== id); },
+  // 这一点踩在几个这种东西里（只要知道有没有）
+  on(g, k, x, y, more = 0) { const L = g.zput; if (L) for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.k !== k) continue; const dx = o.x - x, dy = o.y - y, r = o.r + more; if (dx * dx + dy * dy < r * r) return true; } return false; },
+  step(g, dt) {
+    const L = g.zput; if (!L || !L.length) return; let out = null;
+    for (const o of L.slice()) { const D = ZPUT._def[o.k] || {}; if (D.step) D.step(g, o, dt); if ((o.t -= dt) <= 1e-9) (out = out || new Set()).add(o); }
+    if (out) { g.zput = g.zput.filter(o => !out.has(o)); for (const o of out) { const D = ZPUT._def[o.k]; if (D && D.end) D.end(g, o); if (g.over) return; } }
+  }
+};
+CORE.rules.push(ZPUT);
+CORE.on("zombies", (g, dt) => ZPUT.step(g, dt));
+CORE.wireAir.push({
+  w(w, g) {
+    const L = (g.zput || []).filter(o => ZPUT.K.includes(o.k)).slice(-ZPUT.MAX); w.w(L.length, 6);
+    for (const o of L) { w.w(ZPUT.K.indexOf(o.k), 3); w.w(o.id, 8); w.xy(o); w.w(o.r / 2, 7); w.w(o.t * 20, 8); w.w(o.max * 20, 8); if (ZPUT._def[o.k].far) w.xy({ x: o.tx, y: o.ty }); }
+  },
+  r(r, s, at) {
+    s.zput = []; for (let n = r.r(6); n > 0 && !r.bad; n--) {
+      const k = ZPUT.K[r.in(3, ZPUT.K.length - 1)]; if (!k) { r.bad = true; break; }
+      const o = { k, id: r.r(8), ...at(), r: r.r(7) * 2, t: r.r(8) / 20, max: r.r(8) / 20 }; if (ZPUT._def[k].far) { const q = at(); o.tx = q.x; o.ty = q.y; } s.zput.push(o);
+    }
+  }
+});
+// 加入的人：照画面播到的那一份，剩几秒自己往下数
+CORE.on("sceneAir", (g, s, dt) => { g.zput = (s.zput || []).map(o => ({ ...o, t: Math.max(0, o.t - dt) })); });
+</script>
+<script>//56_z14_goo.js
+/* 地上的黏液：登记和「踩到走得慢」（要排在 55_zput.js 后面，所以跟 51 分开）。数字在 51_z14_slime.js */
+ZPUT.reg("goo", { far: true, step(g, o, dt) { if (!o.fell && o.max - o.t >= ZOMBIES._kind.slime.FLY - 1e-6) { o.fell = true; GAME.emit(g, "goo", { x: o.x, y: o.y }); } } });   // tx, ty = 从哪里吐出来的
+CORE.on("walkK", (v, g, p) => ZOMBIES._kind.slime.on(g, p.x, p.y) ? v * (1 - ZOMBIES._d("slime").goo.slow) : v);
+</script>
+<script>//56_z15_hop.js
+/* 跳跃：落地的影子（ZPUT 在 55 才有，所以另外一个文件） */
+ZPUT.reg("hop");
+</script>
+<script>//56_z18_hook.js
+/* 钩子：飞着的钩子和链子。x y 是它的手，tx ty 是最远飞到哪里（收回来时：从哪里收）；头现在到哪里照 t / max 算，两边都算得出来 */
+ZPUT.reg("hook", { far: true, step: (g, o, dt) => HOOK.step(g, o, dt) });
+</script>
+<script>//56_z20_storm.js
+/* 雷王的红圈：时间到就劈下来。编号要在 55_zput.js 后面才登记得到 */
+ZPUT.reg("bolt", { end: (g, o) => ZOMBIES._boltHit(g, o) });
 </script>
 <script>//60_rounds.js
 /* ==================== 关卡流程：护送 -> 防守几波 -> 全部打完 -> 上车，什么时候来什么僵尸 ==================== */
@@ -7568,16 +8009,21 @@ const ROUNDS = {
     const groups = Math.ceil(num / ROUNDS._group);
     list.forEach((k, i) => { const j = Math.floor(i * groups / num); R.q.push({ k, at: j * ROUNDS._rush / groups, id: R.gid + j }); });
     R.gid += groups;
-    // 首领放在最后几波，一波一只，从最后一波往前排；难度有 split 的，最后一波的那只是 last 的（裂王；没有裂王就用平常的首领，连首领也没有就不出）
-    const nb = Math.floor((L.bosses + n - 1) / L.waves);
-    const boss = last => CONFIG.zombies.find(z => z.boss && !!z.last === last);
-    for (let i = 0; i < nb; i++) { const b = L.split && n === L.waves && !i && boss(true) || boss(false); if (!b) break; list.push(b.id); R.q.push({ k: b.id, at: 2 + i, id: R.gid++ }); }
+    ROUNDS.bosses(L, n).forEach((k, i) => { list.push(k); R.q.push({ k, at: 2 + i * CONFIG.bossPlan.gap, id: R.gid++ }); });
     R.q.sort((a, b) => a.at - b.at);
     R.next = 0;
     const fresh = [...new Set(list)].filter(k => !R.seen[k]);
     for (const k of fresh) R.seen[k] = 1;
     GAME.emit(g, "wave", { n, total: L.waves, fresh });
   },
+
+  // 第 n 波来哪几只 Boss（种类 id，照进场的先后）。难度写在 CONFIG.bossPlan 的照那里；没写的从最后一波往前排，一波一只首领
+  bosses(L, n) {
+    const P = CONFIG.bossPlan[L.id], one = ROUNDS.boss(false); if (!P) return Array(one ? Math.floor((L.bosses + n - 1) / L.waves) : 0).fill(0).map((v, i) => (L.split && n === L.waves && !i && ROUNDS.boss(true) || one).id);
+    const out = []; for (const k in P) for (const w of P[k]) if (w === n) { const d = byId(CONFIG.zombies, k) || one; if (d) out.push(d.id); } return out;
+  },
+  // 平常的首领（false）、最后一波的（true，裂王）；plan 的那几种只照 bossPlan 出，不算在这里
+  boss(last) { return CONFIG.zombies.find(z => z.boss && !z.plan && !!z.last === last); },
 
   // ---------- 每一级出几只 ----------
   _many(L, n, more) { return Math.round((L.burst + L.grow * (n - 1)) * more); },                 // 第 n 波先冲出来几只（首领另外算）
@@ -7600,7 +8046,7 @@ const ROUNDS = {
     const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
     for (const id of [1, 2, 3]) {
       // 新开放的种类保证至少来一只（最后两波每一种都保证），而且是先冲出来的；那一级的只数不够就先不来
-      const must = CONFIG.zombies.filter(z => z.tier === id && z.weight > 0 && z.threat <= top && (all || !R.seen[z.id])).map(z => z.id).slice(0, S[id]);
+      const must = CONFIG.zombies.filter(z => z.tier === id && z.weight > 0 && z.threat <= top && (all || !R.seen[z.id])).map(z => z.id); mix(must).splice(S[id]);   // 先洗过：只数不够时，每一种都有机会
       first.push(...must); for (let i = must.length; i < S[id]; i++) list.push(ROUNDS._pick(top, id));
     }
     const deck = first.concat(mix(list)); R.fill = deck.splice(num);
@@ -7778,6 +8224,7 @@ const CLEAR = {
 // 数字：first 开局准备几秒, rest 每波之间休息几秒
 //   num 第一波是难度 burst 的几倍, more 之后每波多难度 grow 的几倍, most 一波最多几只（一个人，多人照难度的 join 乘）
 //   hard 血每一波多几成（一直乘上去）, hardLate 第 late 波以后再多几成
+//   bite 咬每一波多几成（用加的）, biteMax 最多多几成；speed、speedMax 走路也一样。第一波都不加（用户 2026-12-31 14:54：难一点，但不要一次加太多）
 //   mid、top 中级、上级占的比例 = 难度的 mix × (第一波几倍 + 每波加几倍)，最多 midMax、topMax；上级第 topFrom 波才开始有
 //   span 一波的丧尸分几秒出完 [基本, 每只加几秒, 最多]；limit 全部出来后几秒还没打完，下一波照样来
 //   pay 撑过第 n 波，每人几个金币 = (pay[0] + pay[1] × (n - 1)，最多 pay[2]) × 难度的撤离倍数 pay × 只数多几倍的平方根（四个人约 1.4 倍）
@@ -7785,7 +8232,8 @@ const CLEAR = {
 CONFIG.holdWave = {
   first: 15, rest: 10,
   num: 1, more: 1.4, most: 140,
-  hard: 0.12, late: 8, hardLate: 0.06,
+  hard: 0.14, late: 8, hardLate: 0.06,
+  bite: 0.03, biteMax: 0.6, speed: 0.01, speedMax: 0.15,
   mid: [0.4, 0.2], midMax: 0.45, top: [0.4, 0.2], topMax: 0.4, topFrom: 3,
   span: [4, 0.08, 16], limit: 40,
   pay: [60, 20, 400],
@@ -7804,6 +8252,8 @@ const HOLDWAVE = {
   // 先冲几只（L 难度, more 人数倍数）
   many(L, n, more) { const C = HOLDWAVE.C(); return Math.round(Math.min(C.most, L.burst * C.num + L.grow * C.more * (n - 1)) * more); },
   tough(n) { const C = HOLDWAVE.C(); return (1 + C.hard) ** (n - 1) * (1 + C.hardLate) ** Math.max(0, n - C.late); },   // 血的倍数
+  bite(n) { const C = HOLDWAVE.C(); return 1 + Math.min(C.biteMax, C.bite * (n - 1)); },
+  fast(n) { const C = HOLDWAVE.C(); return 1 + Math.min(C.speedMax, C.speed * (n - 1)); },
   // 中级、上级各占几成。M = 难度的 mix（已经算了人数）
   mix(M, n) { const C = HOLDWAVE.C(), f = (a, k, max) => Math.min(max, M[k] * (a[0] + a[1] * (n - 1))); return { 2: f(C.mid, 2, C.midMax), 3: n < C.topFrom ? 0 : f(C.top, 3, C.topMax) }; },
   pay(L, n, more) { const a = HOLDWAVE.C().pay; return Math.round(Math.min(a[2], a[0] + a[1] * (n - 1)) * L.pay * Math.sqrt(more)); },
@@ -7837,7 +8287,7 @@ const HOLDWAVE = {
     const top = n > ROUNDS._tops.length ? 98 : ROUNDS._tops[n - 1], n3 = Math.round(num * M[3]), n2 = Math.round(num * M[2]), list = [], first = [];
     for (const [id, k] of [[1, num - n2 - n3], [2, n2], [3, n3]]) {
       // 新开放的种类至少来一只，而且走在前面
-      const must = CONFIG.zombies.filter(z => z.tier === id && z.weight > 0 && z.threat <= top && !R.seen[z.id]).map(z => z.id).slice(0, k);
+      const must = CONFIG.zombies.filter(z => z.tier === id && z.weight > 0 && z.threat <= top && !R.seen[z.id]).map(z => z.id).sort(() => Math.random() - 0.5).slice(0, k);
       first.push(...must); for (let i = must.length; i < k; i++) list.push(ROUNDS._pick(top, id));
     }
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t; }
@@ -7912,7 +8362,7 @@ CORE.on("got", g => { if (HOLDWAVE.on(g)) HOLDWAVE._mark(g); });
 CORE.on("fresh", o => ({ ...o, hold: {} })); CORE.on("tidy", (o, d) => { o.hold = HOLDWAVE.tidy(d.hold); });
 {
   const make = ZOMBIES.make, spot = ROUNDS._spot, mini = ROUNDS._mini, land = CLEAR.land, prize = SPEC.prize;
-  ZOMBIES.make = function (g, ...a) { const z = make.call(this, g, ...a); if (HOLDWAVE.on(g) && g.wave > 1) { const k = HOLDWAVE.tough(g.wave); z.hp *= k; z.max *= k; } return z; };
+  ZOMBIES.make = function (g, ...a) { const z = make.call(this, g, ...a); if (HOLDWAVE.on(g) && g.wave > 1) { const k = HOLDWAVE.tough(g.wave); z.hp *= k; z.max *= k; z.sp *= HOLDWAVE.fast(g.wave); z.biteK = HOLDWAVE.bite(g.wave); } return z; };
   ROUNDS._spot = function (g, ...a) { return HOLDWAVE.on(g) ? HOLDWAVE.spot(g, g.round.q.length ? g.round.q[0].id : undefined) : spot.call(this, g, ...a); };   // 一群一个口，轮流
   ROUNDS._mini = function (g) { return HOLDWAVE.on(g) ? false : mini.call(this, g); };
   CLEAR.land = function (g, ...a) { return HOLDWAVE.on(g) ? HOLDWAVE.spot(g) : land.call(this, g, ...a); };
@@ -8121,7 +8571,7 @@ const RUNRULE = {
     let bud = R.bud * (S.stage ? C.keep : 0) + R.q.length - big.length;   // 冲得快：没出完的跟上来
     for (let k = S.stage + 1; k <= n; k++) {
       bud += RUNRULE.size(g, k);
-      const nb = Math.floor((L.bosses + k - 1) / RUNRULE._n), boss = last => CONFIG.zombies.find(z => z.boss && !!z.last === last);   // 首领从最后一关往前排；难度有 split 的，最后一关有一只是裂王
+      const nb = Math.floor((L.bosses + k - 1) / RUNRULE._n), boss = ROUNDS.boss;   // 首领从最后一关往前排；难度有 split 的，最后一关有一只是裂王
       for (let i = 0; i < nb; i++) { const b = L.split && k === RUNRULE._n && !i && boss(true) || boss(false); if (b) R.boss.push(b.id); }
     }
     for (const d of S.doors) if (d.ok && d.n <= n) d.passed = true;
@@ -8222,7 +8672,7 @@ const RUNRULE = {
       const far = MAPS.far(g, "prey", z.x, z.y) > CONFIG.run.lost && d > 900; z.lost = far ? (z.lost || 0) + 0.5 : 0;
       if (z.lost < 3 && !(z.rt >= 10 && d > 350)) continue;
       if (byId(CONFIG.zombies, z.kind).boss) { const s = RUNRULE._spot(g, "front"); if (s) Object.assign(z, { x: s.x, y: s.y, rx: undefined, lost: 0, st: "walk", stT: 0, thinkT: 0 }); continue; }
-      z.hp = 0; gone = true; if (!z.small) R.bud++;
+      z.hp = 0; gone = true; if (!z.small && !z.again) R.bud++;   // 叫出来的、拉起来的本来就没算在只数里
     }
     if (gone) g.zs = g.zs.filter(z => z.hp > 0);
   },
@@ -8387,7 +8837,7 @@ const EXTRAS = {
 </script>
 <script>//65_turret.js
 /* ==================== 炮台的规则：能不能放、放下去、自己找僵尸打 ====================
-   一座炮台 = g.turrets 里的一个：{ x, y, a 朝哪, t 还剩几秒（null 整局都在）, free 免费的, gift 强化卡送的, who 几号的（-1 主人走了）, k 种类, up 伤害乘多少, far 射程乘多少, life 免费的站几秒 }。
+   一座炮台 = g.turrets 里的一个：{ x, y, a 朝哪, t 还剩几秒（null 整局都在）, free 免费的, gift 强化卡送的, who 几号的（-1 主人走了）, k 种类, up 伤害乘多少, far 射程乘多少, life 免费的站几秒, off 停火到第几秒 }。
    种类 0 是普通。别的功能要加种类：EXTRAS.turKinds[号码] = { num 自己的 range 和 rate（没写跟普通一样）, dmg 伤害几成, gun 子弹叫什么, fire(g, t, up, dry, who) 自己开（没写就射子弹）}；
    放下去那一刻记什么用挂钩 turMark，一个人多几座用挂钩 turMore。 */
 Object.assign(EXTRAS._WHY, { free: "免费炮台满了", engi: CHARS_WITH("turret") + "才有免费炮台" });
@@ -8413,7 +8863,7 @@ Object.assign(EXTRAS, {
     let gone = false; const zs = g.zs, at = EXTRAS._zAt; let made = false;   // at：编号 → 哪一只（有炮台在瞄准时才做）
     for (const t of g.turrets) {
       if (t.t !== null && (t.t -= dt) <= 0) { gone = true; continue; }
-      t.cool = Math.max(-dt, t.cool - dt); t.seek -= dt;
+      t.cool = Math.max(-dt, t.cool - dt); t.seek -= dt; if (t.off > g.t) continue;   // 被雷打到：停火
       let z = null;
       if (t.to) { if (!made) { made = true; at.clear(); for (const o of zs) if (!at.has(o.id)) at.set(o.id, o); } z = at.get(t.to); if (!z || !(z.hp > 0)) z = null; }
       if (!z || t.seek <= 0) { t.seek = 0.12; z = EXTRAS._target(g, t); t.to = z ? z.id : 0; }
@@ -8991,7 +9441,7 @@ const PACE = {
   shift(g) {
     const P = PACE, p = g.p, f = P.acc, one = P._lock >= 1; if (one && Math.abs(f) < P._TINY) return;   // one：屏幕一格刚好一步，对齐了就什么都不用移
     const at = k => o => { const q = P._at.get(o); if (!q || q.id !== P._id) return; const dx = o.x - q.x, dy = o.y - q.y; if ((dx || dy) && Math.abs(dx) + Math.abs(dy) < P._HOP) P._put(o, o.x + dx * k, o.y + dy * k); };
-    const by = at(f / P.H); if (p.down) ; else if (f < 0 || p.rush) by(p);
+    const by = at(f / P.H); if (p.down) ; else if (f < 0 || p.rush || p.pull) by(p);
     else {   // 自己：照这一小段真的按了什么往前走，会被墙挡
       let x = 0, y = 0; for (const s of P._seg) { x += s[0] * s[2]; y += s[1] * s[2]; }
       if (x || y) { const v = PEOPLE.speed(g, p), o = { x: p.x, y: p.y }; MAPS.move(g.map, o, x * v, y * v, p.r); P._put(p, o.x, o.y); }
@@ -9346,7 +9796,7 @@ const DRAW = {
         break;
       }
       case "frost": D.frost.hit(e); break;   // 冰冻枪、冰冻炮台打中（72_ice_frost.js）
-      case "hit": { const z = byId(CONFIG.zombies, e.kind); D._burst(x, y, 3, 130, 5, z ? z.color : "#ffe9a8", 0.3); break; }
+      case "hit": { const z = byId(CONFIG.zombies, e.kind), K = D._zom[e.kind]; if (K && K.hit && K.hit(D, e, x, y, g)) break; D._burst(x, y, 3, 130, 5, z ? z.color : "#ffe9a8", 0.3); break; }
       case "kill": {
         const z = byId(CONFIG.zombies, e.kind) || CONFIG.zombies[0], r = e.r || z.size;
         D._smear(x, y, r * 1.3, z.color, 5 + Math.min(20, r / 2)); D._burst(x, y, Math.min(34, 5 + r * 0.45), 110 + r * 2.4, 4 + r * 0.12, [z.color, z.color, "#f6ead9"], 0.5);
@@ -9439,7 +9889,7 @@ const DRAW = {
     for (let i = 0; i < list.length; i += 2) D._warn(cx, list[i], list[i + 1], D._t);
     if (g.car) D._car(cx, g.car, D._t, g.stage);
     CORE.run("drawPut", cx, g, on);   // 功能放在地上的（例如炮台）
-    for (let i = 0; i < list.length; i += 2) { cx.globalAlpha = list[i + 1]; D._bodyPic(cx, list[i], D._t, list[i + 1]); }
+    for (const air of [false, true]) for (let i = 0; i < list.length; i += 2) { const z = list[i], K = D._zom[z.kind]; if (!!(K && K.up && K.up(z, D._t) > 0) !== air) continue; cx.globalAlpha = list[i + 1]; D._bodyPic(cx, z, D._t, list[i + 1]); }   // 跳在空中的最后画，在大家上面
     for (let i = 0, k = view.S * view.ratio; i < list.length; i += 2) if (list[i].iceT > 0) D.frost.mark(cx, list[i], list[i + 1], k);   // 被冻到
     for (let i = 0; i < list.length; i += 2) { cx.globalAlpha = list[i + 1] * (list[i].alpha ?? 1); D._bar(cx, list[i]); if (list[i].asleep) D._zz(cx, list[i], D._t); }
     cx.globalAlpha = 1;
@@ -9556,7 +10006,7 @@ const DRAW = {
 
   // ==================== 僵尸 ====================
   // 每种僵尸自己的画法（src/feat/z_…）登记在 _zom.种类 = { warn(cx,z,d,l,t) 出招前画在地上的提示, under(cx,r,d,t,white) 垫在圆圈下面的（已经转好方向）, edge(cx) 特别的边框颜色和虚线,
-  //   mark(cx,z,r,d,t,{white,fuse,wind}) 中间的小记号, pic 平常的样子能不能先画成小图（没写 = 每格照画）："all" 全部不会动, "mark" 只有记号会动, "under" 只有垫底的会动；会换几个样子的再写 face(z,t) 回现在是哪一个, poster 开始画面排多大（没写就不排）, narrow 窄画面也排, news 左下角小图缩几成 }，都可以不写。d 是它在 CONFIG.zombies 的那一行
+  //   mark(cx,z,r,d,t,{white,fuse,wind}) 中间的小记号, pic 平常的样子能不能先画成小图（没写 = 每格照画）："all" 全部不会动, "mark" 只有记号会动, "under" 只有垫底的会动；会换几个样子的再写 face(z,t) 回现在是哪一个, poster 开始画面排多大（没写就不排）, narrow 窄画面也排, news 左下角小图缩几成, up(z,t) 离地多高（跳起来；影子留在地上）, bar(cx,z,x,y,w,h) 在血条旁边多画什么, hit(D,e,x,y,g) 被打中喷什么（回 true = 不用平常的碎屑） }，都可以不写。d 是它在 CONFIG.zombies 的那一行
   _zom: { normal: { poster: 3, narrow: true, pic: "all" } },
   zombie(cx, z, t = 0) { const a = cx.globalAlpha; DRAW._warn(cx, z, a, t); cx.globalAlpha = a; DRAW._body(cx, z, t); cx.globalAlpha = a * (z.alpha ?? 1); DRAW._bar(cx, z); cx.globalAlpha = a; },
   // 会伤到你的提示：边线下面先垫一圈深色，画在火上、毒上也看得清楚
@@ -9575,10 +10025,10 @@ const DRAW = {
     const d = byId(CONFIG.zombies, z.kind) || CONFIG.zombies[0], R = z.r || d.size, fuse = z.st === "fuse", wind = z.st === "windup", K = DRAW._zom[z.kind]; let r = R;
     if (z.asleep) r = R * (1 + 0.05 * Math.sin(t * 2.2 + (z.id || 0)));   // 睡着：慢慢起伏
     if (fuse) r = R * (1 + 0.35 * clamp(1 - (z.stT || 0) / (d.fuse || 0.5), 0, 1));
-    const white = DRAW._white(z) || (fuse && Math.floor(t * 16) % 2 === 0), dark = "rgba(23,15,19,.72)";
+    const white = DRAW._white(z) || (fuse && Math.floor(t * 16) % 2 === 0), dark = "rgba(23,15,19,.72)", up = K && K.up ? K.up(z, t) : 0;
     cx.save(); cx.globalAlpha *= z.alpha ?? 1;
     cx.translate(z.x + (wind ? Math.sin(t * 90) * 2.5 : 0), z.y + (wind ? Math.cos(t * 77) * 2.5 : 0));
-    cx.fillStyle = "rgba(12,7,10,.5)"; cx.beginPath(); cx.arc(1.5, 2.5, r + 3.5, 0, 7); cx.fill();   // 影子：四周都露出一圈深色，站在火里、光里也看得出轮廓
+    cx.fillStyle = "rgba(12,7,10,.5)"; cx.beginPath(); cx.arc(1.5, 2.5, r + 3.5, 0, 7); cx.fill(); if (up) { const k = 1 + up / 160; cx.translate(0, -up); cx.scale(k, k); }   // 影子：四周都露出一圈深色，站在火里、光里也看得出轮廓
     cx.rotate(z.a || 0);
     if (K && K.under) K.under(cx, r, d, t, white);
     cx.fillStyle = white ? "#fff" : d.color; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill();
@@ -9595,7 +10045,7 @@ const DRAW = {
   },
   // 跟 _body 一样的样子，但是贴先画好的小图。看得很清楚（没有半透明）、没在出招的才用；其他的、会动的那一部分照旧画
   _bodyPic(cx, z, t, l) {
-    const K = DRAW._zom[z.kind], P = K && K.pic, B = PICS._base; if (!P || !B || !PICS.on || l < 1 || (z.alpha ?? 1) < 1 || z.st === "fuse" || z.st === "windup") return DRAW._body(cx, z, t);
+    const K = DRAW._zom[z.kind], P = K && K.pic, B = PICS._base; if (!P || !B || !PICS.on || l < 1 || (z.alpha ?? 1) < 1 || z.st === "fuse" || z.st === "windup" || K.up && K.up(z, t) > 0) return DRAW._body(cx, z, t);
     const d = byId(CONFIG.zombies, z.kind), r = z.r || d.size, white = DRAW._white(z), nap = !!z.asleep, q = Math.round(r * 10) / 10, face = K.face ? K.face(z, t) : 0, a = z.a || 0, u = nap ? 1 + 0.05 * Math.sin(t * 2.2 + (z.id || 0)) : 1;
     PICS.put(cx, PICS.get("影" + q, q + 5, q + 5, c => { c.fillStyle = "rgba(12,7,10,.5)"; c.beginPath(); c.arc(0, 0, q + 3.5, 0, 7); c.fill(); }), z.x + 1.5, z.y + 2.5);
     const pic = PICS.get(z.kind + q + (white ? "白" : "") + (nap ? "睡" : "") + (z.small ? "小" : "") + (z.gen ?? "") + "/" + face, q * 1.5 + 8, q * 1.5 + 8, c => {
@@ -9620,8 +10070,8 @@ const DRAW = {
     } cx.globalAlpha = a;
   },
   _bar(cx, z) {   // 小只满血就不画血条
-    if (!(z.max > 0) || (z.hp >= z.max && z.r < 26)) return; const boss = z.r > 40 && !!byId(CONFIG.zombies, z.kind).boss, w = Math.max(24, z.r * 1.7), h = boss ? 9 : z.r > 26 ? 6 : 4, y = z.y - z.r * (boss ? 1.22 : 1) - h - 6;
-    cx.fillStyle = DRAW._INK; cx.fillRect(z.x - w / 2 - 1.5, y - 1.5, w + 3, h + 3); cx.fillStyle = boss ? "#ff7a62" : "#fff4e2"; cx.fillRect(z.x - w / 2, y, w * clamp(z.hp / z.max, 0, 1), h);
+    const K = DRAW._zom[z.kind]; if (!(z.max > 0) || (z.hp >= z.max && z.r < 26)) return; const boss = z.r > 40 && !!byId(CONFIG.zombies, z.kind).boss, w = Math.max(24, z.r * 1.7), h = boss ? 9 : z.r > 26 ? 6 : 4, y = z.y - z.r * (boss ? 1.22 : 1) - h - 6 - (K && K.up ? K.up(z, DRAW._t) : 0);
+    cx.fillStyle = DRAW._INK; cx.fillRect(z.x - w / 2 - 1.5, y - 1.5, w + 3, h + 3); cx.fillStyle = boss ? "#ff7a62" : "#fff4e2"; cx.fillRect(z.x - w / 2, y, w * clamp(z.hp / z.max, 0, 1), h); if (K && K.bar) K.bar(cx, z, z.x - w / 2, y, w, h);
   },
 
   // ==================== 东西 ====================
@@ -10132,6 +10582,44 @@ DRAW._zom.heal = {
 };
 DRAW._ev.healed = (D, e, x, y) => { D._ring(x, y, 20, e.r || 150, 0.5, "#f7b6c8", 4); for (let i = 0; i < 6; i++) { const a = i * 1.05, d = (e.r || 150) * (0.2 + Math.random() * 0.6); D._bit(x + Math.cos(a) * d, y + Math.sin(a) * d, 0, -40, 0.8, 11, "#ffd0dc", 1); } };
 </script>
+<script>//71_z_hook.js
+/* 钩子的样子：身上绕一圈铁链，前面拿着大钩子；甩出去时手上是空的（DRAW._zom，栏位说明在 70_draw.js） */
+DRAW._hookHead = (cx, k) => {   // 钩子头，朝右；k 多大
+  for (const [w, c] of [[k * 0.62, DRAW._INK], [k * 0.34, "#e3e9ee"]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = "round"; cx.beginPath(); cx.moveTo(-k * 0.5, 0); cx.lineTo(k * 0.45, 0); cx.arc(k * 0.45, k * 0.62, k * 0.62, -1.57, 2.1); cx.stroke(); }
+  cx.lineCap = "butt";
+};
+DRAW._zom.hook = {
+  pic: "all",
+  face: z => z.st === "cast" ? 1 : 0,
+  warn(cx, z, d, l) {   // 瞄准线：越来越长，锁定那一下变亮变粗
+    if (z.st !== "windup") return; const k = clamp(1 - (z.stT || 0) / (d.windup - HOOK.LOCK) + HOOK.LOCK / (d.windup - HOOK.LOCK), 0, 1), lock = (z.stT || 0) <= HOOK.LOCK, L = d.reach + HOOK.MORE;
+    cx.save(); cx.translate(z.x, z.y); cx.rotate(z.a || 0); cx.globalAlpha = (lock ? 0.42 : 0.2) * l; cx.fillStyle = "#e5382f"; cx.fillRect(0, -13, L, 26);
+    cx.globalAlpha = 0.95 * l; cx.setLineDash(lock ? [] : [16, 12]); cx.beginPath(); cx.moveTo(z.r + 24, 0); cx.lineTo(z.r + 24 + (L - z.r - 24) * k, 0); DRAW._alarm(cx, lock ? "#fff" : "#ff8a6a", lock ? 5 : 4); cx.restore();
+  },
+  under(cx, r, d, t, white) {   // 右手
+    cx.fillStyle = DRAW._INK; cx.beginPath(); cx.arc(r * 0.86, r * 0.62, r * 0.4, 0, 7); cx.fill(); cx.fillStyle = white ? "#fff" : d.color; cx.beginPath(); cx.arc(r * 0.86, r * 0.62, r * 0.29, 0, 7); cx.fill();
+  },
+  mark(cx, z, r, d, t, { white }) {
+    cx.fillStyle = "#2a1a12"; for (const s of [-0.42, 0.1]) cx.fillRect(r * 0.36, r * s, r * 0.24, r * 0.24);   // 眼睛
+    for (const [w, c] of [[r * 0.3, DRAW._INK], [r * 0.16, white ? "#fff" : "#b9c4cc"]]) { cx.strokeStyle = c; cx.lineWidth = w; if (c !== DRAW._INK) cx.setLineDash([r * 0.24, r * 0.1]); cx.beginPath(); cx.moveTo(-r * 0.62, -r * 0.7); cx.quadraticCurveTo(-r * 0.1, 0, -r * 0.5, r * 0.78); cx.stroke(); cx.setLineDash([]); }   // 斜背着的铁链
+    if (z.st !== "cast") { cx.save(); cx.translate(r * 1.05, r * 0.4); cx.rotate(-0.35); DRAW._hookHead(cx, r * 0.62); cx.restore(); }
+  }
+};
+</script>
+<script>//71_z_hop.js
+/* 跳跃的样子：两边一对弯着的大腿，中间一个往上的箭头（DRAW._zom，栏位说明在 70_draw.js） */
+DRAW._zom.hop = {
+  pic: "all", HIGH: 78,
+  up(z) { const T = byId(CONFIG.zombies, "hop").dashTime, k = z.st === "dash" ? clamp(1 - (z.stT || 0) / T, 0, 1) : 0; return 4 * k * (1 - k) * DRAW._zom.hop.HIGH; },
+  under(cx, r, d, t, white) {   // 腿：从身体往后折、再往前踩
+    for (const s of [-1, 1]) for (const [w, c] of [[r * 0.62, DRAW._INK], [r * 0.36, white ? "#fff" : "#1f8a86"]]) {
+      cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = cx.lineJoin = "round"; cx.beginPath(); cx.moveTo(r * 0.1, s * r * 0.75); cx.lineTo(-r * 0.75, s * r * 1.2); cx.lineTo(r * 0.45, s * r * 1.32); cx.stroke();
+    }
+    cx.lineCap = "butt"; cx.lineJoin = "miter";
+  },
+  mark(cx, z, r, d, t, { wind }) { cx.strokeStyle = wind ? "#fff" : "#0f3f3d"; cx.lineWidth = r * 0.24; cx.beginPath(); for (const x of [-0.42, 0.06]) { cx.moveTo(r * x, -r * 0.46); cx.lineTo(r * (x + 0.42), 0); cx.lineTo(r * x, r * 0.46); } cx.stroke(); }
+};
+</script>
 <script>//71_z_hydra.js
 /* 裂王的样子：紫色圆圈，中间一条裂缝、两边各一颗核；最小的只有一颗核（打死就没了） */
 DRAW._zom.hydra = {
@@ -10153,6 +10641,162 @@ DRAW._zom.hydra = {
 };
 DRAW._ev.stomp = (D, e, x, y) => { D._ring(x, y, e.r * 0.4, e.r, 0.35, "#c9a6ff", 12); D._burst(x, y, 10, e.r * 1.6, 7, "#8b7a80", 0.45); D._quake(e.r / 25); };
 </script>
+<script>//71_z_iron.js
+/* 铁甲王的样子：正面包着一大片铁甲（越破裂痕越多），背后露出亮橘色的弱点；甲碎了整片不见、全身发红。加入的人只有 z.plate 剩几成，画的只看它 */
+DRAW._zom.iron = {
+  pic: "all",
+  left(z) { return z.plate === undefined ? 1 : z.plate / (z.plateMax || 1); },   // 甲剩几成
+  face(z) { const k = this.left(z); return k > 0 ? 4 - Math.ceil(k * 4) : 9; },    // 0 完好 … 3 快碎了，9 碎了
+  mark(cx, z, r, d, t, { white }) {
+    const n = this.face(z), ink = "#170f13", F = d.front, off = n === 9;
+    if (off && !white) { cx.fillStyle = "#d8322a"; cx.beginPath(); cx.arc(0, 0, r - 5, 0, 7); cx.fill(); }
+    // 背后的弱点：一块发亮的肉
+    cx.fillStyle = ink; cx.beginPath(); cx.ellipse(-r * 0.46, 0, r * 0.38, r * 0.62, 0, 0, 7); cx.fill();
+    cx.fillStyle = white ? "#fff" : "#ff9a3c"; cx.beginPath(); cx.ellipse(-r * 0.46, 0, r * 0.3, r * 0.54, 0, 0, 7); cx.fill();
+    cx.fillStyle = "#ffe08a"; cx.beginPath(); cx.ellipse(-r * 0.46, 0, r * 0.13, r * 0.32, 0, 0, 7); cx.fill();
+    // 眼睛
+    cx.fillStyle = off ? "#ffe08a" : ink; cx.beginPath(); for (const s of [-1, 1]) { cx.moveTo(r * 0.62, s * r * 0.1); cx.lineTo(r * 0.26, s * r * 0.44); cx.lineTo(r * 0.2, s * r * 0.12); } cx.fill();
+    if (off) { cx.strokeStyle = "#7d120f"; cx.lineWidth = r * 0.07; cx.beginPath(); for (const a of [-1.05, -0.62, 0.62, 1.05]) { cx.moveTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62); cx.lineTo(Math.cos(a * 1.08) * r * 0.9, Math.sin(a * 1.08) * r * 0.9); } cx.stroke(); return; }   // 甲扯掉留下的印子
+    // 甲：一整片弯的铁板，中间加厚
+    const arc = (q, a, w, c) => { cx.strokeStyle = c; cx.lineWidth = r * w; cx.beginPath(); cx.arc(0, 0, r * q, -a, a); cx.stroke(); };
+    arc(0.98, F + 0.05, 0.42, ink); arc(0.98, F, 0.33, white ? "#fff" : "#aebcc8"); arc(1.09, F - 0.04, 0.07, "#eef4f8"); arc(0.85, F - 0.02, 0.06, "#74838f");
+    cx.fillStyle = white ? "#fff" : "#8d9ca8"; cx.strokeStyle = ink; cx.lineWidth = r * 0.05; cx.beginPath(); cx.moveTo(r * 0.76, -r * 0.24); cx.lineTo(r * 1.13, -r * 0.2); cx.lineTo(r * 1.24, 0); cx.lineTo(r * 1.13, r * 0.2); cx.lineTo(r * 0.76, r * 0.24); cx.closePath(); cx.fill(); cx.stroke();
+    cx.fillStyle = "#4d5a65"; for (const a of [-1.14, -0.72, 0.72, 1.14]) { cx.beginPath(); cx.arc(Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97, r * 0.055, 0, 7); cx.fill(); }   // 铆钉
+    // 裂痕：每少四分之一多几条，后面的还缺一角
+    cx.strokeStyle = ink; cx.lineWidth = r * 0.05; cx.beginPath();
+    for (const [a, m] of [[0.45, 1], [-0.85, 1], [-0.45, 2], [0.95, 3], [-1.15, 3]]) if (n >= m) [[1.17, 0], [1.06, 0.08], [0.98, -0.05], [0.9, 0.07], [0.79, -0.02]].forEach(([q, s], i) => cx[i ? "lineTo" : "moveTo"](Math.cos(a + s) * r * q, Math.sin(a + s) * r * q)); cx.stroke();
+    for (const [a, m] of [[-0.85, 2], [0.45, 3], [1.18, 3]]) if (n >= m) { cx.beginPath(); for (const [q, s] of [[1.185, -0.17], [1.185, 0.17], [1, 0.1], [0.94, 0], [1.02, -0.1]]) cx.lineTo(Math.cos(a + s) * r * q, Math.sin(a + s) * r * q); cx.closePath(); cx.fillStyle = ink; cx.fill(); }
+  },
+  bar(cx, z, x, y, w, h) {   // 甲的条在血条上面
+    const k = this.left(z); if (!(k > 0)) return;
+    cx.fillStyle = DRAW._INK; cx.fillRect(x - 1.5, y - h - 2.5, w + 3, h + 1); cx.fillStyle = "#c3d4e2"; cx.fillRect(x, y - h - 1, w * Math.min(1, k), h - 2);
+  },
+  // 打在甲上的那一下：看打中的地方在不在正面，两边自己算，不用多送
+  clang(e, g) { return !!g && g.zs.some(z => { if (z.kind !== "iron" || !(z.plate > 0)) return false; const x = e.x - z.x, y = e.y - z.y, q = x * x + y * y; return q < (z.r + 30) ** 2 && q > (z.r * 0.6) ** 2 && ZOMBIES._kind.iron.front(z, Math.atan2(y, x)); }); },
+  hit(D, e, x, y, g) { if (!this.clang(e, g)) return false; D._burst(x, y, 4, 260, 4, ["#fff6c8", "#ffd45e", "#dfeaf2"], 0.2); return true; }
+};
+DRAW._ev.plateOff = (D, e, x, y) => {
+  D._ring(x, y, 60, 210, 0.5, "#dfeaf2", 14); D._ring(x, y, 40, 150, 0.6, "#e5382f", 10); D._burst(x, y, 30, 420, 13, ["#aebcc8", "#8d9ca8", "#4d5a65", "#eef4f8"], 0.8); D._quake(16);
+};
+</script>
+<script>//71_z_jam.js
+/* 干扰的样子：蓝紫色，头上一个会发讯号的记号；脚下一圈很淡的波纹；弯掉的子弹拖一条细尾巴（DRAW._zom，栏位说明在 70_draw.js） */
+DRAW._zom.jam = {
+  poster: 6.4, pic: "all",
+  mark(cx, z, r, d, t, { white }) {
+    const ink = "#170f13"; cx.lineCap = "round";
+    for (const [w, c] of [[r * 0.3, ink], [r * 0.15, white ? "#fff" : "#ffe27a"]]) {   // ((•))
+      cx.lineWidth = w; cx.strokeStyle = cx.fillStyle = c; cx.beginPath();
+      for (const q of [0.42, 0.74]) for (const a of [0, Math.PI]) { cx.moveTo(Math.cos(a - 0.75) * r * q, Math.sin(a - 0.75) * r * q); cx.arc(0, 0, r * q, a - 0.75, a + 0.75); }
+      cx.stroke(); cx.beginPath(); cx.arc(0, 0, r * 0.1 + w * 0.5, 0, 7); cx.fill();
+    }
+    cx.lineCap = "butt";
+  }
+};
+// 圈：几只叠在一起底色也只有一层
+CORE.on("drawUnder", (cx, g, view) => {
+  const L = [], R = byId(CONFIG.zombies, "jam").radius, x0 = view.cam.x - R, y0 = view.cam.y - R, t = DRAW._t;
+  for (const z of g.zs) if (ZOMBIES._kind.jam.live(z) && z.x > x0 && z.y > y0 && z.x < x0 + view.vw + R * 2 && z.y < y0 + view.vh + R * 2 && LIGHT.lit(g, z.x, z.y) >= DRAW._DIM) L.push(z);
+  if (!L.length) return;
+  const path = f => { cx.beginPath(); for (const z of L) { const r = f(z); cx.moveTo(z.x + r, z.y); cx.arc(z.x, z.y, r, 0, 7); } };
+  cx.save(); cx.strokeStyle = "#a9b6ff"; cx.fillStyle = "#7f90f0";
+  cx.globalAlpha = 0.09; path(() => R); cx.fill();
+  cx.lineWidth = 2.5; for (const o of [0, 0.5]) { const k = (t * 0.55 + o) % 1; cx.globalAlpha = 0.34 * Math.min(1, k * 4) * (1 - k); path(() => 24 + (R - 24) * k); cx.stroke(); }
+  cx.globalAlpha = 0.42; cx.lineWidth = 2; cx.setLineDash([12, 9]); cx.lineDashOffset = -t * 26; path(() => R); cx.stroke();
+  cx.restore();
+});
+// 弯掉的子弹：记住这几格走过的地方，画成一条弯的细线
+{
+  const way = new WeakMap();
+  CORE.on("drawAir", (cx, g, view, dt) => {
+    let any = false;
+    for (const b of g.bullets) {
+      if (!(b.jamA > 0)) continue; let L = way.get(b); if (!L) way.set(b, L = []);
+      const n = L.length; if (dt > 0 && !(n && L[n - 2] === b.x && L[n - 1] === b.y)) { L.push(b.x, b.y); if (n >= 20) L.splice(0, 2); }
+      if (L.length < 4) continue;
+      if (!any) { any = true; cx.save(); cx.strokeStyle = "#c3ccff"; cx.lineWidth = 2; cx.globalAlpha = 0.6; cx.beginPath(); }
+      cx.moveTo(L[0], L[1]); for (let i = 2; i < L.length; i += 2) cx.lineTo(L[i], L[i + 1]);
+    }
+    if (any) { cx.stroke(); cx.restore(); }
+  });
+}
+DRAW._ev.jamBend = (D, e, x, y) => { D._burst(x, y, 2, 60, 4, "#c3ccff", 0.2); };
+</script>
+<script>//71_z_order.js
+/* 号令的样子：蓝色圆圈，前面一支黄色大喇叭（DRAW._zom，栏位说明在 70_draw.js）。
+   地上一圈很淡的虚线 = 催得到的地方；被催的丧尸身后多两条黄色速度线。两边都照「离号令多远」画，不用多送东西 */
+DRAW._zom.order = {
+  pic: "all", GOLD: "#ffc640", _next: new WeakMap(),
+  mark(cx, z, r, d, t, { white }) {
+    const ink = "#17142a"; cx.lineJoin = "round";
+    cx.beginPath(); cx.moveTo(-r * .62, -r * .2); cx.lineTo(-r * .1, -r * .2); cx.lineTo(r * .72, -r * .66); cx.lineTo(r * .72, r * .66); cx.lineTo(-r * .1, r * .2); cx.lineTo(-r * .62, r * .2); cx.closePath();
+    cx.strokeStyle = ink; cx.lineWidth = r * .22; cx.stroke(); cx.fillStyle = white ? d.color : "#ffc640"; cx.fill();
+    cx.fillStyle = ink; cx.fillRect(-r * .2, -r * .24, r * .11, r * .48); cx.fillRect(r * .5, -r * .5, r * .11, r);
+  },
+  // 现在真的在催的（冻住、睡着的不算）
+  live(g) { let L = null; for (const z of g.zs) if (z.kind === "order" && z.hp > 0 && !z.asleep && !(z.stop > g.t)) (L = L || []).push(z); return L; }
+};
+CORE.on("drawUnder", (cx, g, view) => {
+  const K = DRAW._zom.order, L = K.live(g); if (!L) return; const R = byId(CONFIG.zombies, "order").range, c = view.cam, t = DRAW._t;
+  cx.save(); cx.strokeStyle = cx.fillStyle = K.GOLD; cx.lineWidth = 3;
+  for (const z of L) {
+    if (z.x + R < c.x || z.x - R > c.x + view.vw || z.y + R < c.y || z.y - R > c.y + view.vh) continue;
+    const l = Math.min(1, LIGHT.lit(g, z.x, z.y) * 1.25) * (DRAW._veil ? DRAW._veil(g, z) : 1); if (l < 0.3) continue;
+    cx.globalAlpha = 0.05 * l; cx.beginPath(); cx.arc(z.x, z.y, R, 0, 7); cx.fill(); cx.globalAlpha = 0.42 * l; cx.setLineDash([16, 14]); cx.lineDashOffset = -t * 14; cx.stroke(); cx.setLineDash([]);
+    const k = (t * .7 + (z.id || 0) * .31) % 1; cx.globalAlpha = 0.3 * (1 - k) * l; cx.beginPath(); cx.arc(z.x, z.y, z.r + (R - z.r) * k, 0, 7); cx.stroke();   // 一圈往外走的声波
+    const n = K._next.get(z); if (n === undefined || t >= n || n - t > 7) { K._next.set(z, t + 5 + Math.random() * 2); SOUND.event({ k: "order", x: z.x, y: z.y }, g); }   // 看得到的才吹号角
+  }
+  cx.restore();
+});
+// 速度线：画在身体下面，一起描。_lit 是这一格看得到的丧尸和亮不亮（70_draw.js 刚排好）
+CORE.on("drawPut", (cx, g) => {
+  const K = DRAW._zom.order, L = K.live(g), V = DRAW._lit; if (!L || !V) return; const R = byId(CONFIG.zombies, "order").range ** 2, t = DRAW._t; let any = false;
+  cx.beginPath();
+  for (let i = 0; i < V.length; i += 2) {
+    const z = V[i]; if (V[i + 1] < 0.35 || z.kind === "order" || z.asleep || z.hp <= 0 || (z.alpha ?? 1) < 0.5 || !L.some(o => { const x = o.x - z.x, y = o.y - z.y; return x * x + y * y <= R; })) continue;
+    const a = z.a || 0, c = Math.cos(a), s = Math.sin(a), r = z.r;
+    for (const q of [-.62, .62]) { const b = -r * .78 - 5, e = b - 9 - r * .35 - 6 * Math.abs(Math.sin(t * 9 + z.id + q)); cx.moveTo(z.x + c * b - s * r * q, z.y + s * b + c * r * q); cx.lineTo(z.x + c * e - s * r * q, z.y + s * e + c * r * q); }
+    any = true;
+  }
+  if (!any) return; cx.save(); cx.globalAlpha = .55; cx.strokeStyle = DRAW._INK; cx.lineWidth = 6.5; cx.stroke(); cx.globalAlpha = .95; cx.strokeStyle = K.GOLD; cx.lineWidth = 3.2; cx.stroke(); cx.restore();
+});
+</script>
+<script>//71_z_raise.js
+/* 唤尸的样子：青色圆圈，中间一颗白骷髅（DRAW._zom，栏位说明在 70_draw.js）。
+   拉的时候地上一圈慢慢往里收；起来的地方冒青光和土；拉起来的丧尸脚下多一圈青边 */
+DRAW._zom.raise = {
+  pic: "mark", GLOW: "#5ff0d2", _said: new WeakMap(), _new: [], _up: new WeakSet(),   // 刚起来的地方；加入的人认出来的
+ 
+  mark(cx, z, r, d, t, { white }) {
+    const ink = "#102a28"; cx.rotate(-(z.a || 0) - 1.5708); cx.fillStyle = ink; cx.beginPath(); cx.arc(r * .08, 0, r * .62, 0, 7); cx.fill(); cx.fillRect(-r * .72, -r * .4, r * .5, r * .8);
+    cx.fillStyle = white ? d.color : "#f3f0df"; cx.beginPath(); cx.arc(r * .1, 0, r * .5, 0, 7); cx.fill(); cx.fillRect(-r * .6, -r * .28, r * .5, r * .56);
+    cx.fillStyle = ink; for (const s of [-1, 1]) { cx.beginPath(); cx.arc(r * .1, s * r * .22, r * .15, 0, 7); cx.fill(); cx.fillRect(-r * .6, s * r * .12 - r * .035, r * .2, r * .07); } cx.fillRect(-r * .2, -r * .05, r * .1, r * .1);
+  },
+  warn(cx, z, d, l, t) {
+    if (z.st !== "cast") { this._said.delete(z); return; }
+    const c = this.GLOW, k = clamp(1 - (z.stT || 0) / ZOMBIES._kind.raise.cast, 0, 1), R = d.range; cx.save();
+    if (!this._said.has(z)) { this._said.set(z, 1); SOUND.event({ k: "raising", x: z.x, y: z.y }, this._g); }
+    cx.strokeStyle = cx.fillStyle = c; cx.lineWidth = 4; cx.globalAlpha = 0.07 * l; cx.beginPath(); cx.arc(z.x, z.y, R, 0, 7); cx.fill(); cx.globalAlpha = 0.38 * l; cx.stroke();
+    cx.globalAlpha = (0.25 + 0.45 * k) * l; cx.beginPath(); cx.arc(z.x, z.y, z.r + 6 + (R - z.r - 6) * (1 - k), 0, 7); cx.stroke();
+    cx.globalAlpha = 0.8 * l; cx.lineWidth = 5; cx.setLineDash([9, 8]); cx.lineDashOffset = -t * 60; cx.beginPath(); cx.arc(z.x, z.y, z.r + 7, 0, 7); cx.stroke(); cx.restore();
+  }
+};
+DRAW._ev.raise = (D, e, x, y) => {
+  const c = D._zom.raise.GLOW; D._zom.raise._new.push({ x, y, t: D._t }); D._ring(x, y, 44, 12, 0.45, c, 6); D._ring(x, y, 8, 34, 0.55, "#6b5a4c", 7); D._burst(x, y, 9, 95, 9, ["#6b5a4c", "#8b7a68"], 0.5);
+  for (let i = 0; i < 5; i++) { const a = i * 1.26; D._bit(x + Math.cos(a) * 16, y + Math.sin(a) * 16, 0, -55 - i * 8, 0.7, 8, c); }
+};
+// 拉起来的：房主知道是哪只（z.again）。加入的人照「起来的地方」自己认，不用多送：它刚起来会愣一下，等 0.15 秒它一定送到了，再挑那里号码最新的一只
+CORE.on("drawPut", (cx, g) => {
+  const K = DRAW._zom.raise, V = DRAW._lit, U = K._up, t = DRAW._t; K._g = g; if (!V) return;
+  if (K._new.length) K._new = K._new.filter(e => {
+    if (t < e.t || t - e.t > 1) return false; if (t - e.t < 0.15) return true; let b = null;
+    for (const z of g.zs) { const x = z.x - e.x, y = z.y - e.y; if (x * x + y * y > 900 || z.small || !ZOMBIES._kind.raise.WHO[z.kind]) continue; if (z.again) return false; if (!U.has(z) && (!b || (z.id - b.id + 4096) % 4096 < 2048)) b = z; }
+    if (b) U.add(b); return false;
+  });
+  let any = false; cx.beginPath(); for (let i = 0; i < V.length; i += 2) { const z = V[i]; if ((z.again || U.has(z)) && V[i + 1] >= 0.35) { cx.moveTo(z.x + z.r + 5, z.y); cx.arc(z.x, z.y, z.r + 5, 0, 6.2832); any = true; } }
+  if (any) { cx.save(); cx.globalAlpha = 0.9; cx.strokeStyle = K.GLOW; cx.lineWidth = 3.5; cx.stroke(); cx.restore(); }
+});
+</script>
 <script>//71_z_shield.js
 /* 护盾的样子：身上一圈铁边（哪一面都挡），前面举着一面大盾（DRAW._zom，栏位说明在 70_draw.js） */
 DRAW._zom.shield = {
@@ -10165,6 +10809,22 @@ DRAW._zom.shield = {
     cx.fillStyle = "#5d6974"; for (const a of [-0.8, -0.4, 0, 0.4, 0.8]) { const q = a ? r * 0.12 : r * 0.24; cx.fillRect(Math.cos(a) * r * 1.1 - q / 2, Math.sin(a) * r * 1.1 - q / 2, q, q); }   // 铆钉
   }
 };
+</script>
+<script>//71_z_slime.js
+/* 黏液的样子（DRAW._zom，栏位说明在 70_draw.js） */
+DRAW._zom.slime = {
+  poster: 6.6, pic: "mark",
+  under(cx, r, d, t, white) {   // 身体边边往下滴的几坨
+    cx.fillStyle = white ? "#fff" : "#1f8a70"; cx.beginPath(); for (const [a, q, s] of [[2.2, 1, 0.36], [3.1, 1.12, 0.42], [4.0, 1, 0.34], [1.5, 0.98, 0.24], [4.75, 0.98, 0.26]]) { const x = Math.cos(a) * r * q, y = Math.sin(a) * r * q; cx.moveTo(x + r * s, y); cx.arc(x, y, r * s, 0, 7); } cx.fill();
+  },
+  mark(cx, z, r, d, t) {   // 嘴边一颗泡泡，吐之前鼓得很大；背上两点反光
+    const k = z.st === "cast" ? 1 - clamp((z.stT || 0) / ZOMBIES._kind.slime.cast, 0, 1) : 0, b = r * (0.3 + 0.04 * Math.sin(t * 5 + (z.id || 0)) + k * 0.42);
+    for (const s of [-0.5, 0.26]) cx.fillRect(r * 0.12, r * s, r * 0.24, r * 0.24);
+    cx.fillStyle = "#170f13"; cx.beginPath(); cx.arc(r * 0.92, 0, b + 2.5, 0, 7); cx.fill(); cx.fillStyle = "#8df0cf"; cx.beginPath(); cx.arc(r * 0.92, 0, b, 0, 7); cx.fill();
+    cx.fillStyle = "#e6fff6"; cx.fillRect(r * 0.92 - b * 0.1, -b * 0.6, b * 0.4, b * 0.4); cx.fillStyle = "rgba(200,255,236,.75)"; cx.fillRect(-r * 0.62, -r * 0.42, r * 0.24, r * 0.24); cx.fillRect(-r * 0.3, r * 0.38, r * 0.16, r * 0.16);
+  }
+};
+DRAW._ev.goo = (D, e, x, y) => { D._burst(x, y, 7, 150, 6, "#5fe0bb", 0.35); };
 </script>
 <script>//71_z_spit.js
 /* 吐酸的样子（DRAW._zom，栏位说明在 70_draw.js） */
@@ -10190,6 +10850,52 @@ DRAW._zom.split = {
     else { cx.beginPath(); for (let i = 0; i < 3; i++) { const a = i * 2.094; cx.moveTo(Math.cos(a) * r * 0.48 + r * 0.17, Math.sin(a) * r * 0.48); cx.arc(Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.48, r * 0.17, 0, 7); } cx.fill(); cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.047; cx.moveTo(0, 0); cx.lineTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); } cx.stroke(); }
   }
 };
+</script>
+<script>//71_z_storm.js
+/* 雷王的样子：一团乌云，中间一道黄色闪电；叫雷时两只手举起来，手上一团电 */
+DRAW._bolt = (cx, s) => { cx.beginPath(); for (const [x, y] of [[0.16, -1], [-0.62, 0.14], [-0.1, 0.14], [-0.2, 1], [0.62, -0.2], [0.1, -0.2]]) cx.lineTo(x * s, y * s); cx.closePath(); };   // 闪电记号，s 半高
+DRAW._zig = (cx, x0, y0, x1, y1, n, w, rnd) => {   // 一条弯来弯去的电，回每一个转折
+  const L = [[x0, y0]], l = Math.hypot(x1 - x0, y1 - y0) || 1, u = -(y1 - y0) / l, v = (x1 - x0) / l;
+  for (let i = 1; i <= n; i++) { const k = i / n, e = i < n ? (i % 2 ? 1 : -1) * w * (0.5 + rnd()) : 0; L.push([x0 + (x1 - x0) * k + u * e, y0 + (y1 - y0) * k + v * e]); } return L;
+};
+DRAW._trace = (cx, L) => { cx.beginPath(); for (const [x, y] of L) cx.lineTo(x, y); };
+DRAW._zom.storm = {
+  pic: "all", news: 0.8, face: z => z.st === "cast" ? 1 : 0,
+  under(cx, r, d, t, white) {   // 云边
+    for (const [q, c] of [[0.37, "#170f13"], [0.31, white ? "#fff" : "#a9b6da"]]) { cx.fillStyle = c; cx.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, x = Math.cos(a) * r * 0.9, y = Math.sin(a) * r * 0.9; cx.moveTo(x + r * q, y); cx.arc(x, y, r * q, 0, 7); } cx.fill(); }
+  },
+  mark(cx, z, r, d, t, { white }) {
+    const up = z.st === "cast", ink = "#170f13"; cx.lineJoin = "round";
+    for (const s of [-1, 1]) {   // 两只手：平常垂在两边，叫雷时往前合起来举高
+      const x = r * (up ? 1.02 : 0.45), y = s * r * (up ? 0.3 : 0.98); cx.strokeStyle = ink; cx.lineWidth = r * 0.3; cx.beginPath(); cx.moveTo(r * 0.1, s * r * 0.72); cx.lineTo(x, y); cx.stroke();
+      cx.strokeStyle = white ? "#fff" : "#7387c2"; cx.lineWidth = r * 0.17; cx.stroke(); cx.fillStyle = ink; cx.beginPath(); cx.arc(x, y, r * 0.2, 0, 7); cx.fill(); cx.fillStyle = white ? "#fff" : "#a9b6da"; cx.beginPath(); cx.arc(x, y, r * 0.14, 0, 7); cx.fill();
+    }
+    cx.save(); cx.rotate(Math.PI / 2); DRAW._bolt(cx, r * 0.66); cx.strokeStyle = ink; cx.lineWidth = r * 0.15; cx.stroke(); cx.fillStyle = up ? "#fffbe0" : "#ffd83d"; cx.fill(); cx.restore();
+    if (up) { cx.fillStyle = "#ffd83d"; cx.beginPath(); cx.arc(r * 1.16, 0, r * 0.25, 0, 7); cx.fill(); cx.fillStyle = "#fffbe0"; cx.beginPath(); cx.arc(r * 1.16, 0, r * 0.14, 0, 7); cx.fill(); }
+  },
+  warn(cx, z, d, l, t) {   // 举手时身边转一圈电
+    if (z.st !== "cast") return; const k = 1 - clamp(z.stT / ZOMBIES._kind.storm.cast, 0, 1), R = z.r * (1.75 - 0.25 * k);
+    cx.globalAlpha = 0.85 * l; cx.setLineDash([z.r * 0.5, z.r * 0.28]); cx.lineDashOffset = -t * 120; cx.beginPath(); cx.arc(z.x, z.y, R, 0, 7); DRAW._alarm(cx, "#ffd83d", 5); cx.setLineDash([]);
+  }
+};
+// 落雷：从上面劈下来一道，亮一下就没了；地上一小团光，不会整个画面闪白
+DRAW._thunder = [];
+DRAW._ev.boltOn = (D, e, x, y) => { D._ring(x, y, 50, 120, 0.4, "#ffd83d", 8); D._burst(x, y, 8, 220, 6, ["#ffd83d", "#fffbe0"], 0.35); };
+DRAW._ev.bolt = (D, e, x, y, g) => {
+  const L = D._thunder; if (L.length > 11) L.shift(); const top = [x + 40 - Math.random() * 80, y - 300], main = D._zig(null, top[0], top[1], x, y, 7, 17, Math.random), [a, b] = main[4], s = Math.random() < 0.5 ? -1 : 1;
+  L.push({ x, y, at: D._t, main, side: D._zig(null, a, b, a + s * 58, b + 74, 3, 9, Math.random) });
+  D._ring(x, y, 14, 80, 0.32, "#ffb340", 9); D._burst(x, y, 7, 260, 6, ["#ffd83d", "#fffbe0", "#8b7a80"], 0.4); if (g && g.p && Math.hypot(g.p.x - x, g.p.y - y) < 500) D._quake(4);
+};
+CORE.on("drawAir", (cx, g, view) => {
+  const D = DRAW, L = D._thunder, T = 0.26; if (!L.length) return; if (D._t - L[0].at > T || D._t < L[0].at) { L.shift(); if (!L.length) return; }
+  cx.save(); cx.lineJoin = cx.lineCap = "round";
+  for (const o of L) {
+    const k = 1 - (D._t - o.at) / T; if (k <= 0 || k > 1 || o.x < view.cam.x - 90 || o.x > view.cam.x + view.vw + 90 || o.y < view.cam.y - 20 || o.y > view.cam.y + view.vh + 320) continue;
+    cx.globalAlpha = 0.5 * k; cx.fillStyle = "#ffe98a"; cx.beginPath(); cx.arc(o.x, o.y, 34, 0, 7); cx.fill();
+    for (const [w, c, a] of [[15, "#ffb340", 0.45], [7, "#ffe04d", 1], [3, "#ffffff", 1]]) { cx.globalAlpha = a * k; cx.strokeStyle = c; cx.lineWidth = w; D._trace(cx, o.main); cx.stroke(); cx.lineWidth = w * 0.55; D._trace(cx, o.side); cx.stroke(); }
+  }
+  cx.restore();
+});
 </script>
 <script>//72_draw_laser.js
 /* ==================== 激光线：从你的枪口到子弹会停的地方（只画自己的，不会帮你瞄准） ==================== */
@@ -12373,6 +13079,21 @@ CORE.on("drawTop", (cx, g) => {
   };
 }
 </script>
+<script>//79_draw_zput.js
+/* 丧尸放在地上的东西怎么画：DRAW._zput.种类 = { low(cx, o, g, t) 画在丧尸和人的脚下（大片的都放这里，不会挡住谁）, air(cx, o, g, t) 画在上面（细的线，例如钩子） }。
+   叫的时候 globalAlpha 已经照亮不亮调好，画完不用还原 alpha。会伤到人的圈（写 always: true）在黑的地方也看得到 */
+DRAW._zput = {};
+DRAW._zputs = (cx, g, view, part) => {
+  const L = g.zput; if (!L || !L.length) return; const D = DRAW, x0 = view.cam.x, y0 = view.cam.y;
+  for (const o of L) {
+    const K = D._zput[o.k]; if (!K || !K[part]) continue; const e = o.r + 20 + (o.tx === undefined ? 0 : Math.hypot(o.tx - o.x, o.ty - o.y));
+    if (o.x + e < x0 || o.x - e > x0 + view.vw || o.y + e < y0 || o.y - e > y0 + view.vh) continue;
+    const l = K.always ? 1 : LIGHT.lit(g, o.x, o.y); if (l < D._DIM) continue; cx.save(); cx.globalAlpha = Math.min(1, l * 1.25); K[part](cx, o, g, D._t); cx.restore();
+  }
+};
+CORE.on("drawUnder", (cx, g, view) => DRAW._zputs(cx, g, view, "low"));
+CORE.on("drawAir", (cx, g, view) => DRAW._zputs(cx, g, view, "air"));
+</script>
 <script>//79_form_rocket.js
 /* ==================== 火箭筒破级的画面：三个炮口（二阶）、双管大炮（三阶），飞着的小火箭 ==================== */
 DRAW._BARREL["rocket@2"] = [31, 19, "#c9852f"];
@@ -12638,7 +13359,7 @@ DRAW._GUNS["chain@3"] = [[34, 12, 54, 20, "#a8772a"], [88, 9, 26, 7, "#5a3d12"],
 }
 // 尸体放电：一圈、几点火花
 DRAW._ev.arc = (D, e, x, y) => { const c = e.f > 2 ? "#ffd45e" : "#b98bff"; D._ring(x, y, 8, 52, 0.28, c, 7); D._burst(x, y, 4, 190, 5, [c, "#ffffff"], 0.3); };
-DRAW._ev.bolt = (D, e, x, y) => { D._burst(x, y, 4, 210, 5, ["#ffe07a", "#fffbe0"], 0.28); };
+DRAW._ev.spark = (D, e, x, y) => { D._burst(x, y, 4, 210, 5, ["#ffe07a", "#fffbe0"], 0.28); };
 
 // 雷圈：全部一次画完，垫在僵尸脚下。底色接成同一片、只画最外面的边；里面会转的符线先画成一张图，挤在一起的只贴一张
 DRAW._spec.storm = {
@@ -13143,6 +13864,104 @@ DRAW._GUNS["rail@3"] = [[34, 8, 74, 8, "#4a3a86"], [34, 26, 74, 8, "#4a3a86"], [
   });
 }
 </script>
+<script>//79_z_goo.js
+/* 地上的黏液怎么画（要排在 79_draw_zput.js 后面）：形状碰到墙就停在墙边 */
+{
+  const N = 28, shapes = new Map();
+  // 一滩的形状：边边一点点高低，碰到墙就停在墙边（所以隔壁房间看不到、也踩不到）
+  const shape = (g, o) => {
+    let s = shapes.get(o.id); if (s && s.x === o.x && s.y === o.y && s.m === g.map) return s;
+    if (shapes.size > 80) shapes.clear(); const p = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2, q = o.r * (0.97 + 0.05 * Math.sin(a * 3 + o.id) + 0.04 * Math.sin(a * 7 + o.id * 2.3)), c = Math.cos(a) * q, n = Math.sin(a) * q, k = MAPS.ray(g.map, o.x, o.y, o.x + c, o.y + n);
+      p.push(c * k, n * k);
+    }
+    shapes.set(o.id, s = { x: o.x, y: o.y, m: g.map, p }); return s;
+  };
+  const path = (cx, o, p, u) => {
+    const at = i => [o.x + p[i % N * 2] * u, o.y + p[i % N * 2 + 1] * u]; cx.beginPath(); let a = at(N - 1), b = at(0); cx.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    for (let i = 0; i < N; i++) { a = at(i); b = at(i + 1); cx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } cx.closePath();
+  };
+  DRAW._zput.goo = {
+    low(cx, o, g, t) {
+      const age = o.max - o.t - ZOMBIES._kind.slime.FLY, A = cx.globalAlpha; if (age < 0) return;
+      const u = Math.min(1, 0.45 + age * 4), fade = Math.min(1, o.t / 1.3), p = shape(g, o).p; cx.lineJoin = "round";
+      path(cx, o, p, u); cx.globalAlpha = A * 0.5 * fade; cx.fillStyle = "#1f9a7c"; cx.fill();
+      cx.globalAlpha = A * 0.85 * fade; cx.strokeStyle = "#0d4a3c"; cx.lineWidth = 5; cx.stroke(); cx.strokeStyle = "#5fe0bb"; cx.lineWidth = 2; cx.stroke();
+      for (let i = 0; i < 4; i++) {   // 冒泡
+        const a = o.id * 1.7 + i * 1.9, q = o.r * (0.22 + 0.13 * i) * u, k = (t * 0.6 + i * 0.27 + o.id * 0.31) % 1, x = o.x + Math.cos(a) * q, y = o.y + Math.sin(a) * q; if (MAPS.ray(g.map, o.x, o.y, x, y) < 1) continue;
+        cx.globalAlpha = A * 0.8 * fade * (1 - k); cx.fillStyle = "#a4f5d9"; cx.beginPath(); cx.arc(x, y, 2 + k * 5, 0, 7); cx.fill();
+      }
+    },
+    air(cx, o) {   // 飞过去的那一坨：中间高、两头低
+      const k = (o.max - o.t) / ZOMBIES._kind.slime.FLY; if (k >= 1) return; const up = Math.sin(k * Math.PI) * 26;
+      for (const [q, r] of [[k - 0.16, 5], [k - 0.08, 8], [k, 11]]) { if (q < 0) continue; const x = o.tx + (o.x - o.tx) * q, y = o.ty + (o.y - o.ty) * q - up; cx.fillStyle = "#0d4a3c"; cx.beginPath(); cx.arc(x, y, r + 2.5, 0, 7); cx.fill(); cx.fillStyle = "#5fe0bb"; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+    }
+  };
+}
+</script>
+<script>//79_z_hook.js
+/* 飞着的钩子怎么画（DRAW._zput 在 79_draw_zput.js 才有，所以另外一个文件） */
+{
+  // 还剩几秒：加入的人收到的数字粗（一格 0.05 秒），自己照画面的时间往下数，差太多才对一次，钩子才不会一跳一跳
+  const at = new Map(), left = o => {
+    const T = DRAW._t, q = at.get(o.id); if (!q || q.r !== o.r || q.max !== o.max || T < q.T || T - q.T > 0.3) { if (at.size > 80) at.clear(); at.set(o.id, { r: o.r, max: o.max, T, t: o.t, raw: o.t }); return o.t; }
+    if (q.raw === o.t) return q.t; const t = q.t - (T - q.T); q.T = T; q.raw = o.t; return q.t = Math.abs(t - o.t) < 0.09 ? Math.max(0, t) : o.t;
+  };
+  DRAW._zput.hook = {
+    always: true,
+    air(cx, o, g) {
+      const k = clamp(1 - left(o) / (o.max || 1), 0, 1), f = o.r === HOOK.AIR ? k : 1 - k, X = o.tx - o.x, Y = o.ty - o.y, l = Math.hypot(X, Y) || 1; let x = o.x + X * f, y = o.y + Y * f, a = Math.atan2(Y, X);
+      if (o.r === HOOK.GOT) {   // 钩到人：头画在被拉的那个人身上（自己的画面比别的早一点点，不能照时间算）
+        let b = null, bd = 220; for (const p of GAME.men(g)) { const u = p.x - o.x, v = p.y - o.y, e = Math.abs(u * Y - v * X) / l, q = Math.hypot(p.x - x, p.y - y); if (e < 60 && u * X + v * Y > 0 && q < bd) { bd = q; b = p; } }
+        if (b) { a = Math.atan2(b.y - o.y, b.x - o.x); x = b.x - Math.cos(a) * b.r * 0.6; y = b.y - Math.sin(a) * b.r * 0.6; }
+      }
+      const n = Math.hypot(x - o.x, y - o.y); cx.translate(o.x, o.y); cx.rotate(Math.atan2(y - o.y, x - o.x)); if (n < 26) return;
+      cx.beginPath(); cx.moveTo(24, 0); cx.lineTo(n - 6, 0); cx.strokeStyle = DRAW._INK; cx.lineWidth = 8; cx.stroke(); cx.strokeStyle = "#b9c4cc"; cx.lineWidth = 4; cx.setLineDash([9, 4]); cx.lineDashOffset = n; cx.stroke(); cx.setLineDash([]);
+      cx.translate(n, 0); DRAW._hookHead(cx, 17);
+    }
+  };
+}
+DRAW._ev.hookGo = (D, e, x, y) => { D._burst(x, y, 4, 90, 6, "#b9c4cc", 0.25); };
+DRAW._ev.hookHit = (D, e, x, y) => { D._ring(x, y, 12, 40, 0.25, "#ffffff", 5); D._burst(x, y, 6, 150, 7, "#ffd27a", 0.3); };
+</script>
+<script>//79_z_hop.js
+/* 跳跃落地的影子和落地那一下（DRAW._zput 在 79_draw_zput.js 才有，所以另外一个文件） */
+// 落地的影子：越接近落地越大越黑，外面一圈红的收进来
+DRAW._zput.hop = {
+  always: true,
+  low(cx, o) {
+    const k = clamp(1 - o.t / (o.max || 1), 0, 1), a = cx.globalAlpha;
+    cx.globalAlpha = a * (0.3 + 0.35 * k); cx.fillStyle = "#0c070a"; cx.beginPath(); cx.arc(o.x, o.y, o.r * (0.55 + 0.45 * k), 0, 7); cx.fill();
+    cx.globalAlpha = a * 0.95; cx.beginPath(); cx.arc(o.x, o.y, o.r + 22 * (1 - k), 0, 7); DRAW._alarm(cx, "#ff8a6a", 4);
+  }
+};
+DRAW._ev.hop = (D, e, x, y) => { D._ring(x, y, 14, 46, 0.28, "#cfc4c0", 4); D._burst(x, y, 7, 130, 7, "#8b7a80", 0.4); };
+</script>
+<script>//79_z_storm.js
+/* 雷王画在地上的：红圈、停火的炮台。编号要在 79_draw_zput.js、79_draw_turret.js 后面，才登记得到、盖得到 */
+// 红圈：外圈是会被劈到的地方，里面慢慢填满，满了就劈下来
+DRAW._zput.bolt = {
+  always: true,
+  low(cx, o, g, t) {
+    const k = clamp(1 - o.t / (o.max || 1), 0, 1), R = o.r; cx.fillStyle = "#e5382f"; cx.globalAlpha = 0.18; cx.beginPath(); cx.arc(o.x, o.y, R, 0, 7); cx.fill();
+    cx.globalAlpha = 0.34; cx.beginPath(); cx.arc(o.x, o.y, R * k, 0, 7); cx.fill();
+    cx.globalAlpha = 0.95; cx.beginPath(); cx.arc(o.x, o.y, R - 2, 0, 7); DRAW._alarm(cx, "#ff6a55", 4);
+    cx.translate(o.x, o.y); DRAW._bolt(cx, R * 0.36); cx.globalAlpha = 0.75; cx.strokeStyle = DRAW._INK; cx.lineWidth = 5; cx.lineJoin = "round"; cx.stroke(); cx.fillStyle = "#ffd83d"; cx.fill();
+  }
+};
+// 黑的地方是最后盖上去的，所以圈自己发一点光才看得到（0.5 以下不会算进小地图「去过」）
+CORE.on("drawLights", (s, g) => { for (const o of g.zput || []) if (o.k === "bolt") s.push({ x: o.x, y: o.y, r: o.r * 2, k: 0.5 }); });
+// 被雷打到、停火的炮台：变暗、身上冒电、头上一个闪电记号（t.off 房主和加入的人都有）
+CORE.on("drawPut", (cx, g, on) => {
+  const D = DRAW; for (const t of g.turrets) {
+    if (!(t.off > g.t) || !on(t.x, t.y, 60)) continue; const f = Math.floor(D._t * (D._quiet() ? 4 : 11)), R = i => { const v = Math.sin((f * 7.3 + i * 12.9 + t.x) * 43.7) * 999; return v - Math.floor(v); };
+    cx.save(); cx.translate(t.x, t.y); cx.fillStyle = "rgba(16,12,26,.62)"; cx.fillRect(-18, -18, 36, 36); cx.save(); cx.rotate(t.a || 0); cx.fillRect(18, -8, 14, 16); cx.restore();
+    cx.lineJoin = "round"; for (let i = 0; i < 3; i++) { const a = R(i) * 6.3, b = a + 1.6 + R(i + 9), L = D._zig(cx, Math.cos(a) * 24, Math.sin(a) * 24, Math.cos(b) * 24, Math.sin(b) * 24, 4, 5, () => R(i + 20)); D._trace(cx, L); D._alarm(cx, i ? "#ffd83d" : "#fffbe0", 2.5); }
+    cx.translate(0, -36); D._bolt(cx, 13); cx.strokeStyle = D._INK; cx.lineWidth = 5; cx.stroke(); cx.fillStyle = "#ffd83d"; cx.fill(); cx.restore();
+  }
+});
+</script>
 <script>//80_sound.js
 /* ==================== 声音：全部用算的，没有音档 ====================
    每个声音由几层叠成：T 低低的「咚」、N 闷过的杂音、B 木琴一样的提示音、W 低沉的吼声和喇叭、V 人的声音（只给人质用）。
@@ -13506,9 +14325,10 @@ const WIRE = {
   STAGE: ["escort", "frenzy", "board", "done"], WHY: ["", "player", "hostages", "saved", "goal"],   // goal：守地方的东西坏了；最多 8 种
  
   ST: ["walk", "windup", "dash", "fuse", "cast", "asleep"],
-  EV: ["kill", "boom", "healed", "spit", "dash", "summon", "wake", "medkit", "waveDone", "stomp"],   // 只有这些要当「事件」送，其他的加入的人自己从状态的变化看出来
+  EV: ["kill", "boom", "healed", "spit", "dash", "summon", "wake", "medkit", "waveDone", "stomp", "goo", "hop", "raise", "hookGo", "hookHit", "plateOff", "boltOn", "bolt"],   // 只有这些要当「事件」送，其他的加入的人自己从状态的变化看出来。最多 32 个；新的加在最后面，没有另外写的就只送在哪里
+  KIND: 5,                                     // 哪一种僵尸用几个 0/1（5 = 最多 32 种）
   LV: 4,                                       // 配件、角色、人质、炮台的升级，一项几级用几个 0/1（4 = 最多 15 级）
-  Z_BITS: 70, EV_BITS: 69,                     // 一只僵尸、一件事最多几个 0/1
+  Z_BITS: 71, EV_BITS: 73,                     // 一只僵尸、一件事最多几个 0/1
 
   bytes(o) { const s = JSON.stringify(o); let n = s.length; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c > 127) n += c > 2047 && (c < 0xD800 || c > 0xDFFF) ? 2 : 1; } return n; },
   hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 15) >>> 0; },
@@ -13528,6 +14348,7 @@ const WIRE = {
     return WIRE._ver = WIRE.hash(s).toString(36);
   },
   _NO: {}, _d(kind) { return ZOMBIES._d(kind) || WIRE._NO; },   // 那种僵尸的资料：会分层的（until）多送第几层，会隐身的（hide）多送看不看得见；不认得的种类两样都没有
+  _fine(d) { return !!d.boss && !d.until; },   // 首领血多：血条送细一点（裂王分出来的很多，照旧）
   mapSum(m) { return WIRE.hash(m.solid.join("") + m.doors.length + "," + m.loot.length) & 0xFFFF; },
   name(v) { let s = "", n = 0; for (const c of String(v === undefined || v === null ? "" : v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ud800-\udfff"\\<>]/gu, "").trim()) { n += c.charCodeAt(0) > 255 ? 2 : 1; if (n > 16) break; s += c; } return s; },   // 最多 8 个中文字
 
@@ -13648,16 +14469,16 @@ const WIRE = {
     // 剩下的位子：先算僵尸要多少，再放事件（送过最少次的先放），最后僵尸由近到远
     let zs = g.zs.filter(z => z.hp > 0); const all = Math.floor(((max || 3800) - 2) / 2) * 13 - 13, left = () => all - w.bits;
     let ev = I.ev.slice().sort((a, b) => a.sent - b.sent || b.id - a.id);
-    const odd = zs.some(z => z.stop > g.t || z.mad > g.t), size = z => { const d = WIRE._d(z.kind); return 66 + (d.until ? 4 : 0) + (d.hide ? 3 : 0) + (odd ? 3 : 0); };   // odd：有冻住、发疯的才每只多送 3 个；size：这一只刚好要几个 0/1
+    const odd = zs.some(z => z.stop > g.t || z.mad > g.t), size = z => { const d = WIRE._d(z.kind); return 67 + (d.until ? 4 : d.boss ? 5 : 0) + (d.plate ? 5 : 0) + (d.hide ? 3 : 0) + (odd ? 3 : 0); };   // odd：有冻住、发疯的才每只多送 3 个；size：这一只刚好要几个 0/1
     let fit = clamp(Math.floor((left() - 15 - Math.min(zs.length, 60) * WIRE.Z_BITS) / WIRE.EV_BITS), 0, 63); const need = zs.reduce((n, z) => n + size(z), 0), spare = Math.floor((left() - 15 - need) / WIRE.EV_BITS);
     if (spare < fit) fit = Math.min(fit, Math.max(spare, ev.filter(e => e.sent < 3).length));   // 快满了：已经送过三次的事件先不送，位子留给丧尸
     ev = ev.slice(0, fit).sort((a, b) => a.id - b.id);
     w.w(ev.length, 6);
     for (const e of ev) {
-      e.sent++; w.w(e.id % 65536, 16); w.w((I.T - e.T) / 33, 5); w.w(WIRE.EV.indexOf(e.k), 4);
+      e.sent++; w.w(e.id % 65536, 16); w.w((I.T - e.T) / 33, 5); w.w(WIRE.EV.indexOf(e.k), 5);
       if (e.k === "waveDone") { w.w(e.n, 10); continue; }
       w.xy(e);
-      if (e.k === "kill") { w.w(idx(CONFIG.zombies, e.kind), 4); B(e.small); w.w(e.coin, 7); if (WIRE._d(e.kind).until) w.w(e.gen || 0, 4); }
+      if (e.k === "kill") { w.w(idx(CONFIG.zombies, e.kind), WIRE.KIND); B(e.small); w.w(e.coin, 9); if (WIRE._d(e.kind).until) w.w(e.gen || 0, 4); }
       else if (e.k === "boom" || e.k === "healed" || e.k === "stomp") w.w(e.r / 2, 8);
       else if (e.k === "medkit") w.w(e.who || 0, 2);
       else if (e.k === "wake") w.w(e.n, 4);
@@ -13666,8 +14487,8 @@ const WIRE = {
     const kinds = new Map(); CONFIG.zombies.forEach((d, i) => { if (!kinds.has(d.id)) kinds.set(d.id, i); });
     w.w(zs.length, 8); B(odd);
     for (const z of zs) {
-      w.w(z.id % 4096, 12); w.w(kinds.get(z.kind) || 0, 4); B(z.small); if (WIRE._d(z.kind).until) w.w(z.gen || 0, 4); w.xy(z); w.ang(z.a, 6);
-      w.w(Math.max(1, Math.ceil(z.hp / z.max * 31)), 5); w.w(z.asleep ? 5 : Math.max(0, WIRE.ST.indexOf(z.st)), 3); B(z.slowT > 0); B(z.iceT > 0); B(z.burn > g.t); B(z.toxT > 0); if (WIRE._d(z.kind).hide) w.w((z.alpha === undefined ? 1 : z.alpha) * 7, 3); w.w((z.crew || 1) - 1, 2); B(z.esc); if (odd) { B(z.stop > g.t); B(z.stopBy === 2); B(z.mad > g.t); }
+      w.w(z.id % 4096, 12); w.w(kinds.get(z.kind) || 0, WIRE.KIND); B(z.small); if (WIRE._d(z.kind).until) w.w(z.gen || 0, 4); w.xy(z); w.ang(z.a, 6);
+      { const N = WIRE._fine(WIRE._d(z.kind)) ? 1023 : 31; w.w(Math.max(1, Math.ceil(z.hp / z.max * N)), N > 31 ? 10 : 5); } if (WIRE._d(z.kind).plate) w.w(Math.ceil((z.plate || 0) / (z.plateMax || 1) * 31), 5); w.w(z.asleep ? 5 : Math.max(0, WIRE.ST.indexOf(z.st)), 3); B(z.slowT > 0); B(z.iceT > 0); B(z.burn > g.t); B(z.toxT > 0); if (WIRE._d(z.kind).hide) w.w((z.alpha === undefined ? 1 : z.alpha) * 7, 3); w.w((z.crew || 1) - 1, 2); B(z.esc); if (odd) { B(z.stop > g.t); B(z.stopBy === 2); B(z.mad > g.t); }
     }
     return w.end();
   },
@@ -13704,10 +14525,10 @@ const WIRE = {
     for (const F of CORE.wireAir) F.r(r, s, at, list);
     s.spec = list(r.in(6, SPEC.MAX), () => ({ k: SPEC.K[r.in(4, SPEC.K.length - 1)], id: r.r(8), who: r.r(2), top: B(), ...at(), a: r.ang(5), r: r.r(6) * 4, t: r.r(8) / 10 }));
     s.ev = list(r.r(6), () => {
-      const e = { id: r.r(16), T: s.T - r.r(5) * 33, k: WIRE.EV[r.in(4, WIRE.EV.length - 1)] };
+      const e = { id: r.r(16), T: s.T - r.r(5) * 33, k: WIRE.EV[r.in(5, WIRE.EV.length - 1)] };
       if (e.k === "waveDone") { e.n = r.r(10); return e; }
       Object.assign(e, at());
-      if (e.k === "kill") { e.kind = (pickOf(C.zombies, 4) || {}).id; e.small = B(); e.coin = r.r(7); if (WIRE._d(e.kind).until) e.gen = r.r(4); if (e.kind) { const f = ZOMBIES.form(e.kind, e.small, e.gen); e.r = f.r; e.more = f.more; } }
+      if (e.k === "kill") { e.kind = (pickOf(C.zombies, WIRE.KIND) || {}).id; e.small = B(); e.coin = r.r(9); if (WIRE._d(e.kind).until) e.gen = r.r(4); if (e.kind) { const f = ZOMBIES.form(e.kind, e.small, e.gen); e.r = f.r; e.more = f.more; } }
       else if (e.k === "boom" || e.k === "healed" || e.k === "stomp") e.r = r.r(8) * 2;
       else if (e.k === "medkit") e.who = r.r(2);
       else if (e.k === "wake") e.n = r.r(4);
@@ -13716,8 +14537,8 @@ const WIRE = {
     s.zs = new Map();
     const nz = r.r(8), odd = B();
     for (const z of list(nz, () => {
-      const id = r.r(12), kind = (pickOf(C.zombies, 4) || {}).id, small = B(), gen = WIRE._d(kind).until ? r.r(4) : undefined, q = at();
-      const z = { id, kind, small, gen, x: q.x, y: q.y, a: r.ang(6), hp: r.r(5) / 31, st: r.in(3, WIRE.ST.length - 1), slow: B(), ice: B(), burn: B(), tox: B(), alpha: 1, crew: 1, esc: false };
+      const id = r.r(12), kind = (pickOf(C.zombies, WIRE.KIND) || {}).id, small = B(), gen = WIRE._d(kind).until ? r.r(4) : undefined, q = at();
+      const z = { id, kind, small, gen, x: q.x, y: q.y, a: r.ang(6), hp: WIRE._fine(WIRE._d(kind)) ? r.r(10) / 1023 : r.r(5) / 31, plate: WIRE._d(kind).plate ? r.r(5) / 31 : undefined, st: r.in(3, WIRE.ST.length - 1), slow: B(), ice: B(), burn: B(), tox: B(), alpha: 1, crew: 1, esc: false };
       if (WIRE._d(z.kind).hide) z.alpha = Math.max(0.1, r.r(3) / 7); z.crew = r.r(2) + 1; z.esc = B(); if (odd) { z.stop = B(); z.zap = B(); z.mad = B(); } return z;
     })) s.zs.set(z.id, z);
     return r.ok() ? s : null;
@@ -13986,7 +14807,7 @@ const SYNC = {
       if (now - s.shotAt > 450 && !m.fire) owed = 0; owed = Math.min(owed, cap); s.ack = (m.shots - owed + 65536) % 65536; i.fire = owed > 0;
     }
     // 走路
-    if (p.down || m.ep !== s.ep) { s.off = 0; return i; }
+    if (p.down || m.ep !== s.ep || PULL.busy(g, p)) { s.off = 0; return i; }
     const v = PEOPLE.speed(g, p), go = on ? m.go : 0, ahead = Math.min(age, 0.15) * go * v;
     const ex = m.x + Math.cos(m.way) * ahead - p.x, ey = m.y + Math.sin(m.way) * ahead - p.y, e = Math.hypot(ex, ey);
     s.off = e > SYNC._c.stuck ? s.off + dt : 0;
@@ -14079,7 +14900,7 @@ const SYNC = {
   _world(s) {
     const map = GAME.mapFor(s.mode, s.map, s.seed); if (WIRE.mapSum(map) !== s.sum) return null;
     const me = s.ps.find(p => p.n === SYNC.me), g = { v: 2, co: true, me: SYNC.me, t: s.t, mode: s.mode, opt: { map: s.map, level: s.level, mode: s.mode, char: me.char, guns: me.guns, gear: me.gear, items: me.items, wallet: me.wallet }, map, over: false, win: false, why: "", nextId: 1, ...CORE.ask("world", {}, s, map), stage: s.mode === CONFIG.modes[0].id ? "escort" : s.stage, stageT: 0, carIn: null, wave: 0, kills: 0, killsBy: {}, coins: 0, wallet: 0, spent: 0, spent0: 0, spentAt: me.spent, pay: null,   // spent0：离开前花的、已经从存档扣过的（LOBBY.frame 认出是同一局才写）；spentAt：接上时房主记着他花了多少
-      mods: SYNC._mods({}), cards: null, taken: {}, walls: [], pick: null, p: null, ps: [], hostages: [], turrets: [], zs: [], bullets: [], acids: [], medkits: [], car: null, round: { seen: {}, q: [] }, extra: {}, boomQ: [], events: [] };
+      mods: SYNC._mods({}), cards: null, taken: {}, walls: [], pick: null, p: null, ps: [], hostages: [], turrets: [], zs: [], bullets: [], acids: [], zput: [], medkits: [], car: null, round: { seen: {}, q: [] }, extra: {}, boomQ: [], events: [] };
     for (const p of s.ps) g.ps.push(SYNC._body(p));
     g.hostages = s.hostages.map((h, i) => ({ id: i, x: h.x, y: h.y, a: h.a, r: CONFIG.hostages.size, hp: h.hp / 100 * CONFIG.hostages.hp, max: CONFIG.hostages.hp, dead: h.dead, safe: h.safe, wait: h.wait, hitT: 0, inv: 0, go: h.go, stuck: 0 }));
     return g;
@@ -14234,7 +15055,7 @@ const SYNC = {
       const p = a.zs.get(q.id) || q, r = b.zs.get(q.id); let z = Z.get(q.id);
       const D = byId(CONFIG.zombies, q.kind);
       if (!z || z.kind !== q.kind || z.small !== q.small || z.gen !== q.gen) { const L = byId(CONFIG.levels, g.opt.level), F = ZOMBIES.form(q.kind, q.small, q.gen); Z.set(q.id, z = { id: q.id, kind: q.kind, small: q.small, gen: q.gen, r: F.r, max: F.hp * L.hp * ROUNDS.crewHp(q.crew, q.esc ? null : L, q.kind), sp: D.speed, hp: 0, hit: 0, st: "walk", stT: 0, alpha: q.alpha, slowT: 0, x: q.x, y: q.y, a: q.a, was: q.hp }); }
-      mix(z, p, r); if (q.hp < z.was) z.hit = 0.09; z.was = q.hp; z.hp = q.hp * z.max; z.hit = Math.max(0, z.hit - d);
+      mix(z, p, r); if (q.hp < z.was) z.hit = 0.09; z.was = q.hp; z.hp = q.hp * z.max; if (q.plate !== undefined) { z.plateMax = 1; z.plate = q.plate; } z.hit = Math.max(0, z.hit - d);
       const st = WIRE.ST[q.st]; z.asleep = st === "asleep"; const s2 = z.asleep ? "walk" : st; if (s2 !== z.st) { z.st = s2; z.stT = { windup: D.windup, dash: D.dashTime, fuse: D.fuse, cast: (ZOMBIES._kind[q.kind] || {}).cast }[s2] || 0; } else z.stT = Math.max(0, z.stT - d);
       z.burn = q.burn ? g.t + 0.3 : 0; z.toxT = q.tox ? 0.3 : 0; if (q.stop || z.stop) { z.stop = q.stop ? g.t + 0.3 : 0; z.stopBy = q.zap ? 2 : 1; } if (q.mad || z.mad) z.mad = q.mad ? g.t + 0.3 : 0; z.slowT = q.slow ? 0.3 : 0; if (q.ice) { z.iceT = Math.max(z.iceT || 0, 0.3); } else if (z.iceT > 0) z.iceT = Math.max(0, z.iceT - d);
       z.alpha += (q.alpha - z.alpha) * Math.min(1, d * 8); z.keep = G.play; list.push(z);
@@ -14331,11 +15152,11 @@ SYNC._KEYS.splice(SYNC._KEYS.indexOf("ammo"), 0, "nade", "molo", "kit");
 CORE.on("putW", (w, g) => {
   const B = v => w.w(v ? 1 : 0, 1);
   const T = g.turrets.slice(0, 127); w.w(T.length, 7);
-  for (const t of T) { w.xy(t); w.ang(t.a, 6); w.w(t.who < 0 ? 7 : t.who || 0, 3); B(t.free); B(t.gift); if (t.free) w.w(t.t === null || t.t === undefined ? 127 : Math.min(126, Math.ceil(t.t)), 7); w.w((t.fired || 0) % 16, 4); w.w(t.k || 0, 2); }
+  for (const t of T) { w.xy(t); w.ang(t.a, 6); w.w(t.who < 0 ? 7 : t.who || 0, 3); B(t.free); B(t.gift); if (t.free) w.w(t.t === null || t.t === undefined ? 127 : Math.min(126, Math.ceil(t.t)), 7); w.w((t.fired || 0) % 16, 4); w.w(t.k || 0, 2); B(t.off > g.t); }
 });
 CORE.on("putR", (r, s, at, list) => {
   const B = () => r.r(1) === 1;
-  s.turrets = list(r.r(7), () => { const t = { ...at(), a: r.ang(6), who: [0, 1, 2, 3, 0, 0, 0, -1][r.r(3)], free: B(), gift: B() }; t.t = t.free ? r.r(7) : 127; t.fired = r.r(4); t.k = r.in(2, 2); return t; });   // 只有免费的会到时间，才送剩几秒（127 = 一直在）
+  s.turrets = list(r.r(7), () => { const t = { ...at(), a: r.ang(6), who: [0, 1, 2, 3, 0, 0, 0, -1][r.r(3)], free: B(), gift: B() }; t.t = t.free ? r.r(7) : 127; t.fired = r.r(4); t.k = r.in(2, 2); t.off = B(); return t; });   // 只有免费的会到时间，才送剩几秒（127 = 一直在）
 });
 CORE.on("shotPut", (g, e) => {   // 最近的那一座开了一枪
   let b = null, bd = 60; for (const t of g.turrets) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (d < bd) { bd = d; b = t; } } if (b) b.fired = ((b.fired || 0) + 1) % 16;
@@ -14348,7 +15169,7 @@ CORE.on("putGot", (g, s, E) => {
   g.turrets = s.turrets.map(q => {
     let t = g.turrets.find(o => o.x === q.x && o.y === q.y);
     if (!t) { t = { x: q.x, y: q.y, a: q.a, cool: 0, fired: q.fired, seek: 0, to: 0, ...EXTRAS.turMark(g.ps.find(p => p.n === q.who)) }; E("built", { type: "turret", x: q.x, y: q.y, who: q.who }); }
-    t.want = q.a; t.free = q.free; t.gift = q.gift; t.who = q.who; t.k = q.k; t.t = q.t === 127 ? null : t.t > 0 && Math.abs(t.t - q.t) < 1.5 ? t.t : q.t; t.goal = q.fired; return t;
+    t.want = q.a; t.free = q.free; t.gift = q.gift; t.who = q.who; t.k = q.k; t.off = q.off ? g.t + 0.3 : 0; t.t = q.t === 127 ? null : t.t > 0 && Math.abs(t.t - q.t) < 1.5 ? t.t : q.t; t.goal = q.fired; return t;
   });
 });
 CORE.on("shotsPut", (g, d) => {   // 照房主数的开了几枪，在这里画出来
@@ -14372,10 +15193,10 @@ if (CONFIG.turret) {
 }
 </script>
 <script>//84_wire.js
-/* 冰墙送给大家：没有就只有一个 0/1，一块 46 个 */
+/* 冰墙送给大家：没有就只有一个 0/1，一块 47 个 */
 CORE.wire.push({
-  w(w, g) { const L = (g.iceW || []).slice(-32); w.w(L.length ? 1 : 0, 1); if (!L.length) return; w.w(L.length - 1, 5); for (const o of L) { w.w(o.id, 6); w.xy(o); w.w(o.r / 2, 5); w.w(Math.max(0, CONFIG.zombies.findIndex(d => d.id === o.kind)), 4); w.w(Math.ceil(o.hp / CONFIG.forms.ice[3].wall.hp * 7), 3); } },
-  r(r, s) { s.iceW = []; if (r.r(1)) for (let n = r.r(5) + 1; n > 0 && !r.bad; n--) { const o = { id: r.r(6), x: r.r(14) - WIRE._OFF, y: r.r(14) - WIRE._OFF, r: r.r(5) * 2, kind: (CONFIG.zombies[r.in(4, CONFIG.zombies.length - 1)] || {}).id, hp: 0 }; o.hp = r.r(3) / 7 * CONFIG.forms.ice[3].wall.hp; s.iceW.push(o); } }
+  w(w, g) { const L = (g.iceW || []).slice(-32); w.w(L.length ? 1 : 0, 1); if (!L.length) return; w.w(L.length - 1, 5); for (const o of L) { w.w(o.id, 6); w.xy(o); w.w(o.r / 2, 5); w.w(Math.max(0, CONFIG.zombies.findIndex(d => d.id === o.kind)), WIRE.KIND); w.w(Math.ceil(o.hp / CONFIG.forms.ice[3].wall.hp * 7), 3); } },
+  r(r, s) { s.iceW = []; if (r.r(1)) for (let n = r.r(5) + 1; n > 0 && !r.bad; n--) { const o = { id: r.r(6), x: r.r(14) - WIRE._OFF, y: r.r(14) - WIRE._OFF, r: r.r(5) * 2, kind: (CONFIG.zombies[r.in(WIRE.KIND, CONFIG.zombies.length - 1)] || {}).id, hp: 0 }; o.hp = r.r(3) / 7 * CONFIG.forms.ice[3].wall.hp; s.iceW.push(o); } }
 });
 CORE.on("got", (g, s) => { g.iceW = s.iceW || []; });
 </script>
@@ -15083,11 +15904,11 @@ SOUND._LIST.botPop = { v: .40, gap: .06, many: 4, tire: .35, t: .45, drive: 1.8,
 /* 连锁闪电枪的声音：短短一声「滋」；打雷是低沉的「轰」 */
 SOUND._LIST.chain = { v: .28, gap: .08, many: 4, tire: .4, t: .16, drive: 1.3, s: [["T", 1, .03, 220, 85, { tau: .018 }], ["N", .6, .022, 1300, 450], ["W", .3, .03, 120, 100, { lp: 900, am: 55 }]] };
 SOUND._LIST.thunder = { v: .50, gap: .3, many: 2, tire: .3, t: .9, drive: 1.8, s: [["N", .8, .05, 1500, 350], ["T", 1, .16, 120, 42, { tau: .08 }], ["N", .5, .24, 420, 120, { at: .04, a: .02 }]] };
-// 二阶、三阶：枪声更厚更低；arc 尸体放电「啪」；bolt 雷圈里的小雷，比大雷短、小声，才不会一直轰
+// 二阶、三阶：枪声更厚更低；arc 尸体放电「啪」；spark 雷圈里的小雷，比大雷短、小声，才不会一直轰
 SOUND._LIST["chain@2"] = { v: .30, gap: .08, many: 4, tire: .4, t: .2, drive: 1.5, s: [["T", 1, .04, 180, 65, { tau: .024 }], ["N", .6, .03, 1500, 380], ["W", .4, .05, 92, 70, { lp: 1100, am: 70 }]] };
 SOUND._LIST["chain@3"] = { v: .32, gap: .08, many: 4, tire: .4, t: .24, drive: 1.7, s: [["T", 1, .055, 150, 50, { tau: .03 }], ["N", .7, .035, 1700, 320], ["W", .45, .07, 74, 56, { lp: 1200, am: 85 }]] };
 SOUND._LIST.arc = { v: .24, gap: .07, many: 3, tire: .4, t: .2, drive: 1.4, s: [["N", .9, .03, 1800, 500], ["T", .8, .05, 260, 90, { tau: .025 }]] };
-SOUND._LIST.bolt = { v: .28, gap: .12, many: 3, tire: .35, t: .4, drive: 1.6, s: [["N", .8, .035, 1500, 380], ["T", 1, .09, 130, 48, { tau: .05 }]] };
+SOUND._LIST.spark = { v: .28, gap: .12, many: 3, tire: .35, t: .4, drive: 1.6, s: [["N", .8, .035, 1500, 380], ["T", 1, .09, 130, 48, { tau: .05 }]] };
 </script>
 <script>//87_sp_gas.js
 /* ==================== 喷毒枪的声音：湿湿的「嘶——」，一段接一段像一直在喷，故意小声；喷到墙轻轻一下 ==================== */
@@ -15123,6 +15944,43 @@ SOUND.add("summon", { v: .40, gap: .5, t: 1, drive: 1.3, s: [["W", 1, .22, 66, 7
 /* 裂王的声音：重踩、分成两只 */
 SOUND.add("stomp", { v: .42, gap: .3, many: 2, t: .55, drive: 1.6, s: [["T", 1, .13, 92, 42, { tau: .06 }], ["N", .5, .09, 420, 150]] }, "healed");
 SOUND.add("part", { v: .40, gap: .18, many: 2, t: .5, drive: 1.3, s: [["T", 1, .1, 150, 62, { tau: .06 }], ["W", .5, .1, 96, 72, { a: .03, hold: .06, lp: 420 }]] }, "healed");
+</script>
+<script>//87_z13_jam.js
+/* 干扰的声音：子弹被带歪，轻轻「呜」一下 */
+SOUND.add("jamBend", { v: .08, gap: .22, many: 3, tire: .5, t: .18, s: [["W", 1, .05, 300, 170, { a: .01, lp: 900, vib: 30, tau: .06 }]] }, "hit");
+</script>
+<script>//87_z14_slime.js
+/* 黏液落地：湿湿的「啪」一下 */
+SOUND.add("goo", { v: .2, gap: .18, many: 3, tire: .4, t: .26, s: [["N", 1, .05, 900, 220, { a: .004, tau: .05 }], ["T", .8, .05, 210, 80, { tau: .04 }], ["T", .35, .04, 260, 420, { at: .07, a: .01 }]] }, "dash");
+</script>
+<script>//87_z15_hop.js
+/* 跳跃的声音：落地闷闷一下 */
+SOUND.add("hop", { v: .22, gap: .16, many: 2, t: .26, s: [["T", 1, .05, 150, 62, { tau: .03 }], ["N", .5, .04, 620, 220]] });
+</script>
+<script>//87_z16_order.js
+/* 号令的声音：闷闷的两声号角 */
+SOUND.add("order", { v: .20, gap: 3, t: .62, s: [["W", 1, .07, 131, 131, { a: .03, hold: .09, lp: 520 }], ["W", .9, .1, 175, 175, { at: .19, a: .03, hold: .16, lp: 560 }]] }, "healed");
+</script>
+<script>//87_z17_raise.js
+/* 唤尸的声音：拉的时候低低的往上爬，起来时一团土加一声闷吼 */
+SOUND.add("raising", { v: .20, gap: .6, t: .85, s: [["W", 1, .1, 58, 104, { a: .3, hold: .35, lp: 420, vib: 8, tau: .5 }]] }, "healed");
+SOUND.add("raise", { v: .32, gap: .25, many: 2, t: .55, drive: 1.3, s: [["N", .8, .08, 520, 170, { a: .01 }], ["W", 1, .13, 82, 118, { at: .04, a: .06, hold: .08, lp: 460 }]] }, "healed");
+</script>
+<script>//87_z18_hook.js
+/* 钩子的声音：甩出去（呼的一声带铁链）、钩到人（铛） */
+SOUND.add("hookGo", { v: .30, gap: .15, many: 2, t: .42, s: [["N", .8, .1, 300, 900, { a: .05, tau: .12 }], ["T", .35, .02, 520, 430, { at: .06 }], ["T", .35, .02, 560, 450, { at: .14 }], ["T", .3, .02, 500, 420, { at: .22 }]] });
+SOUND.add("hookHit", { v: .44, gap: .12, hi: 1, many: 2, t: .32, drive: 1.4, s: [["T", 1, .05, 210, 90, { tau: .03 }], ["B", .5, .06, 392], ["N", .5, .03, 1300, 400]] });
+</script>
+<script>//87_z19_iron.js
+/* 铁甲王的声音：打在甲上「铛」、甲碎了加一声吼 */
+SOUND.add("clang", { v: .13, gap: .07, many: 3, tire: .5, t: .16, s: [["B", 1, .035, 620], ["B", .5, .025, 987], ["N", .5, .008, 1900, 800, { hp: 250 }]] }, "healed");
+SOUND.add("plateOff", { v: .6, gap: .5, hi: 1, t: 1.3, drive: 1.6, s: [["T", 1, .1, 150, 60, { tau: .05 }], ["B", .5, .12, 466], ["N", .8, .07, 1700, 400], ["N", .4, .05, 1300, 400, { at: .12 }], ["W", 1, .2, 92, 62, { at: .18, a: .1, hold: .35, lp: 520, vib: 9, tau: .3 }]] }, "healed");
+SOUND.event = (old => function (e, g) { return old.call(SOUND, e.k === "hit" && e.kind === "iron" && DRAW._zom.iron.clang(e, g) ? { ...e, k: "clang" } : e, g); })(SOUND.event);
+</script>
+<script>//87_z20_storm.js
+/* 雷王的声音：亮红圈时低低地响起来（该跑了）、雷劈下来 */
+SOUND.add("boltOn", { v: .42, gap: .5, hi: 1, t: .9, drive: 1.3, s: [["W", 1, .16, 92, 190, { a: .1, hold: .3, lp: 620, vib: 9, tau: .3 }], ["N", .3, .18, 300, 1100, { a: .2, tau: .25 }]] }, "healed");
+SOUND.add("bolt", { v: .46, gap: .09, many: 3, tire: .35, t: .7, drive: 1.9, s: [["N", 1, .04, 1900, 350, { tau: .03 }], ["T", 1, .15, 125, 40, { tau: .07 }], ["N", .35, .16, 460, 130, { at: .03 }]] }, "healed");
 </script>
 <script>//88_form_burstgun.js
 /* 五连喷二阶、三阶的声音：二阶更闷更厚；三阶短、硬，带一点金属声 */
@@ -15321,7 +16179,7 @@ const UI = {
 
   // ---------- 选角色、地图、难度 ----------
   _levelNote(d) { return d.waves + " 波 撤离×" + d.pay + " 打死×" + Math.round(d.kill * (d.winKeep || 1) * 100) / 100; },   // × 是金币的倍数（标题写了），再长会排成三行
-  _split(box, d) { const K = CONFIG.zombies.find(z => z.last); if (d.split) UI._id(box).lastChild.querySelector("span").append(UI._el("small", "", (K ? "有" + K.name + "，" : "") + "赢了拿碎片")); },   // 有裂王的难度多写一行
+  _split(box, d) { const K = CONFIG.zombies.filter(z => z.boss && z.last).map(z => z.name).join("、"); if (d.split) UI._id(box).lastChild.querySelector("span").append(UI._el("small", "", (K ? "有" + K + "，" : "") + "赢了抽 " + SPEC.draws(d) + " 次碎片")); },   // 有裂王、铁甲王的难度多写一行
   _buildPick() {
     const add = (box, what, d, pic, note) => {
       const b = UI._el("button", "opt"), s = UI._el("span"); b.type = "button"; b.dataset.pick = what; b.dataset.id = d.id;
@@ -15496,7 +16354,7 @@ const UI = {
     const add = (name, v, cls) => { const d = UI._el("dd", cls); box.append(UI._el("dt", cls, name), d); nums.push([d, v]); };
     const keep = ROUNDS.keep(g, g.win); add("打僵尸" + (g.pay && keep < 1 ? "（留 " + Math.round(keep * 100) + "%）" : ""), p.kills); add("救出人质", p.hostages); add("全员奖励", p.bonus); const spent = UI.app.spent(g); add(LOBBY.before ? "花掉和先拿走的" : "路上花掉", -spent);
     add("这局赚到", p.total - spent, "sum"); add("现在有金币", SAVE.data.coins);
-    if (g.shard) box.append(UI._el("dt", "", "碎片"), UI._el("dd", "", "+" + g.shard + "（共 " + SPEC.have() + "）"));   // 赢了极限才有
+    if (g.shard) box.append(UI._el("dt", "", "碎片"), UI._el("dd", "", "+" + g.shard + "（共 " + SPEC.have() + "）"));   // 赢了极限、破限才有
     const put = k => nums.forEach(([d, v]) => { d.textContent = String(Math.round(v * k)).replace("-", "−"); });
     if (!fresh) { put(1); return; }                       // 存档连上后重画，不再数一次
     const run = UI._run = (UI._run || 0) + 1, t0 = performance.now(), long = UI._set.countUp * 1000;
@@ -15751,9 +16609,9 @@ const GUNTAB = {
     o.bar.textContent = o.box.textContent = ""; o.bar.classList.add("gunTabs"); o.bar.setAttribute("role", "group"); o.bar.setAttribute("aria-label", "枪的分页"); o.box.classList.add("gunPages");
     for (const name of names) { const b = UI._btn("", name, () => T.to(name)); b.dataset.guntab = name; o.bar.append(b); }
     for (const [name, L] of K) {
-      const g = set(name, L[0].special && !o.pick ? (CONFIG.modes.some(m => m.noShard) ? "护送" : "") + "赢了极限，每人拿 " + CONFIG.spec.least + " 到 " + CONFIG.spec.most + " 片碎片，满 " + CONFIG.spec.need + " 片解锁一把" : "");
+      const g = set(name, L[0].special && !o.pick ? (CONFIG.modes.some(m => m.noShard) ? "护送" : "") + "赢了有碎片：" + SPEC.range() + "，满 " + CONFIG.spec.need + " 片解锁一把" : "");
       for (const d of L) { const b = GUNTAB._cell(d, o.pick && LOAD._short[d.id], () => o.tap(d.id, false)); b.dataset[o.key] = d.id; g.append(b); }
-      if (o.pick) g.after(UI._el("p", "gunHint none", L[0].special ? "还没有特阶的枪，" + (CONFIG.modes.some(m => m.noShard) ? "护送" : "") + "赢极限拿碎片来解锁" : "还没有这一类的枪，去商店买"));
+      if (o.pick) g.after(UI._el("p", "gunHint none", L[0].special ? "还没有特阶的枪，" + (CONFIG.modes.some(m => m.noShard) ? "护送" : "") + "赢" + SPEC.where() + "拿碎片来解锁" : "还没有这一类的枪，去商店买"));
     }
     const mine = set(GUNTAB.ON, o.pick ? "按主枪就拿下，按空位去选别的" : "");
     T.now = () => { if (T._few) return GUNTAB.ON; const p = GUNTAB.page(o.where); return names.includes(p) ? p : o.first || K[0][0]; };
@@ -16107,7 +16965,7 @@ Object.assign(FORM, {
   pic(id, n, w = 112, h = 56) { return UI._pic(w, h, (x, a, b) => DRAW.gun(x, id, a, b, n)); },
   title(id, n) { return FORM.WORD[n] + "「" + CONFIG.forms[id][n].name + "」"; },
   dps(id, n, lv, att) { return Math.round(GUNS.dps(id, { ...(lv ? GUNBOOK.full() : {}), att: att || {}, ...(n > 1 ? { form: n } : {}) })); },
-  from() { return (CONFIG.modes.some(m => m.noShard) ? "护送" : "") + "赢极限"; },   // 碎片哪里来
+  from() { return (CONFIG.modes.some(m => m.noShard) ? "护送" : "") + "赢" + SPEC.where(); },   // 碎片哪里来
   short(n) { return Math.max(0, FORM.shard(n) - SPEC.have()); },   // 破到第 n 阶还差几片碎片
   _box(d) {
     const e = (t, c, s) => UI._el(t, c, s), box = e("div", "formUp"), pics = e("div", "formPics"), go = UI._btn("formBuy", "", () => {
@@ -16233,7 +17091,7 @@ const LOBBY = {
       }
     };
     add("lobChar", "char", CONFIG.chars, d => d.desc, d => UI._pic(120, 80, x => DRAW.person(x, d.id, 60, 42, -Math.PI / 2, 26)));
-    add("lobMap", "map", CONFIG.maps, d => d.desc); add("lobLevel", "level", CONFIG.levels, UI._levelNote); UI._split("lobLevel", CONFIG.levels[CONFIG.levels.length - 1]);
+    add("lobMap", "map", CONFIG.maps, d => d.desc); for (const d of CONFIG.levels) add("lobLevel", "level", [d], UI._levelNote), UI._split("lobLevel", d);
     const crew = UI._el("div"), help = UI._el("div"), hb = UI._el("div"), hi = UI._el("i"), ht = UI._el("span"); crew.id = "crew"; crew.setAttribute("aria-label", "队友"); id("mates").after(crew);
     help.id = "help"; help.setAttribute("role", "status"); ht.id = "helpText"; hi.id = "helpIn"; hb.append(hi); help.append(ht, hb); id("hud").append(help);
     for (let i = 0; i < 3; i++) {   // 队友状态，最多三个
@@ -16952,7 +17810,7 @@ const MODEPICK = {
     for (const [, list, p] of MODEPICK.rows) { for (const b of list) b.setAttribute("aria-pressed", String(b.dataset.mode === id)); p.textContent = byId(CONFIG.modes, id).desc; }
     for (const k of ["optLevel", "lobLevel"]) UI._id(k).classList.toggle("few", CONFIG.levels.some(d => !GAME.levelIn(id, d.id)));
     for (const b of document.querySelectorAll("#optLevel [data-id],#lobLevel [data-v]")) {   // 难度下面那行字：别的玩法自己写（挂钩 drawLevelNote），回 null 就照原来的
-      const d = byId(CONFIG.levels, b.dataset.id || b.dataset.v), t = CORE.ask("drawLevelNote", null, d, id), L = b.querySelectorAll("small"); b.hidden = !GAME.levelIn(id, d.id); if (L[1]) { const w = L[1].dataset.all || (L[1].dataset.all = L[1].textContent); L[1].textContent = byId(CONFIG.modes, id).noShard ? w.replace(/，?赢了拿碎片/, "") : w; } L[0].textContent = t === null ? UI._levelNote(d) : t; for (let i = 1; i < L.length; i++) L[i].hidden = t !== null;
+      const d = byId(CONFIG.levels, b.dataset.id || b.dataset.v), t = CORE.ask("drawLevelNote", null, d, id), L = b.querySelectorAll("small"); b.hidden = !GAME.levelIn(id, d.id); if (L[1]) { const w = L[1].dataset.all || (L[1].dataset.all = L[1].textContent); L[1].textContent = byId(CONFIG.modes, id).noShard ? w.replace(/，?赢了抽.*碎片/, "") : w; } L[0].textContent = t === null ? UI._levelNote(d) : t; for (let i = 1; i < L.length; i++) L[i].hidden = t !== null;
     }
   }
 };
@@ -17155,7 +18013,7 @@ CORE.on("drawBegin", RUNUI.begin); CORE.on("drawHud", RUNUI.tick);
 CORE.on("drawGoalSay", (t, g, now) => RUNUI.line && !(now && !now.keep) ? RUNUI.line : t);
 UI._over = (old => function (g, ...a) { const r = old.call(UI, g, ...a); RUNUI.over(g); return r; })(UI._over);
 // 选难度：护送写「几波、撤离几倍」；长跑没有波数也没有撤离，写过关几倍（到终点也是乘这个）
-CORE.on("drawLevelNote", (v, d, mode) => { if (mode !== "run") return v; const K = d.split && CONFIG.zombies.find(z => z.last); return UI._levelNote(d).replace(/^.*撤离/, "过关") + (K ? " 有" + K.name : ""); });
+CORE.on("drawLevelNote", (v, d, mode) => { if (mode !== "run") return v; const K = d.split && ROUNDS.boss(true); return UI._levelNote(d).replace(/^.*撤离/, "过关") + (K ? " 有" + K.name : ""); });
 </script>
 <script>//invite.js
 /* ==================== 只有网页版才有：邀请链接、网页版的说明 ====================
@@ -17442,7 +18300,7 @@ const APP = {
     s.coins = Math.max(0, s.coins + g.pay.total - APP.spent(g));   // 用加减，玩到一半存档从网上更新了也不会盖掉
     if (g.p && g.p.used) s.items = GEAR.after(s.items, g.p.used);   // 用掉的道具
     s.ammo = AMMO.after(s.ammo, AMMO.diff(g));   // 剩下的子弹
-    s.rounds++; if (g.win) s.wins++; SPEC.prize(g);   // 赢了极限：碎片
+    s.rounds++; if (g.win) s.wins++; SPEC.prize(g);   // 赢了极限、破限：碎片
     SAVE.save();
   },
   // 商店：回傳 true 就是买到了
