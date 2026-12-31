@@ -634,8 +634,7 @@ body:not(.compact) .gunOpts .gunCell .formTag{top:16px;font-size:12px;line-heigh
 .touch .phone{display:block!important}
 .touch dl.phone{display:grid!important}
 .touch .card kbd{display:none}
-.touch #low{left:8px;right:8px;bottom:8px}   /* 手机的小地图在右上角（64–155 像素高），右边中间是按钮 */
-@media(max-height:480px) and (min-width:540px){.touch #low{right:140px}}
+.touch label.phone{display:flex!important}   /* 设置里只有手机才有的那几行 */
 /* 刘海、圆角、下面那条横线占掉多少；电脑和框里都是 0 */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
   --pad:max(clamp(12px,3.5vw,48px),var(--sl),var(--sr))}
@@ -661,9 +660,368 @@ input,textarea,#lobNum{-webkit-touch-callout:default}
 #homeTip ol{margin:0;padding-left:1.4em;max-width:520px;text-align:left;font-size:18px;line-height:1.5}
 #homeTip li{margin-bottom:6px}
 #homeTip p{max-width:520px;font-size:16px}
-/* 最小的手机横放（iPhone SE）：按钮和字差一点点碰到 */
-@media(max-height:480px) and (max-width:700px){.touch #help{left:52%}}
 @media(max-height:480px){.touch #poster{min-height:90px}}   /* 多了一排小按钮，开始画面也不用滚动 */
+.touch .fs,.touch #hudFull{display:none!important}   /* 一碰就全屏，不用按钮；关掉这个设置的人，暂停那里还有一颗 */
+
+/* ---------- 打的时候（94_pads.js、85_touch.js） ----------
+   #hud 至少 640 宽、328 高（86_wide.js）。按键放哪、多大都在 94_pads.js 的 base()，这里只管样子和不能按的那几样。改了跑 量.js，它会一颗一颗量 */
+#pads,#buyBox,#mapBtn,#buyBtn,#bagBtn,#bagFan{display:none}
+.stickSay{position:absolute;left:0;right:0;top:0;text-align:center;font-size:20px;line-height:112px;color:var(--ink)}
+/* 上面一条，由左到右：血、人质、小地图、第几波、金币、买、暂停 */
+.touch #hudLeft{left:8px;top:6px;flex-direction:row;gap:6px;align-items:center;height:38px}
+.touch #life{width:78px;height:28px}.touch #lifeNum{line-height:28px}
+.touch .mate{width:25px;height:28px;font-size:13px;line-height:20px}.touch .mate canvas{margin-top:4px}
+.touch #mates{gap:3px}
+.touch #holdHp{width:109px;min-width:0;height:28px;line-height:26px;padding:0 6px;gap:4px;font-size:13px}
+.touch #mapBtn{display:block;position:absolute;width:70px;height:46px;min-height:0;padding:0;background:none}
+.touch #goal{left:282px;right:206px;top:10px;height:30px;line-height:27px;max-width:none;transform:none;background:#231b20c0;font-size:17px;gap:8px;padding:0 6px}
+.touch #hud.hold #goal{font-size:15px;gap:5px;padding:0 4px}
+.touch #hudRight{display:block;left:0;right:0;top:0;bottom:0;pointer-events:none}
+.touch #hudRight .coin{position:absolute;right:110px;top:10px;margin:0;width:90px;height:30px;line-height:30px;padding:0;text-align:center}.touch #hudRight .coin b{font-size:18px}.touch #hudRight .coin i{width:12px;height:12px;margin-right:4px}
+.touch #buyBtn{display:block;position:absolute;width:46px;height:46px;min-height:0;padding:0;font-size:20px;background:var(--gold);color:var(--bar)}
+.touch #buyBtn.open{background:var(--ink)}
+.touch #pauseBtn{position:absolute;width:46px;height:46px}.touch #pauseBtn::after{inset:-4px -4px -4px 0}
+/* 「买」点开：一排，右上角 */
+.touch #buyBox:not([hidden]){display:flex;position:absolute;width:226px;justify-content:flex-end;gap:8px}
+#buyBox button{position:relative;width:70px;height:52px;min-height:0;padding:0;border:2px solid var(--gold);background:#231b20;color:var(--ink);touch-action:none}
+/* 上面那条下面：队友在左，新丧尸的牌子、救人提示在正中（几秒就没）。「买」或大地图开着时先让开 */
+.touch.multi #crew{position:absolute;left:0;top:46px;gap:2px;width:max-content}
+.touch .crew{height:18px;line-height:18px;font-size:13px;padding:0 4px;gap:4px}.touch .crew span{width:60px}.touch .crew .cbar{width:34px}.touch .crew em{width:26px}
+.touch #news{position:absolute;left:50%;top:52px;transform:translateX(-50%)}
+.touch #news div{gap:4px;height:28px;padding:0 6px 0 2px;font-size:14px}.touch #news canvas{width:24px;height:24px}
+.touch #help{left:50%;top:84px;bottom:auto;max-width:300px;font-size:15px;padding:3px 12px}
+.touch #hud.hush :is(#news,#help,#toast,#banner),.touch #hud.zoomed #crew{visibility:hidden}
+/* 换枪、道具：圆的 */
+.touch #pads{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+.pad{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pads button{position:absolute;width:64px;height:64px;min-height:0;padding:0;border:0;border-radius:50%;background:#231b20d9;color:var(--ink);opacity:1;touch-action:none}
+/* 外面一圈：等着 = 慢慢补满，开着 = 金色慢慢变短 */
+.pad .ring{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:radial-gradient(circle,#2b2227 0 64%,transparent 66%),conic-gradient(#cdbcb0 calc(var(--k,1)*360deg),#54454d 0)}
+.pad .pic{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;height:26px;align-items:center}
+.pad.big .pic{top:11px;height:28px}
+.pad em{position:absolute;left:0;right:0;bottom:2px;font-style:normal;font-size:14px;line-height:16px;text-align:center}
+.pad.big em{bottom:9px}
+.pad .pic b{position:absolute;left:0;right:0;top:0;text-align:center;font-size:22px;line-height:28px;font-weight:700;text-shadow:0 0 4px #231b20,0 0 4px #231b20}
+[data-pad=wheel] .pic canvas{width:46px;height:22px}
+.pad.poor{border-color:#6b5963!important}.pad.poor .pic{opacity:.45}.pad.poor em{color:#a5949b}
+/* 下面正中：手上这把枪和子弹（点它换弹） */
+.touch #low{display:contents}
+.touch #tools{display:none}
+.touch #arms{position:absolute;width:100px;height:46px;flex-wrap:nowrap;gap:0;background:#231b20d9;outline:2px solid #cdbcb0;outline-offset:-2px;pointer-events:auto;touch-action:none}
+.touch .slot{width:46px;height:46px;border:0;background:none;padding:0}.touch .slot:not(.on){display:none}.touch .slot canvas{left:4px;bottom:12px;width:42px;height:21px}
+.touch #ammo{width:54px;height:46px;line-height:22px;padding:1px 6px 0 2px;background:none;text-align:right}
+.touch #ammoNum{display:block;font-size:19px}.touch #ammo.reload #ammoNum{font-size:16px}.touch #ammoMax{display:block;font-size:13px;line-height:13px}.touch #ammoBar{height:5px;margin-top:3px}
+.touch #padBag{display:none}
+/* 「道具」和弹出来的那几样（94_pads_bag.js）。外圈 = 能力：等着慢慢补满，开着是金色 */
+.touch #bagBtn{display:block;position:absolute;width:60px;height:60px;min-height:0;padding:0;border:0;border-radius:50%;background:#231b20d9;color:var(--ink);touch-action:none}
+#bagBtn .pic{top:8px;height:26px}#bagBtn .pic canvas{width:26px;height:26px}#bagBtn em{bottom:8px}
+#bagBtn.hot .ring{background:radial-gradient(circle,#2b2227 0 64%,transparent 66%),conic-gradient(#ffd45e calc(var(--k,1)*360deg),#54454d 0)}
+#bagBtn.open .ring{background:radial-gradient(circle,#5b4a1c 0 64%,transparent 66%),conic-gradient(#ffd45e 360deg,#ffd45e 0)}
+.touch #bagFan:not([hidden]){display:block;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+#bagFan button{position:absolute;min-height:0;padding:0;border:2px solid #cdbcb0;border-radius:50%;background:#231b20ed;color:var(--ink);pointer-events:auto;touch-action:none}
+#bagFan button[hidden]{display:none}
+#bagFan span{position:absolute;left:0;right:0;top:4px;height:26px;display:flex;justify-content:center;align-items:center}#bagFan canvas{width:24px;height:24px}
+#bagFan b{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:14px;line-height:15px;font-weight:400}
+#bagFan .wait span,#bagFan .none span{opacity:.3}#bagFan .none{border-color:#54454d;color:#8b7a82}
+.touch #toast{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);max-width:calc(100% - 370px);padding:3px 12px;font-size:15px;text-align:center;white-space:normal}
+/* 按下去马上变亮 */
+#buyBox button.on,#pads button.on,.touch #arms.on,.touch #buyBtn.on,#bagFan button.on,.touch #bagBtn.on{background:var(--red);border-color:#fff}#pads button.on .ring{background:var(--red)}#bagFan button.on{transform:scale(1.15)}
+
+/* ---------- 调整按键（94_pads_edit.js） ---------- */
+#padEdit{position:absolute;left:0;top:0;right:0;bottom:0;z-index:30;background:#3b2e35;touch-action:none;white-space:nowrap}
+#peArea{position:absolute;left:var(--sl);top:var(--st);right:var(--sr);bottom:var(--sb);background:#2b2227}
+.peStill{position:absolute;background:var(--bar);color:#a5949b;font-size:14px;text-align:center;overflow:hidden}
+.pePad{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #cdbcb0;background:#231b2099;color:var(--ink);font-size:13px;line-height:1.2;touch-action:none}
+.pePad.sel{border-color:var(--gold);background:#5b4a1c;z-index:1}
+.pePad.bad{border-color:#ff6a5e;background:#7a2a26}
+.peFan{position:absolute;border:2px dashed var(--gold);border-radius:50%;opacity:.7;pointer-events:none}
+#peBar{position:absolute;top:56px;margin-left:-150px;width:300px;padding:6px 10px 8px;background:var(--lift);display:flex;flex-direction:column;gap:6px;z-index:2}
+#peBar.away{visibility:hidden}
+#peSay{font-size:15px;line-height:24px;text-align:center;touch-action:none}
+.peRow{display:flex;align-items:center;gap:8px}.peRow span{width:48px;font-size:17px}.peRow b{width:64px;text-align:center;font-size:18px}
+.peRow button{flex:1;min-height:44px;padding:0;font-size:20px;background:var(--ground)}.peRow button.go{background:var(--red);font-size:20px;min-height:44px}.peRow #peAll{font-size:17px}
+#peGo{margin-left:auto;min-height:44px;padding:0 18px;font-size:17px}#peWhy{flex:1;color:var(--gold);font-size:13px;line-height:1.2;text-align:right}
+
+/* ==================== 手机的选单（94_phone_menu.js）：打以外的每个画面 ====================
+   全部写在 .touch 里面，电脑不受影响。手机永远是横的（phone/86_wide.js），宽至少 640；平板也照手机横放排，再整个放大。
+   横放的做法：标题、分类、返回、主要按钮合成上面一条，下面全部给内容。改了要跑 node src/feat/phone_menu/test.js */
+
+/* ---------- 手机和平板 ---------- */
+/* 按下去马上有反应 */
+.touch button:not(:disabled):active{filter:brightness(1.35)}
+.touch .opt:not(:disabled):active,.touch .gunCell:active,.touch .gup:active{filter:brightness(1.2)}
+.touch .card:active{filter:brightness(.88)}
+/* 手指按的至少 44 高 */
+.touch .cbBtn,.touch .gbBtn,.touch .modes.tall button{height:auto;min-height:44px}
+.touch .gbBtn{padding:0 12px;font-size:16px}.touch .gbBtn::after{display:none}
+.touch .attBtn button{height:44px}
+.touch .screen .scroll{overflow-x:hidden}   /* 上下滑的清单不会左右晃 */
+/* 升级那一行太挤时，只缩「一秒几发」那种小字 */
+.touch .gup .gRow>*,.touch .gup .gBit>*{flex:none}.touch .gup .gBit{flex:0 1 auto;min-width:0}.touch .gup .gBit .u{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.touch .seat .kick{white-space:nowrap}
+.touch .charSay,.touch .lvSay,.touch .modeSay{text-wrap:pretty}
+/* 还有东西没露出来的那一边慢慢变淡（94_phone_menu.js 看滑到哪里）。上下的画在外面那层，不用遮罩，里面跑到上面那条的按钮才不会被切掉 */
+.touch .moreD::after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:1;height:30px;pointer-events:none;background:linear-gradient(#231b2000,#231b20)}
+.touch .screen.moreD:not(.veil)::after{display:none}
+.touch .screen.moreD>.bar:last-child{position:relative}
+.touch .screen.moreD>.bar:last-child::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:30px;pointer-events:none;background:linear-gradient(#231b2000,#231b20)}
+.touch .moreR{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),#0000)}
+.touch .moreL{-webkit-mask-image:linear-gradient(90deg,#0000,#000 40px);mask-image:linear-gradient(90deg,#0000,#000 40px)}
+.touch .moreL.moreR{-webkit-mask-image:linear-gradient(90deg,#0000,#000 40px calc(100% - 40px),#0000);mask-image:linear-gradient(90deg,#0000,#000 40px calc(100% - 40px),#0000)}
+.touch .typing{padding-bottom:60vh!important}   /* 打字时要滑得上去 */
+.lvSay,.lvPay{display:none}
+
+/* ---------- 手机横放 ---------- */
+@media(max-height:480px) and (min-width:540px){
+  .touch{--pl:max(12px,var(--sl));--pr:max(12px,var(--sr));--top:52px}
+  .touch .screen>.scroll,.touch #gunBook>.scroll,.touch #charBook>.scroll,.touch #logPage>.scroll{padding:8px var(--pr) calc(8px + var(--sb)) var(--pl)}
+  .touch .veil{padding:8px var(--pr) 8px var(--pl)}
+  .touch .screen.moreD:not(.veil)::after{display:block}.touch .screen.moreD>.bar:last-child::before{display:none}
+  /* 上面一条：返回在最左、主要按钮在最右 */
+  .touch .screen>.bar,.touch #logPage>.bar{padding:4px var(--pr) 4px var(--pl);gap:8px;min-height:var(--top);background:var(--ground)}
+  .touch .screen>.bar button{min-height:44px;padding:0 16px;font-size:17px;white-space:nowrap}
+  .touch .screen>.bar .go{font-size:20px;padding:0 18px}
+  .touch .screen>.bar:last-child{border-bottom:0}
+  .touch .bar h2{font-size:24px;white-space:nowrap}
+  .touch .bar .coin{font-size:14px}.touch .bar .coin b{font-size:19px}
+
+  /* 开始画面：左边名字，右边按钮，下面海报 */
+  .touch #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(48px,1fr);gap:0 20px}
+  .touch #menu #menuTop{grid-column:1;grid-row:1;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;gap:8px;padding:10px 0 0 var(--pl)}
+  .touch #menu h1{font-size:44px}
+  .touch #menuTop p{font-size:14px;line-height:1.4}
+  .touch #menu #me{padding:4px 4px 4px 8px}
+  .touch #menu #meEdit{min-height:44px;font-size:16px}
+  .touch #menu #menuEnd{grid-column:2;grid-row:1;padding:10px var(--pr) 0 0;gap:6px}
+  .touch #menuEnd .row:not(#phoneLine){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .touch #menuEnd .row:not(#phoneLine) button{min-height:48px;padding:0 4px;font-size:17px;white-space:nowrap}
+  .touch #menuEnd .row:not(#phoneLine) .go{grid-column:1/-1;min-height:52px;font-size:22px}
+  .touch #menuEnd [data-act=keys]{order:1}.touch #menuEnd [data-act=chars],.touch #menuEnd [data-act=guns],.touch #menuEnd [data-act=guide]{order:2}
+  .touch #menuEnd .soft{font-size:14px;line-height:1.4}
+  .touch #menu #poster{grid-column:1/-1;grid-row:2;height:100%;min-height:48px}
+
+  /* 选地图：玩法在上面那一条，角色和难度左右，地图左右滑，下面选枪 */
+  .touch #pick>.bar{order:-1}
+  .touch #pick>.bar .go{width:80px;padding:0}
+  .touch #pickSum{display:block;visibility:hidden}
+  .touch #pick>.scroll{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;align-content:start}
+  .touch .pickTop,.touch #pickSide{display:contents}
+  .touch .modes{flex-flow:row nowrap;align-items:center;gap:6px}
+  .touch .modes button{flex:none;height:44px;font-size:17px;padding:0 14px}
+  .touch .modes.tall{position:absolute;top:4px;z-index:2;left:calc(var(--pl) + 80px);right:calc(var(--pr) + 96px)}
+  .touch .modes.tall button{background:var(--lift)}.touch .modes.tall button[aria-pressed=true]{background:var(--ink)}
+  .touch .modes h2,.touch #blockMap h2{display:none}
+  .touch .modeSay{flex:1;font-size:14px;line-height:1.3}
+  .touch #pick #blockChar{position:static;grid-column:1;display:flex;flex-wrap:wrap;gap:0 12px;align-content:flex-start}
+  .touch .charHead{display:contents}
+  .touch #pick #optChar{width:100%}
+  .touch .charHead .charSay,.touch #lobHead .charSay{order:1;width:100%;margin-top:4px;font-size:14px}.touch .say1{display:none}
+  .touch #pick #blockChar{grid-row:1}.touch #pick #blockLevel{grid-column:2;grid-row:1}.touch #blockMap{grid-column:1/-1;grid-row:2}.touch #pick #optGun{grid-column:1/-1;grid-row:3}
+  .touch .block h2{font-size:18px;line-height:44px;margin:0}
+  /* 角色、难度、地图的小格（大厅也用） */
+  .touch .opt{border-width:3px}.touch .opt b{white-space:nowrap}
+  .touch #optChar,.touch #lobChar{gap:6px;grid-template-columns:repeat(var(--cSmall,5),minmax(0,1fr))}
+  .touch #optChar canvas,.touch #lobChar canvas{width:48px;margin:0 auto}
+  .touch #optChar b,.touch #lobChar b{font-size:20px;line-height:22px}.touch #optChar span,.touch #lobChar span{padding:1px 0 3px;line-height:1.2}
+  .touch #optChar small,.touch #lobChar small,.touch #optLevel small,.touch #lobLevel small{display:none}
+  .touch #optLevel,.touch #lobLevel{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .touch #optLevel.few,.touch #lobLevel.few{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .touch #optLevel .opt span,.touch #lobLevel .opt span{padding:1px 0 3px;min-height:46px;display:flex;flex-direction:column;justify-content:center}.touch .lvPay:empty{display:none!important}
+  .touch #optLevel .opt b,.touch #lobLevel .opt b{font-size:20px}
+  .touch .lvPay{display:block;font-style:normal;font-size:14px;color:var(--gold)}.touch [aria-pressed=true] .lvPay{color:#7a4f00}
+  .touch .lvSay{display:block;margin-top:4px;font-size:14px;line-height:1.3;color:var(--soft)}
+  .touch #optMap,.touch #lobMap{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin:0}
+  .touch #optMap .opt,.touch #lobMap .opt{flex:0 0 196px;flex-direction:row;align-items:center;text-align:left}
+  .touch #optMap canvas{width:76px;height:53px;margin:0}
+  .touch #optMap span,.touch #lobMap span{padding:2px 8px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+  .touch #optMap b,.touch #lobMap b{font-size:20px}.touch #optMap small,.touch #lobMap small{font-size:13px;line-height:1.25}
+  /* 选枪 */
+  .touch .gunTitle{margin:0;flex-wrap:nowrap}.touch .gunNow{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .touch #optGun .gunGrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .touch .gunOpts .gunHint{margin:2px 0 4px;font-size:14px}.touch .gunSay{min-height:0;margin-top:4px}
+
+  /* 商店：左边一直条是分类，上面一条是返回、金币、去选地图 */
+  .touch #shop{display:grid;grid-template-columns:calc(var(--pl) + 76px) minmax(0,1fr) auto auto auto auto;grid-template-rows:var(--top) auto minmax(0,1fr);background:linear-gradient(#3b2e35 0 0) 0 0/100% 52px no-repeat #231b20}
+  .touch #shop>.bar{display:contents}
+  .touch #shop>.bar>*{grid-row:1;align-self:center;margin:0 0 0 8px}
+  .touch #shop h2{display:none}
+  .touch #shop [data-act=menu]{grid-column:1;margin:0 0 0 var(--pl);padding:0}
+  .touch #shopMsg{grid-column:2;font-size:16px;line-height:1.2;text-align:left}
+  .touch #shop .shard{grid-column:3}.touch #shop .coin:not(.shard){grid-column:4}.touch #shop .go{grid-column:6;margin-right:var(--pr)}
+  .touch #shopTabs{grid-column:1;grid-row:2/4;flex-direction:column;gap:4px;padding:6px 0 calc(6px + var(--sb)) var(--pl);overflow:hidden auto}
+  .touch #shopTabs button{flex:1 1 43px;min-height:43px;padding:0;font-size:17px}
+  .touch #gunTabs{grid-column:2/-1;grid-row:2;padding:0 var(--pr) 0 12px}
+  .touch #shop>#shopList{grid-column:2/-1;grid-row:3;padding-left:12px}
+  .touch #shopList .gunHint{margin:0 0 6px;font-size:14px}
+  .touch .gunCell{padding:4px 0}.touch .gunList .gunGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  /* 一把枪：左边它的样子和「升级、配件」（跟着滑），右边升级或配件 */
+  .touch .gunPage{display:grid;grid-template-columns:156px minmax(0,1fr);gap:0 12px;align-items:start}
+  .touch .gunPage>*,.touch .gunPage .part{grid-column:2}
+  .touch .gunPage .mine{display:contents}
+  .touch .gunPage .gunHead{grid-column:1;grid-row:1/6;align-self:start;position:sticky;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:0;height:128px;margin:0}
+  .touch .gunPage .gunHead canvas{width:96px;height:48px}
+  .touch .gunPage .gunHead b{font-size:22px}.touch .gunPage .gunHead small,.touch .gunHead .formTag{font-size:14px;line-height:1.3}
+  .touch .gunPage .parts{grid-column:1;grid-row:1/6;align-self:start;position:sticky;top:130px;margin:130px 0 0;display:flex}
+  .touch .gunPage .parts button{flex:1;min-width:0;height:44px}
+  .touch .gunPage .gNews{grid-column:1;grid-row:1/6;align-self:start;position:sticky;top:182px;margin:182px 0 0;font-size:14px;line-height:1.35}
+  .touch .gunPage .part{max-width:none;margin:0;width:100%}
+  .touch .gunPage[data-part=up] [data-p=att],.touch .gunPage[data-part=att] [data-p=up]{display:none}
+  .touch .gup{min-height:62px;padding:4px 9px 6px;gap:1px}
+  .touch .gup .n,.touch .gup .p,.touch .gup .v{font-size:17px}.touch .gup .plus{font-size:14px}
+  .touch .ammoBox{margin-top:6px}
+  .touch .gbSay p{font-size:15px;line-height:1.4}.touch .gbSay b{line-height:21px}
+  .touch .gunPage .part .gbSay{margin:8px 0 0}
+  /* 破级：字在左，图和按钮在右 */
+  .touch .formUp:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 188px;gap:2px 12px;padding:6px 10px;margin-bottom:8px;align-items:center}
+  .touch .formUp>*{grid-column:1}.touch .formUp p{font-size:14px;line-height:1.35}.touch .formUp .formT{font-size:19px}
+  .touch .formPics{grid-column:2;grid-row:1/4;gap:6px;font-size:18px;justify-content:center}.touch .formPics canvas{width:76px;height:38px}
+  .touch .formBuy{grid-column:2;grid-row:4/9;padding:6px 8px;font-size:18px;min-height:52px}
+  .touch .atts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .touch .fits{margin-bottom:6px}.touch .fitNum{font-size:14px}
+  /* 角色、人质、炮台、道具：小图和名字一行，升级两个一排 */
+  .touch .gun{grid-template-columns:minmax(0,1fr);gap:2px;padding:2px 0;border:0}
+  .touch .gun .gunHead{grid-template-columns:72px 1fr;gap:0 10px}.touch .gun .gunHead canvas{width:72px;height:36px}
+  .touch .gun .gunHead>div{display:flex;align-items:baseline;gap:12px}.touch .gun .gunHead b{font-size:22px;white-space:nowrap}
+  .touch .gears{gap:6px}
+  .touch .gears .gNews{font-size:14px;line-height:20px;min-height:20px}
+  .touch .gup .w{width:58px}
+  .touch .rowTabs{max-width:none;margin-bottom:0}
+  .touch .gun[data-tab=item]{grid-template-columns:minmax(0,1fr) auto;padding:8px 0;border-bottom:2px solid var(--ground)}
+  .touch .gun[data-tab=item] .gunHead>div{display:block}
+  .touch .gun[data-tab=item] .base{flex-flow:row-reverse nowrap;gap:14px;font-size:15px}
+
+  /* 三本图鉴、设置 */
+  .touch #guide,.touch #keys{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:var(--top) minmax(0,1fr)}
+  .touch #guide>.bar:last-child,.touch #keys>.bar:last-child{grid-column:1;grid-row:1;padding-right:0}
+  .touch #guide>.bar.top,.touch #keys>.bar.top{grid-column:2;grid-row:1;padding-left:16px}
+  .touch #guide>.scroll,.touch #keys>.scroll{grid-column:1/-1;grid-row:2}
+  .touch #guide .bar.top .soft{flex:1;font-size:15px}
+  .touch #guide .bar .go,.touch #keys .bar .go{background:var(--lift);font-size:17px}
+  .touch #guideList{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}
+  .touch .zom{grid-template-columns:52px minmax(0,1fr);gap:6px;padding:0}
+  .touch .zom canvas{width:52px;height:52px}
+  .touch .zom h3{font-size:19px;white-space:nowrap}.touch .zom h3 .coin{font-size:13px}.touch .zom h3 .coin b{font-size:14px}
+  .touch .zom p{font-size:14px;line-height:1.35}
+  .touch .zom .stat{grid-template-columns:28px 1fr 38px;gap:6px;line-height:1.2}
+  .touch #gunBook,.touch #charBook{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--top) minmax(0,1fr)}
+  .touch #gunBook>.bar,.touch #charBook>.bar{padding:4px var(--pr) 4px var(--pl);gap:16px;background:var(--ground);justify-content:flex-start}
+  .touch #gunBookX,.touch #charBookX{order:-1;min-height:44px;padding:0 16px;font-size:17px}
+  .touch #gunBook{grid-template-rows:var(--top) auto minmax(0,1fr)}
+  .touch #gunBookJump{padding:0 var(--pr) 0 var(--pl)}
+  .touch .one .gbSide{max-width:none}
+  .touch .gbOne:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4px 24px;padding:8px 12px;align-content:start}
+  .touch .gbOne>*{grid-column:1}.touch .gbOne>.gbForms{grid-column:2;grid-row:1/9;gap:4px}.touch .gbForm{padding:2px 6px}
+  .touch .gbHead h4{font-size:22px}.touch .gbHead canvas{width:88px;height:44px}
+  .touch #charBookList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .touch .cbOne{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:8px 10px;align-content:start}
+  .touch .cbOne .cbSay{grid-column:1/-1;grid-row:auto;gap:4px}
+  .touch .cbHead canvas{width:60px;height:40px;margin-left:-8px}.touch .cbHead h3{font-size:22px}
+  .touch .cbBars{font-size:14px;line-height:1.25;gap:2px 6px;grid-template-columns:30px minmax(0,1fr) 44px}
+  .touch .cbSay p{font-size:14px;line-height:1.4}.touch .cbSay p b{display:inline;margin-right:8px}
+  .touch #setAll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-content:start}
+  .touch #optList{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;margin:0}
+  .touch .optRow{min-height:48px;padding:2px 12px;gap:10px}
+  .touch #saveCode,.touch #logBox{margin:0;max-width:none}
+  .touch #saveCode h2,.touch #logBox h2{font-size:20px;margin:0 0 4px}
+  .touch #saveCode{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-content:start}
+  .touch #saveCode h2,.touch #scMsg,.touch #saveCode .scRow:nth-of-type(2){grid-column:1/-1}
+  .touch #scText{height:94px}.touch #saveCode .scRow{margin:0}.touch #saveCode .scRow:nth-of-type(1){flex-direction:column;gap:6px}
+  .touch #saveCode .scRow button{min-height:44px;font-size:16px;padding:0 14px}
+  .touch #saveCode .scRow span{font-size:14px}
+  .touch #logBox p{font-size:14px;line-height:1.4;margin-bottom:6px}.touch .logRow button{min-height:44px;font-size:16px;padding:0 14px}
+  .touch #logPage{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:var(--top) minmax(0,1fr)}
+  .touch #logPage>.bar.top{grid-column:1;grid-row:1;padding-right:0}.touch #logPage>.bar:last-child{grid-column:2;grid-row:1;flex-wrap:nowrap;border:0;padding-left:8px}.touch #logPage>.scroll{grid-column:1/-1}
+  .touch #logPage .bar button,.touch #logGo{min-height:44px;font-size:16px;padding:0 14px;white-space:nowrap}
+  .touch #logSay{font-size:14px;max-width:none}.touch #logText{flex-basis:120px}
+
+  /* 多人 */
+  .touch #lobby{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto var(--pr);grid-template-rows:var(--top) auto minmax(0,1fr);background:linear-gradient(#3b2e35 0 0) 0 0/100% 52px no-repeat #231b20}
+  .touch #lobby>.bar{display:contents}
+  .touch #lobby>.bar>*{grid-row:1;align-self:center;margin:0 0 0 8px}
+  .touch #lobby>.bar h2{display:none}
+  .touch #lobby>.bar #lobBack{grid-column:1;margin-left:var(--pl)}
+  .touch #lobby>.bar .coin{grid-column:2;margin-left:20px}
+  .touch #lobWait{grid-column:3;font-size:16px;line-height:1.2;text-align:right}
+  .touch #lobby>.bar [data-act=shop]{grid-column:4}
+  .touch #lobby>.bar [data-act=ready],.touch #lobby>.bar [data-act=begin]{grid-column:6}
+  .touch #lobMsg{grid-column:1/-1;grid-row:2;min-height:0;font-size:16px;line-height:1.3;padding:4px var(--pr) 0 var(--pl)}
+  .touch #lobMsg:empty{display:none}
+  .touch #lobby>.scroll{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;align-content:start}
+  .touch #lobOut,.touch #lobRoom,.touch #lobHow{grid-column:1}
+  .touch #lobOut{gap:10px}.touch #lobOut .go{width:100%;min-height:48px}
+  .touch #lobJoin{flex-wrap:nowrap;gap:8px;width:100%}.touch #lobJoin label{flex:1;font-size:15px;line-height:1.3}
+  .touch #lobby #lobCode{width:112px;height:48px;font-size:28px}.touch #lobIn{padding:0 16px}
+  .touch #lobRoom{grid-template-columns:minmax(0,1fr);grid-row:1;gap:6px}
+  .touch #lobTop{height:48px}.touch #lobTop span{font-size:13px;line-height:14px}.touch #lobNum{font-size:36px;line-height:34px}
+  .touch #lobTop{grid-row:1;grid-column:1}.touch #lobShare{grid-row:1;grid-column:1;justify-self:end;align-self:start;display:flex;flex-direction:column;align-items:flex-end;max-width:calc(100% - 100px)}
+  .touch #lobCopy{min-height:44px;font-size:16px;padding:0 14px}.touch #lobShare small{font-size:13px;line-height:1.25;color:var(--gold)}.touch #lobby #lobUrl{width:100%;height:44px;font-size:16px}
+  .touch #lobHow{font-size:14px;line-height:1.4;color:var(--soft)}
+  .touch #lobSeats{gap:6px}
+  .touch .seat{min-height:56px;padding:2px 6px 2px 8px;gap:6px}.touch .seat canvas{display:none}   /* 位置留给名字；角色写在下面那行 */
+  .touch .seat b{font-size:16px;gap:5px}.touch .seat small{font-size:13px;line-height:1.25;display:block}
+  .touch .seat .kick{padding:0 9px;margin-left:4px;font-size:15px}
+  .touch #lobby .block:not(#lobGame){display:contents}
+  .touch #lobHead{grid-column:1;margin:0;gap:0 10px;flex-wrap:wrap}.touch #lobChar{grid-column:1}
+  .touch #lobMine{flex:1;gap:8px;font-size:15px}.touch #lobby #lobName{flex:1;width:60px;height:44px;font-size:17px;padding:0 8px}
+  .touch #lobGun{grid-column:2;grid-row:4/9;margin:0}.touch #lobRoom[hidden]~.block #lobGun{grid-row:1/9}
+  .touch #lobby #lobGame{grid-column:2;grid-row:1/4}
+  .touch #lobGame>h2{display:none}
+  .touch #lobby .modes{margin-bottom:8px}.touch #lobby .modeSay{display:none}
+  .touch #lobMap .opt{flex-basis:150px;min-height:58px}.touch #lobMap{margin-bottom:8px}
+  .touch #lobGun .gunGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+  /* 取名字：格子和「好了」同一行，放最上面，键盘出来也看得到 */
+  .touch #name{display:grid;grid-template-columns:minmax(0,300px) auto;gap:6px 12px;justify-content:center;align-content:start;text-align:left}
+  .touch #name>*{grid-column:1/-1}
+  .touch #name h2{font-size:24px}.touch #name p{font-size:15px}
+  .touch #name #nameIn{grid-column:1;grid-row:2;width:100%;height:52px;font-size:22px}
+  .touch #name .row{grid-column:2;grid-row:2;flex-wrap:nowrap;gap:12px}.touch #name .row button{min-height:52px;font-size:18px;padding:0 20px}
+  .touch #nameMsg{min-height:0}
+
+  /* 选卡、暂停、结算：不用滑就看得完 */
+  .touch #cards h2,.touch #pause h2{font-size:30px}
+  .touch #cards>.soft{font-size:14px;line-height:1.2}
+  .touch #cardList{gap:14px;grid-template-columns:repeat(3,minmax(0,250px))}
+  .touch .card{min-height:min(170px,50vh);padding:10px;gap:8px}.touch .card b{font-size:32px}
+  .touch #pause{flex-wrap:nowrap;gap:0 40px;justify-content:center}
+  .touch #pauseMain{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(400px,60%)}
+  .touch #pauseMain>*{grid-column:1/-1}.touch #pauseMain button{min-height:46px;padding:0 8px}.touch #pauseMain .go{min-height:54px}
+  .touch #pauseMain [data-act=quit]{margin-top:18px;min-height:44px;font-size:16px}
+  .touch #pauseMain>:is(#bigFull,#muteBtn){grid-column:auto}.touch #pauseMain>#bigFull[hidden]+#muteBtn{grid-column:1/-1}
+  .touch .pair{gap:8px}.touch #bigFull{font-size:18px}
+  .touch #pause .keys{font-size:14px;line-height:1.4;gap:8px 12px;max-width:340px}.touch #pause .keys dt{white-space:nowrap}
+  .touch #over{display:grid;grid-template-columns:repeat(2,minmax(0,auto));grid-auto-rows:auto;gap:4px 48px;justify-content:center;align-content:safe center;align-items:center}
+  .touch #over h2{grid-column:1;font-size:40px}.touch #overInfo{grid-column:1;font-size:16px}.touch #overCrew{grid-column:1;flex-direction:column;align-items:center;gap:0;font-size:15px}
+  .touch #pay{grid-column:2;grid-row:1/4;font-size:15px;line-height:1.35;gap:1px 32px}.touch #pay .sum{font-size:20px;margin-top:2px;padding-top:2px}
+  .touch #over .logErr,.touch #over .row{grid-column:1/-1}
+  .touch #over .row{position:sticky;bottom:0;gap:12px;margin-top:8px;flex-wrap:nowrap}.touch #over .row button{min-height:48px;padding:0 24px}.touch #over .row .go{min-height:52px}
+}
+@media(max-height:480px) and (min-width:720px){   /* 宽一点的横放：一条升级排成一行，配件的按钮在右边 */
+  .touch .gups:not(.specUps) .gup{display:grid;grid-template-columns:minmax(0,1fr) auto 100px;gap:0 10px;align-items:center;min-height:52px;padding:3px 9px 5px}
+  .touch .gups:not(.specUps) .gup .gRow{display:contents}
+  .touch .gups:not(.specUps) .gup .gBit{grid-row:1}.touch .gups:not(.specUps) .gup .p{grid-column:3;grid-row:1;text-align:right}
+  .touch .gups:not(.specUps) .gup .l{grid-column:1/3;grid-row:2}.touch .gups:not(.specUps) .gup .top{grid-column:3;grid-row:2;text-align:right;line-height:1.2;font-size:13px}
+  .touch .att{display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:1px 6px;padding:4px 6px;align-content:center}
+  .touch .att>*{grid-column:1}.touch .fx{font-size:13px;gap:4px}
+  .touch .att .attBtn{grid-column:2;grid-row:1/6;flex-direction:column;justify-content:center;gap:6px;margin:0}
+  .touch .att .attBtn button{flex:none;width:100%;font-size:15px}
+}
+@media(max-height:480px) and (min-width:540px) and (max-width:719px){   /* 小手机横放 */
+  .touch .modes.tall .modeSay{display:none}
+  .touch #optLevel,.touch #lobLevel{gap:4px}.touch #optLevel .opt b,.touch #lobLevel .opt b{font-size:18px}
+  .touch #optGun .gunGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.touch .gunList .gunGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.touch #lobGun .gunGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .touch .gears{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .touch .gup.gear{padding:4px 7px 6px}.touch .gup.gear .gBit{gap:5px}.touch .gup.gear .n,.touch .gup.gear .p{font-size:16px}.touch .gup.gear .v{font-size:15px}.touch .gup.gear .w{width:auto;min-width:44px}.touch .gup.gear .top,.touch .gup.gear .w{font-size:13px}
+  .touch .formUp:not([hidden]){grid-template-columns:minmax(0,1fr) 140px}.touch .formPics{grid-row:1/3}.touch .formPics canvas{width:56px;height:28px}
+  .touch .formBuy{grid-column:1/-1;grid-row:3;min-height:46px}.touch .formUp>:not(.formT,.formPics,.formD,.formBuy){grid-column:1/-1}
+  .touch #guideList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .touch .seat.ask .kick{padding:0 4px;margin:0}
+  .touch #pauseMain{width:52%}
+}
+
+@media(max-height:480px) and (min-width:720px) and (max-width:799px){.touch #guideList{grid-template-columns:repeat(2,minmax(0,1fr))}.touch .att{grid-template-columns:minmax(0,1fr) 61px;padding:4px}.touch .att .attBtn button{font-size:14px;padding:0}}
+
+@media(max-height:480px) and (min-width:900px){.touch .gbOne:not([hidden]){grid-template-columns:minmax(0,1fr)}.touch .gbOne>.gbForms{grid-column:1;grid-row:auto}.touch #gunBookList{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:8px}}   /* 武器图鉴：格子在左、说明在右 */
 /* 只有网页版：邀请链接 */
 #lobShare{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 #lobShare small{color:var(--gold);font-size:16px}
@@ -10203,9 +10561,10 @@ const DRAW = {
     k = Math.max(0, k); let x = clamp(px + dx * k, L, R), y = clamp(py + dy * k, T, B);
     for (const q of D._pts) if (Math.abs(q.x - x) < 100 && Math.abs(q.y - y) < 52) { if (q.y > view.h / 2) y = q.y - 56; else y = q.y + 56; }
     if (small) for (let t = 0; t < 4; t++) for (const q of D._pts) if (Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 40) y = q.y + (q.y > view.h / 2 ? -42 : 42);   // 队友多，多让几次
-    if (CONFIG.features.minimap) {   // 不要盖在小地图上（电脑在右下角，手机在右上角）
-      const { w: mw, h: mh, top: touch } = LIGHT.box ? LIGHT.box(g.map, view) : { w: 190, h: 140 };
-      if (x > view.w - mw - 36) { if (touch) y = Math.max(y, 64 + mh + 30); else y = Math.min(y, view.h - mh - 46); }
+    const off = CORE.ask("drawDodge", null, x, y, px, py, view, g); if (off) { x = off.x; y = off.y; }   // 手机：让开小地图、摇杆和按钮（src/feat/phone）
+    else if (CONFIG.features.minimap) {   // 不要盖在小地图上（右下角）
+      const { w: mw, h: mh } = LIGHT.box ? LIGHT.box(g.map, view) : { w: 190, h: 140 };
+      if (x > view.w - mw - 36) y = Math.min(y, view.h - mh - 46);
     }
     D._pts.push({ x, y }); const a = Math.atan2(dy, dx), d = way || Math.hypot(o.x - g.p.x, o.y - g.p.y);
     const s = small ? 0.62 : clamp(1.35 - d / 2600, 0.8, 1.2), j = Math.sin(D._t * 5) * 3; cx.save(); cx.translate(x, y);   // 越近箭头越大
@@ -12735,10 +13094,10 @@ const FIND = {
     let x = X, y = Y - h.r * S - 22; const u = see ? 1 : .85 + .3 * k;
     cx.save(); cx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0); cx.globalAlpha = al; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineJoin = "round"; cx.lineCap = "round";
     if (!see) {
-      const touch = typeof INPUT !== "undefined" && INPUT.isTouch, L = 34, R = view.w - 34, T = Math.min(96, view.h * .2), B = view.h - Math.min(100, view.h * .2), dx = Math.cos(a), dy = Math.sin(a); let q = 1e9;
+      const L = 34, R = view.w - 34, T = Math.min(96, view.h * .2), B = view.h - Math.min(100, view.h * .2), dx = Math.cos(a), dy = Math.sin(a); let q = 1e9;
       if (dx) q = Math.min(q, ((dx < 0 ? L : R) - px) / dx); if (dy) q = Math.min(q, ((dy < 0 ? T : B) - py) / dy); q = Math.max(0, q); x = clamp(px + dx * q, L, R); y = clamp(py + dy * q, T, B);
-      if (CONFIG.features.minimap) { const b = LIGHT.box(g.map, view); if (x > b.x - 40) { if (touch) y = Math.max(y, b.y + b.h + 34); else y = Math.min(y, b.y - 40); } }
-      if (touch && x > view.w - 150 && y > view.h / 2 - 90 && y < view.h / 2 + 150) x = view.w - 150;   // 让开手机右边的按钮
+      const off = CORE.ask("drawDodge", null, x, y, px, py, view, g); if (off) { x = off.x; y = off.y; }   // 手机：让开小地图、摇杆和按钮
+      else if (CONFIG.features.minimap) { const b = LIGHT.box(g.map, view); if (x > b.x - 40) y = Math.min(y, b.y - 40); }
       for (const o of D._pts || []) if (Math.abs(o.x - x) < 80 && Math.abs(o.y - y) < 44) y = o.y + (o.y > view.h / 2 ? -50 : 50);   // 让开队友的箭头
       for (let i = 0; i < 3; i++) {
         const w = (c.t * 1.3 + i / 3) % 1; cx.globalAlpha = al * Math.sin(Math.PI * w); cx.beginPath(); cx.arc(x, y, (7 + 19 * w) * u, a + Math.PI - .75, a + Math.PI + .75);
@@ -12855,7 +13214,7 @@ CORE.on("drawNews", (e, g) => { if (e.k === "goalLow") UI._say(CONFIG.hold.goal.
 /* ==================== 最后剩很少只：红色小箭头指向看不见的僵尸 ==================== */
 CLEAR.arrows = function (cx, g, view) {
   if (!CLEAR.few(g) || g.over) return;
-  const D = DRAW, touch = typeof INPUT !== "undefined" && INPUT.isTouch, X = o => (o.x - view.cam.x) * view.S, Y = o => (o.y - view.cam.y) * view.S, px = X(g.p), py = Y(g.p);
+  const D = DRAW, X = o => (o.x - view.cam.x) * view.S, Y = o => (o.y - view.cam.y) * view.S, px = X(g.p), py = Y(g.p);
   const l = 24, t = Math.min(76, view.h * 0.17), r = view.w - 24, b = view.h - Math.min(76, view.h * 0.17), box = CONFIG.features.minimap ? LIGHT.box(g.map, view) : null, put = [];
   const tri = (x, y, a, s) => { cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(s, s); cx.beginPath(); cx.moveTo(18, 0); cx.lineTo(-8, -11); cx.lineTo(-2, 0); cx.lineTo(-8, 11); cx.closePath(); cx.lineWidth = 5; cx.strokeStyle = D._INK; cx.stroke(); cx.fillStyle = "#ff4a3d"; cx.fill(); cx.restore(); };
   for (const z of g.zs.filter(z => z.hp > 0).sort((p, q) => dist(p, g.p) - dist(q, g.p)).slice(0, CLEAR._few)) {
@@ -12867,7 +13226,8 @@ CLEAR.arrows = function (cx, g, view) {
     const dx = x - px, dy = y - py; let k = 1;
     if (dx) k = Math.min(k, ((dx < 0 ? l : r) - px) / dx); if (dy) k = Math.min(k, ((dy < 0 ? t : b) - py) / dy);
     let ax = clamp(px + dx * k, l, r), ay = clamp(py + dy * k, t, b);
-    if (box && ax > box.x - 20 && ay > box.y - 20 && ay < box.y + box.h + 20) { if (touch) ay = box.y + box.h + 24; else ay = box.y - 24; }   // 让开小地图
+    const off = CORE.ask("drawDodge", null, ax, ay, px, py, view, g); if (off) { ax = off.x; ay = off.y; }                                // 手机：让开小地图、摇杆和按钮
+    else if (box && ax > box.x - 20 && ay > box.y - 20 && ay < box.y + box.h + 20) ay = box.y - 24;   // 让开小地图
     for (const q of D._pts) if (Math.abs(q.x - ax) < 60 && Math.abs(q.y - ay) < 36) ay = q.y + (q.y > view.h / 2 ? -44 : 44);              // 让开队友、人质的箭头
     if (put.some(q => Math.hypot(q[0] - ax, q[1] - ay) < 26)) continue;                                                                    // 同一个方向的只画一个
     put.push([ax, ay]); tri(ax, ay, Math.atan2(dy, dx), 1);
@@ -15535,34 +15895,55 @@ CONFIG.options.push({ id: "sens", name: "鼠标灵敏度", kind: "range", min: 0
 INPUT.add("ammo", ["nade", "丢手雷", "KeyG"], ["molo", "丢燃烧瓶", "KeyT"], ["kit", "用急救包", "KeyC"]);
 </script>
 <script>//85_touch.js
-/* ==================== 手机的操作：两根摇杆、右边一排按钮 ====================
-   摇杆自己写的（没有搬别人的代码）。这里把 85_input.js 里「手机」那几格换掉；有哪些按钮登记在那边的 _padList。 */
+/* ==================== 手机的操作：两根摇杆 ＋ 右手摇杆外面一圈按钮 ====================
+   摇杆自己写的（没有搬别人的代码）。这里把 85_input.js 里「手机」那几格换掉；有哪些按钮登记在那边的 _padList。
+   这里只管手指；按钮上画什么、排在哪、什么时候出现：94_pads.js 和 last.css。瞄准帮忙：src/feat/phone_aim。 */
 Object.assign(INPUT, {
-  _R: 52,        // 摇杆半径（像素）
+  _R: 58,        // 摇杆半径（像素）
   _FIRE: 0.25,   // 右摇杆推超过几成就开枪
   _DEAD: 0.12,   // 推不到这么多当作没动
-  _walk: null, _aim: null,   // 摇杆：{ id 手指, bx,by 圆环中心, x,y 推了多少(-1..1) }
+  _FULL: 0.92,   // 走路：推到这么多就是全速
+  _EDGE_: 20,    // 按得离画面边多近，圆环中心至少留在离边这么远
+  _TEACH: 6,     // 「走」「打」两个字用过几次就不再写
+  // 没按的时候两根摇杆停在哪：离 [左边, 右边, 下面] 多远。换枪照右边这根排（94_pads.js）。平板比较高，手握在中间一点
+  _REST: { phone: [90, 90, 78], big: [96, 96, 110] },
+  _walk: null, _aim: null,   // 摇杆：{ id 手指, bx,by 圆环中心, x,y 推了多少(-1..1), at 几时按下, rl,rr,rt,rb 四个方向各推几像素算推满 }
 
   _finger: e => e.pointerType === "touch" && CONFIG.features.touch,
   _setTouch(v) { if (INPUT.isTouch === v) return; INPUT.isTouch = v; INPUT._tap = false; INPUT._drop(0); if (v) INPUT._unlock(); document.body.classList.toggle("touch", v); INPUT._show(); },
-  _padDown(e, s) {   // s 手指按在画布的哪里
-    e.preventDefault();   // 不要再假装成滑鼠点一下
-    const k = s.x < s.w / 2 ? "_walk" : "_aim"; if (INPUT[k]) return;
-    INPUT[k] = { id: e.pointerId, bx: s.x, by: s.y, x: 0, y: 0 }; INPUT._show();
+  _rest: h => INPUT._REST[h > 480 ? "big" : "phone"],
+  _home(k) {   // 停在哪（画布座标）、多大
+    const r = CORE.ask("drawRect", INPUT._cv.getBoundingClientRect()), w = r.width || 1, h = r.height || 1, i = PHONE.inset(), l = i.l || 0, t = i.t || 0, o = PADS.at(k.slice(1), w - l - (i.r || 0), h - t - (i.b || 0));
+    return { x: l + o.x, y: t + o.y, w, h, R: o.w / 2, a: o.a };
+  },
+  // 手指按在这里是哪一根：靠近哪根停着的地方就是哪根（没调过的，就是左半边走、右半边打）
+  _which(x) { const a = INPUT._home("_walk").x, b = INPUT._home("_aim").x; return Math.abs(x - a) < Math.abs(x - b) ? "_walk" : "_aim"; },
+  // s 手指按在画布的哪里。手指按在哪，圆环中心就在哪
+  _padDown(e, s) {
+    if (e.cancelable) e.preventDefault();   // 不要再假装成滑鼠点一下
+    if (e.isPrimary && e.type === "pointerdown") INPUT._letGoPads();   // 这是画面上唯一的手指：还按着的摇杆是漏掉的（来电、切走时手机没有通知）
+    const k = INPUT._which(s.x), R = INPUT._home(k).R; if (INPUT[k]) return;
+    const E = INPUT._EDGE_, bx = clamp(s.x, E, s.w - E), by = clamp(s.y, E, s.h - E), room = v => clamp(v - 4, 16, R);   // 靠边：那个方向推短一点就算推满，才推得到
+    INPUT[k] = { id: e.pointerId, bx, by, x: 0, y: 0, at: performance.now(), rl: room(bx), rr: room(s.w - bx), rt: room(by), rb: room(s.h - by), most: 0 }; INPUT._show();
   },
   _padMove(e) {
-    const j = [INPUT._walk, INPUT._aim].find(j => j && j.id === e.pointerId); if (!j) return;
-    const s = INPUT._spot(e), R = INPUT._R; let dx = s.x - j.bx, dy = s.y - j.by; const d = Math.hypot(dx, dy);
-    if (d > R) { const k = 1 - R / d; j.bx += dx * k; j.by += dy * k; dx -= dx * k; dy -= dy * k; }   // 推太远圆环跟着手指走
-    j.x = dx / R; j.y = dy / R; INPUT._show();
+    const j = [INPUT._walk, INPUT._aim].find(j => j && j.id === e.pointerId);
+    if (!j) { if (INPUT.isTouch && e.target === INPUT._cv && e.buttons && INPUT._playing()) INPUT._padDown(e, INPUT._spot(e)); return; }   // 暂停、选卡回来手指还没放开：接着用
+    const s = INPUT._spot(e); let dx = s.x - j.bx, dy = s.y - j.by, x = dx / (dx < 0 ? j.rl : j.rr), y = dy / (dy < 0 ? j.rt : j.rb); const d = Math.hypot(x, y);
+    if (d > 1) { const k = 1 - 1 / d; j.bx += dx * k; j.by += dy * k; x /= d; y /= d; }   // 推太远圆环跟着手指走，反方向一拉马上就到
+    j.x = x; j.y = y; j.most = Math.max(j.most, Math.min(1, d)); INPUT._show();
   },
   _padUp(e) {
-    for (const k of ["_walk", "_aim"]) if (INPUT[k]?.id === e.pointerId) { INPUT[k] = null; INPUT._show(); }
+    for (const k of ["_walk", "_aim"]) if (INPUT[k]?.id === e.pointerId) { if (INPUT[k].most > 0.5) INPUT._learn(k); INPUT[k] = null; INPUT._show(); }
   },
   _letGoPads() { INPUT._walk = INPUT._aim = null; },
+  // 用过几次就不写「走」「打」
+  _used: null,
+  _learn(k) { const u = INPUT._knows(); if (u[k] >= INPUT._TEACH) return; u[k]++; try { localStorage.setItem("circle-zombie-sticks", u._walk + "," + u._aim); } catch (x) {} },
+  _knows() { if (INPUT._used) return INPUT._used; let a = []; try { a = String(localStorage.getItem("circle-zombie-sticks") || "").split(","); } catch (x) {} return INPUT._used = { _walk: +a[0] || 0, _aim: +a[1] || 0 }; },
   _sticks(o) {
     const w = INPUT._walk, a = INPUT._aim;
-    if (w && Math.hypot(w.x, w.y) > INPUT._DEAD) { o.mx = w.x; o.my = w.y; }
+    if (w) { const l = Math.hypot(w.x, w.y); if (l > INPUT._DEAD) { const k = Math.min(1, (l - INPUT._DEAD) / (INPUT._FULL - INPUT._DEAD)) / l; o.mx = w.x * k; o.my = w.y * k; } }
     if (INPUT.isTouch) {
       const push = a ? Math.hypot(a.x, a.y) : 0;
       if (push > INPUT._DEAD) o.aim = Math.atan2(a.y, a.x); else if (!a && (o.mx || o.my)) o.aim = Math.atan2(o.my, o.mx);   // 没瞄准时看着走的方向
@@ -15571,31 +15952,38 @@ Object.assign(INPUT, {
     return o;
   },
 
-  // ---------- 手机画面：两个圆环、四个按钮（右边中间，在手机小地图下面，小地图到 150 像素左右） ----------
+  // ---------- 手机画面 ----------
   _build() {
-    const add = (tag, css, dad) => { const el = document.createElement(tag); Object.assign(el.style, css); dad.appendChild(el); return el; };
+    const add = (tag, css, dad) => { const el = document.createElement(tag); Object.assign(el.style, css); dad.appendChild(el); return el; }, R = INPUT._R;
     const ring = big => add("div", { position: "absolute", left: "0", top: "0", width: big * 2 + "px", height: big * 2 + "px", margin: `-${big}px 0 0 -${big}px`, boxSizing: "border-box",
-      borderRadius: "50%", pointerEvents: "none", display: "none", zIndex: "4", border: "2px solid rgba(246,234,217,.45)", background: big > 30 ? "rgba(35,27,32,.35)" : "rgba(246,234,217,.55)" }, INPUT._stage);
-    const D = INPUT._dom = { _walk: [ring(INPUT._R), ring(24)], _aim: [ring(INPUT._R), ring(24)] };
-    const box = D.box = add("div", { position: "absolute", right: "calc(10px + env(safe-area-inset-right, 0px))", top: "max(160px, calc(50% - 56px))", display: "none", gridTemplateColumns: "52px 52px", gap: "8px", zIndex: "5" }, INPUT._stage);
+      borderRadius: "50%", pointerEvents: "none", display: "none", zIndex: "4", border: "2px solid rgba(246,234,217,.55)", background: big > 30 ? "rgba(35,27,32,.35)" : "rgba(246,234,217,.6)" }, INPUT._stage);
+    const D = INPUT._dom = { _walk: [ring(R), ring(24)], _aim: [ring(R), ring(24)], btn: {} };
+    for (const [k, t] of [["_walk", "走"], ["_aim", "打"]]) { const s = add("span", {}, D[k][0]); s.className = "stickSay"; s.textContent = t; D[k].push(s); D[k][0].dataset.stick = k.slice(1); }
+    const box = D.box = add("div", { display: "none" }, INPUT._stage); box.id = "pads";
     for (const [name, key] of INPUT._padList()) {
-      const b = add("button", { width: "52px", height: "52px", padding: "0", borderRadius: "0", border: "2px solid #cdbcb0", background: "#231b20", color: "#f6ead9", fontSize: "15px", fontFamily: "inherit",
-        opacity: ".85", touchAction: "none", userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" }, box);
-      b.type = "button"; b.tabIndex = -1; b.textContent = name; b.style.whiteSpace = "pre-line"; if (name.length > 2) b.style.fontSize = "13px"; if (key === "skill") D.free = b; if (key === "wall") D.wall = b; if (key === "ammo") D.ammo = b; b.dataset.pad = key;
-      const off = () => { b.style.background = "#231b20"; };
-      b.addEventListener("pointerdown", e => { e.preventDefault(); if (!INPUT._playing()) return; INPUT._once[key] = key === "wheel" ? 1 : true; b.style.background = "#e5382f"; });
-      for (const k of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(k, off);
+      const b = add("button", {}, box); b.type = "button"; b.tabIndex = -1; b.className = "pad"; b.textContent = name; b.setAttribute("aria-label", name); b.dataset.pad = key; D.btn[key] = b;
+      INPUT._press1(b, () => { INPUT._once[key] = key === "wheel" ? 1 : true; });
+    }
+    // 画面上一根手指都没有了，摇杆一定要放开（有的手机滑到边上、拉通知栏时只报这个）
+    for (const k of ["touchend", "touchcancel"]) window.addEventListener(k, e => { if (e.touches && !e.touches.length && (INPUT._walk || INPUT._aim)) { INPUT._letGoPads(); INPUT._show(); } }, true);
+  },
+  // 一颗大按钮：按下去马上算、马上变亮（至少亮 0.12 秒，点很快也看得到）
+  _press1(b, f) {
+    let t = 0; const off = () => { clearTimeout(t); t = setTimeout(() => b.classList.remove("on"), 120); };
+    b.addEventListener("pointerdown", e => { e.preventDefault(); if (!INPUT._playing()) return; f(e); clearTimeout(t); b.classList.add("on"); });
+    for (const k of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(k, off);
+  },
+  _showPads() {   // 只有手机而且正在玩才看得到。没按：淡淡停在角落；按着：圆环在手指那里，整圈留在画面里
+    const D = INPUT._dom; if (!D) return; const on = INPUT.isTouch && INPUT._playing();
+    D.box.style.display = on ? "block" : "none"; INPUT._padSome(D, on);
+    for (const k of ["_walk", "_aim"]) {
+      const j = on && INPUT[k], [base, dot, word] = D[k]; base.style.display = on ? "block" : "none"; dot.style.display = j ? "block" : "none"; if (!on) continue;
+      const h = INPUT._home(k), R = h.R, z = R === INPUT._R ? "" : ` scale(${R / INPUT._R})`, x = j ? clamp(j.bx, R + 2, Math.max(R + 2, h.w - R - 2)) : h.x, y = j ? clamp(j.by, R + 2, Math.max(R + 2, h.h - R - 2)) : h.y;
+      base.style.transform = `translate(${x}px,${y}px)` + z; base.style.opacity = (j ? 1 : 0.45) * h.a; word.style.display = j || INPUT._knows()[k] >= INPUT._TEACH ? "none" : "block";
+      if (j) dot.style.transform = `translate(${x + j.x * R}px,${y + j.y * R}px)` + z;
     }
   },
-  _showPads() {   // 只有手机而且正在玩才看得到
-    const D = INPUT._dom; if (!D) return; const on = INPUT.isTouch && INPUT._playing();
-    INPUT._padSome(D, on);
-    D.box.style.display = on ? "grid" : "none";
-    for (const k of ["_walk", "_aim"]) {
-      const j = on && INPUT[k], [base, dot] = D[k]; base.style.display = dot.style.display = j ? "block" : "none";
-      if (j) { base.style.transform = `translate(${j.bx}px,${j.by}px)`; dot.style.transform = `translate(${j.bx + j.x * INPUT._R}px,${j.by + j.y * INPUT._R}px)`; }
-    }
-  }
+  _padSome() {}   // 哪些按钮看得到：94_pads.js
 });
 </script>
 <script>//85_turret.js
@@ -15607,6 +15995,111 @@ CORE.on("drawPad", list => { if (CONFIG.features.build) list.push(["买炮台", 
 /* 放路障的键：排在「角色能力」前面 */
 INPUT.ACTS.splice(INPUT.ACTS.findIndex(a => a[0] === "skill"), 0, ["wall", "放路障（" + CHARS_WITH("wall") + "）", "KeyQ"]);
 INPUT._NEW.push("wall");   // 拿掉过再装回来：存档里没有这个键，不要把别的键都重设
+</script>
+<script>//86_aim.js
+/* ==================== 瞄准帮忙（只有手指操作才有；设置里可以关） ====================
+   拇指在小小一圈里转，方向常常差十几度，还慢半拍；滑鼠只差两三度。这里把差的那一段补回来：
+     右摇杆按住不推（或点一下）＝ 自动瞄最近的、开枪；推了 ＝ 照推的方向，旁边一个小角度里有丧尸就吸过去。
+   只改 INPUT.read 交出去的 aim、fire、far，规则一个字都不动，所以连线加入的人也一样能用。关掉、用滑鼠的时候原样交出去。
+   只瞄看得见的：在画面里、灯照得到、没有墙挡、在手上这把枪的射程里。
+   角度是用 node src/feat/phone_aim/try.js 试出来的（真的枪、真的子弹；拇指误差 12 度慢 0.15 秒，滑鼠误差 3 度慢 0.1 秒）
+   11 把枪、6 种走法平均命中：滑鼠 83%，拇指不帮 61%，8 度（帮一点）75%，14 度（帮很多）85%，按住不推 94%（只会打最近的，不能挑）*/
+CONFIG.options.push({ id: "aimHelp", name: "瞄准帮忙", kind: "range", min: 0, max: 2, step: 1, def: 2, phone: true, show: v => ["关", "帮一点", "帮很多"][v] || "关" });
+const AIM = {
+  CONE: [0, 0.14, 0.244],   // 推的方向左右各多宽，里面有丧尸就吸过去（弧度，0.244 = 14 度；关、帮一点、帮很多）
+  KEEP: 0.10, OUT: 1.25,   // 正在瞄的那只：分数让它几弧度、角度可以放宽几倍（不会在两只之间抖）
+  NEAR: 70,                // 自动瞄最近的：别只要近这么多才换过去
+  REST: 120, TAP: 140,     // 手指停在中间几毫秒才开始自动打（刚按下去要推的那一下不算）；点一下打几毫秒
+  DARK: 0.06, SIDE: 130,   // 灯照到多亮才算看得见（跟 DRAW._DIM 一样）；贴得这么近的，暗的也算
+  LEAD: 0.6,               // 提前量只算六成：全算的话，横着跑的比滑鼠还好打
+  id: 0, _on: 0, _tap: 0, _throw: 0, _v: new Map(), _t: -1, _g: null,
+
+  get level() { if (!INPUT.isTouch) return 0; const v = typeof APP !== "undefined" && APP.opt ? APP.opt("aimHelp") : 2; return v >= 0 ? Math.min(2, Math.round(v)) : 2; },
+
+  // 每只丧尸现在往哪里走多快：看位置自己量，加入的人那边也准
+  track(g) {
+    const A = AIM, V = A._v; if (A._g !== g) { A._g = g; V.clear(); A._t = -1; } const dt = g.t - A._t; if (dt === 0) return; A._t = g.t;
+    const k = 1 - Math.exp(-dt / 0.12), ok = dt > 0 && dt < 0.25; if (V.size > g.zs.length * 2 + 60) V.clear();
+    for (const z of g.zs) {
+      const o = V.get(z.id); if (!o) { V.set(z.id, { x: z.x, y: z.y, vx: 0, vy: 0 }); continue; }
+      if (ok) { let vx = (z.x - o.x) / dt, vy = (z.y - o.y) / dt; const v = Math.hypot(vx, vy), top = 320; if (v > top) { vx *= top / v; vy *= top / v; } o.vx += (vx - o.vx) * k; o.vy += (vy - o.vy) * k; } else o.vx = o.vy = 0;
+      o.x = z.x; o.y = z.y;
+    }
+  },
+  // 手上这把枪：最远打多远、最近、子弹飞 d 要几秒
+  gun(g, p) {
+    const q = p.guns && p.guns[p.gun]; if (!q) return { far: 400, min: 0, time: () => 0, lob: false };
+    const s = GUNS.stat(q.id, q.up), K = GUNS._kind[q.id], lob = !!(K && K.spot), m = p.r + GUNS._MUZZLE;
+    return { lob, far: lob || q.id === "shock" ? s.range : m + s.range, min: lob ? (s.min || 0) * 0.7 : 0, time: d => lob ? 0.12 + d / s.speed : s.speed > 0 ? Math.max(0, d - m) / s.speed : 0 };
+  },
+  // 丢手雷、燃烧瓶：最远丢多远；手雷落地后还要等一下才爆，走过来的也算进去一点
+  toss() { const o = byId(CONFIG.items, "nade"); return { lob: true, far: ITEMS._FAR, min: 0, time: d => ITEMS.fly(d) + (o ? o.fuse * 0.5 : 0) }; },
+
+  // 看得见、打得到的：[{ z, d 多远, a 要瞄的方向 }]。墙最后才查（比较花时间）
+  _list(g, p, G, view) {
+    const L = [], V = AIM._v, c = view && view.cam;
+    for (const z of g.zs) {
+      if (z.hp <= 0 || z.alpha < 0.3) continue; let dx = z.x - p.x, dy = z.y - p.y, d = Math.hypot(dx, dy); if (d - z.r > G.far) continue;
+      if (c && (z.x < c.x || z.y < c.y || z.x > c.x + view.vw || z.y > c.y + view.vh)) continue;
+      const v = V.get(z.id), d0 = d; if (v && (v.vx || v.vy)) for (let i = 0; i < 2; i++) { const t = Math.min(0.9, G.time(d)) * AIM.LEAD; dx = z.x + v.vx * t - p.x; dy = z.y + v.vy * t - p.y; d = Math.hypot(dx, dy); }
+      if (dx * (z.x - p.x) + dy * (z.y - p.y) <= 0) { dx = z.x - p.x; dy = z.y - p.y; d = d0; }   // 快走到我身上了：不要瞄到背后去
+      L.push({ z, d0, d: Math.max(1, d), a: Math.atan2(dy, dx), n: 0 });
+    }
+    return L;
+  },
+  see(g, p, o) { const z = o.z; return MAPS.see(g.map, p.x, p.y, z.x, z.y) && (o.d0 < AIM.SIDE || typeof LIGHT === "undefined" || LIGHT.lit(g, z.x, z.y) * (DRAW._veil ? DRAW._veil(g, z) : 1) >= AIM.DARK); },
+  _best(g, p, L) { L.sort((a, b) => a.n - b.n); for (const o of L) if (AIM.see(g, p, o)) return o; return null; },
+  _off(a, b) { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); },
+  // 已经对着它的身体了就不动，差多少补多少：近的不会乱甩，也不会一直微微抖
+  _to(a, o, k) { const f = AIM._off(o.a, a), w = Math.asin(Math.min(0.95, o.z.r * k / o.d)); return Math.abs(f) <= w ? a : o.a - Math.sign(f) * w; },
+
+  // 按住不推：最近的
+  near(g, p, G, view) {
+    const L = AIM._list(g, p, G, view); for (const o of L) o.n = o.d0 - o.z.r + (o.d0 < G.min ? 600 : 0) - (o.z.id === AIM.id ? AIM.NEAR : 0);
+    const o = AIM._best(g, p, L); return o && { id: o.z.id, a: AIM._to(p.a, o, 0.25), d: o.d };
+  },
+  // 推了：a 附近、离 a 最近的
+  push(g, p, G, view, a, cone) {
+    const L = AIM._list(g, p, G, view).filter(o => {
+      const f = Math.abs(AIM._off(o.a, a)), miss = Math.max(0, f - Math.asin(Math.min(0.95, o.z.r * 0.8 / o.d))), me = o.z.id === AIM.id;
+      o.n = miss + f * 0.15 + o.d0 / 4000 - (me ? AIM.KEEP : 0); return miss <= cone * (me ? AIM.OUT : 1);
+    });
+    const o = AIM._best(g, p, L); return o && { id: o.z.id, a: AIM._to(a, o, 0.35), d: o.d };
+  },
+
+  // o 是 INPUT.read 的结果。右摇杆的事都记在摇杆自己身上：still 从几时起停在中间, on 上一步有没有在开枪
+  help(g, view, o) {
+    const A = AIM, lv = A.level, p = g.p; if (!lv || !p || p.down || !g.zs) { A.id = 0; return o; }
+    A.track(g); const now = performance.now(), j = INPUT._aim, push = j ? Math.hypot(j.x, j.y) : 0, G = A.gun(g, p); let t = null;
+    if (o.nade || o.molo) A._throw = now + 90;   // 按下去到真的丢出去可能隔一两步，这段时间都瞄着
+    if (j && push > INPUT._FIRE) { j.still = 0; t = A.push(g, p, G, view, o.aim, A.CONE[lv]); if (t) o.aim = t.a; j.on = true; }
+    else if (j) {
+      j.still = j.still || now; const wait = now - j.still < A.REST; if (!wait) t = A.near(g, p, G, view);
+      if (t) o.aim = t.a; else if (wait && j.on || p.charge > 0) o.aim = p.a;   // 拇指经过中间换方向、正在蓄力：枪不要停，方向先留着
+      o.fire = j.on = !!t || wait && !!j.on || p.charge > 0;
+    } else if (now < A._tap && (t = A.near(g, p, G, view))) { o.aim = t.a; o.fire = true; }
+    A.id = t ? t.id : 0; A._on = now;
+    if (t) o.far = t.d;
+    if (now < A._throw) {
+      const T = A.toss(), u = push > INPUT._FIRE ? A.push(g, p, T, view, o.aim, A.CONE[lv]) : A.near(g, p, T, view);
+      if (u) { o.aim = u.a; o.far = Math.min(u.d, ITEMS._FAR); }
+    }
+    return o;
+  },
+  // 正在瞄的那只：脚下四个小角，让人知道枪会打谁
+  mark(cx, g) {
+    const z = AIM.id && INPUT.isTouch && APP.mode === "play" && g.zs.find(z => z.id === AIM.id); if (!z || z.hp <= 0) return; const R = z.r + 7, s = Math.min(9, R * 0.5); cx.save(); cx.lineCap = "butt"; cx.lineJoin = "miter";
+    for (const [w, c] of [[5, DRAW._INK], [2.5, "#ffd45e"]]) { cx.lineWidth = w; cx.strokeStyle = c; cx.beginPath(); for (const i of [-1, 1]) for (const k of [-1, 1]) { cx.moveTo(z.x + i * R, z.y + k * (R - s)); cx.lineTo(z.x + i * R, z.y + k * R); cx.lineTo(z.x + i * (R - s), z.y + k * R); } cx.stroke(); }
+    cx.restore();
+  }
+};
+{
+  const read = INPUT.read, up = INPUT._padUp;
+  INPUT.read = function (g, view) { const o = read.call(INPUT, g, view); return INPUT.isTouch ? AIM.help(g, view, o) : o; };
+  // 点一下就放：没有推过、也还没开始自动打，算「打最近的一下」
+  INPUT._padUp = function (e) { const j = INPUT._aim; if (j && j.id === e.pointerId && e.type === "pointerup" && !j.on && AIM.level && performance.now() - (j.still || j.at || 0) < 250) AIM._tap = performance.now() + AIM.TAP; up.call(INPUT, e); };
+}
+CORE.on("drawTop", (cx, g) => AIM.mark(cx, g));
 </script>
 <script>//86_full.js
 /* ==================== 全屏（电脑）====================
@@ -15620,13 +16113,17 @@ INPUT.ACTS.push(["full", "全屏", "KeyB"]); INPUT._NEW.push("full");
 const FULL = {
   _BUSY: 1200,                // 进出全屏那一下，几毫秒内浏览器自己放开滑鼠不算你按 Esc
   _askAt: -9999, _mine: false, _no: false, _held: false,
+  _wait: null,                // 手机：已经问浏览器了、还没回话（Promise）。盖大地图时会拖一两秒，这段时间不要再问第二次，也不要当成切走
   get can() { return !!(document.fullscreenEnabled && document.documentElement.requestFullscreen); },
   get on() { return !!document.fullscreenElement; },
-  get busy() { return performance.now() - FULL._askAt < FULL._BUSY; },
+  get busy() { return !!FULL._wait || performance.now() - FULL._askAt < FULL._BUSY; },
   get keys() { return FULL.on && FULL._held; },   // 键盘现在是不是也锁着
   enter() {
-    if (!FULL.can || FULL.on) return; FULL._askAt = performance.now();
-    try { document.documentElement.requestFullscreen({ navigationUI: "hide" })?.catch?.(() => { FULL._askAt = -9999; }); } catch (e) { FULL._askAt = -9999; }
+    if (!FULL.can || FULL.on || FULL._wait) return; FULL._askAt = performance.now();
+    try {
+      const p = document.documentElement.requestFullscreen({ navigationUI: "hide" })?.catch?.(() => { FULL._askAt = -9999; });
+      if (UI._coarse && p) { const q = FULL._wait = Promise.race([p, new Promise(r => setTimeout(r, 4000))]).then(() => { if (FULL._wait === q) FULL._wait = null; }); }
+    } catch (e) { FULL._askAt = -9999; }
   },
   leave() { if (!FULL.on) return; FULL._mine = true; try { document.exitFullscreen()?.catch?.(() => { FULL._mine = false; }); } catch (e) { FULL._mine = false; } },
   auto() { if (!FULL._no && !UI._coarse && !INPUT.isTouch && APP.opt("full")) FULL.enter(); },
@@ -15642,7 +16139,8 @@ const FULL = {
     try { K.lock(FULL._list())?.then?.(() => { FULL._held = FULL.on; }, () => { FULL._held = false; }); } catch (e) { FULL._held = false; }
   },
   _change() {
-    const mine = FULL._mine; FULL._mine = false; INPUT._calmAt = performance.now(); FULL._hold(); FULL.fresh();
+    const mine = FULL._mine; FULL._mine = false; if (UI._coarse && FULL.on) { FULL._wait = null; FULL._askAt = performance.now(); }   // 手机：真的进去了才开始算「刚全屏那一下」
+    INPUT._calmAt = performance.now(); FULL._hold(); FULL.fresh();
     if (FULL.on) INPUT.relock(); else if (!mine && APP.mode === "play") APP.pause();   // 不小心离开全屏：先停下来
   },
   // 每颗按钮的字；这里不准全屏就全部藏起来。#hudFull（打的时候右上角）只在没有全屏时出现
@@ -15687,6 +16185,91 @@ Object.assign(SOUND._LIST, {
 <script>//86_shard_sound.js
 // 拿到碎片：两声很轻的木琴
 SOUND._LIST.shard = { v: .4, gap: .3, t: .6, s: [["B", 1, .14, 523]], notes: [[0, 1], [.12, 1.5], [.24, 2]] };
+</script>
+<script>//86_wide.js
+/* ==================== 手机：永远横着、铺满、照屏幕大小放大缩小、一碰就全屏 ====================
+   手机不管直着拿还是横着拿，整个画面都当成一张横的来排：
+     1. 直着拿（没开自动旋转、浏览器不准锁方向）：整页转 90 度，手机头在左边，跟横着拿一样
+     2. 照短的那一边算放大几倍（k），所以大手机、平板的按键和字都跟着变大；太窄就缩小，至少留 640 宽给排版
+     3. 手指的位置、量出来的大小都从这里换算（rect、xy），别的地方不用知道画面有没有转
+   做法：body 写死 w×h 再转、再放大；CSS 里的 @media、vw、vh、刘海也照 w×h 重算一次（css），不然浏览器会照没转过的算。
+   只在手机、平板上做事（start 才打开）；电脑一个字都不改。node src/feat/phone/test.js */
+const WIDE = {
+  BASE: 360, MIN: 640, LOW: .9, TOP: 1.6,   // 短边 360 = 不放大；排版至少要几宽；最小、最大几倍
+  on: false, turned: false, k: 1, w: 0, h: 0, pw: 0, ph: 0, in: { l: 0, t: 0, r: 0, b: 0 },   // w×h 排版用的大小；pw×ph 浏览器真的给的
+
+  // pw×ph 的画面、四边被刘海占掉 e 多少 → 怎么排。只算不动画面
+  plan(pw, ph, e = {}) {
+    const turned = ph > pw, L = turned ? ph : pw, S = turned ? pw : ph, E = k => e[k] || 0, i = turned ? { l: E("t"), t: E("r"), r: E("b"), b: E("l") } : { l: E("l"), t: E("t"), r: E("r"), b: E("b") };
+    const k = Math.min(clamp(Math.sqrt(S / WIDE.BASE), WIDE.LOW, WIDE.TOP), (L - i.l - i.r) / WIDE.MIN); for (const n in i) i[n] = Math.round(i[n] / k * 10) / 10;
+    return { turned, k, w: Math.round(L / k * 10) / 10, h: Math.round(S / k * 10) / 10, in: i };
+  },
+  // 把整份 CSS 换成「画面就是 w×h」：成立的 @media 变 all，不成立的变 not all。平板也用手机横放那一套，所以高最多当 480
+  css(text, p) {
+    const V = { width: p.w, height: Math.min(p.h, 480) }, n = v => Math.round(v * 1000) / 1000;
+    const one = q => {
+      let ok = true; const rest = q.trim().split(/\s+and\s+/).filter(s => {
+        const m = /^\(\s*(max|min)-(width|height)\s*:\s*([\d.]+)px\s*\)$/.exec(s); if (m) { ok = ok && (m[1] === "max" ? V[m[2]] <= +m[3] : V[m[2]] >= +m[3]); return false; }
+        const o = /^\(\s*orientation\s*:\s*(\w+)\s*\)$/.exec(s); if (o) { ok = ok && o[1] === "landscape"; return false; } return true;
+      }); return !ok ? "not all" : rest.join(" and ") || "all";
+    };
+    return text.replace(/@media([^{]+)\{/g, (_, q) => "@media " + q.split(",").map(one).join(",") + "{").replace(/env\(\s*safe-area-inset-(\w)\w*[^)]*\)/g, (_, k) => p.in[k] + "px")
+      .replace(/(\d*\.?\d+)(?:[dsl]?v([hw])|(vmin|vmax))\b/g, (_, v, d, m) => n(v / 100 * (d === "w" ? p.w : d === "h" ? p.h : m === "vmin" ? Math.min(p.w, p.h) : Math.max(p.w, p.h))) + "px");
+  },
+
+  // ---------- 换算 ----------
+  xy(x, y) { const W = WIDE; return !W.on ? { x, y } : W.turned ? { x: (y - W._up) / W.k, y: (W.pw - x) / W.k } : { x: x / W.k, y: (y - W._up) / W.k }; },
+  rect(r) {
+    const W = WIDE; if (!W.on) return r; const a = W.xy(W.turned ? r.right : r.left, r.top), w = (W.turned ? r.height : r.width) / W.k, h = (W.turned ? r.width : r.height) / W.k;
+    return { left: a.x, top: a.y, width: w, height: h, right: a.x + w, bottom: a.y + h, x: a.x, y: a.y };
+  },
+
+  // ---------- 照现在的屏幕排 ----------
+  _style: null, _text: "", _key: "", _up: 0,
+  _safe() { const s = getComputedStyle(WIDE._probe), v = k => parseFloat(s["padding" + k]) || 0; return { l: v("Left"), t: v("Top"), r: v("Right"), b: v("Bottom") }; },
+  fit() {
+    const W = WIDE; if (!W.on) return; const pw = window.innerWidth, ph = window.innerHeight; if (!(pw > 0 && ph > 0)) return;
+    if (W._typing && pw === W.pw) { W._see(); return; }   // 键盘出来了，画面变矮：排法不动，只把打字的那一格移到看得见
+    const p = W.plan(pw, ph, W._safe()), key = [p.w, p.h, p.k, p.turned, p.in.l, p.in.t, p.in.r, p.in.b].join(); W._up = 0; if (key === W._key && pw === W.pw && ph === W.ph) { W._put(); return; }
+    W._key = key; Object.assign(W, p, { pw, ph }); if (W._style) W._style.textContent = W.css(W._text, p); W._put();
+    if (typeof PHONE !== "undefined") PHONE._at = -9999; if (APP.cv && APP.stage) APP.resize();
+  },
+  _put() { const W = WIDE; Object.assign(document.body.style, { position: "fixed", left: "0", top: "0", margin: "0", width: W.w + "px", height: W.h + "px", transformOrigin: "0 0", transform: `translate(${W.turned ? W.pw : 0}px,${W._up}px)${W.turned ? " rotate(90deg)" : ""} scale(${W.k})` }); },
+  _late: [], soon() { WIDE.fit(); WIDE._late.forEach(clearTimeout); WIDE._late = [80, 300, 800].map(t => setTimeout(WIDE.fit, t)); },   // 有的手机转完一阵子才报对的大小
+
+  // ---------- 打字 ----------
+  // 键盘永远从手机的下面出来。画面转过来时，格子的字是横的、键盘是直的，所以手机最上面多一条直着看的字，跟着打的变
+  _typing: null, _field: e => e && e.matches?.("textarea,input:not([type=checkbox]):not([type=range])") ? e : null,
+  _type(e) { const t = WIDE._field(e.target); if (!t || !WIDE.on) return; WIDE._typing = t; WIDE._say(); setTimeout(WIDE._see, 350); },
+  _typed() { WIDE._typing = null; WIDE._say(); setTimeout(() => { if (!WIDE._typing) { WIDE._up = 0; WIDE._put(); WIDE.fit(); } }, 150); },
+  _say() { const W = WIDE, t = W._typing, b = W._bar; if (!b) return; b.hidden = !t || !W.turned; if (!b.hidden) b.textContent = t.value || t.placeholder || "打字…"; },
+  _see() {   // 那一格被键盘盖住就整页往上移
+    const W = WIDE, t = W._typing, v = window.visualViewport; if (!t) return; const low = Math.min(v ? v.height : 1e9, window.innerHeight), r = t.getBoundingClientRect(), over = r.bottom - W._up - (low - 12), up = low < W.ph - 80 && over > 0 ? -over : 0;
+    if (Math.abs(up - W._up) > 1) { W._up = up; W._put(); } W._say();
+  },
+
+  // ---------- 全屏 ----------  手指一碰就进；退出来了，再碰又进。设置里可以关。连续三次不成就不再试（那里不准）
+  _bad: 0,
+  touch(e) {
+    if (!WIDE.on || WIDE._bad > 2 || typeof FULL === "undefined" || !FULL.can || FULL.on || FULL._wait || PHONE.home || !APP.opt("full")) return;
+    if (WIDE._typing || WIDE._field(e.target)) return;   // 正要打字：不要这时候换画面
+    FULL.enter(); const p = FULL._wait; if (p) p.then(() => { WIDE._bad = FULL.on ? 0 : WIDE._bad + 1; });
+  },
+
+  start() {
+    const W = WIDE; if (W.on) return; W.on = true; const box = (id, css) => { const e = document.createElement("div"); e.id = id; e.style.cssText = css; document.documentElement.append(e); return e; };
+    W._probe = box("safeProbe", "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)");
+    W._bar = box("typeBar", "position:fixed;left:0;right:0;top:0;z-index:99;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:#f6ead9;color:#231b20;font:22px/1.4 sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none"); W._bar.hidden = true; W._bar.setAttribute("aria-hidden", "true");
+    W._style = [...document.querySelectorAll("style")].find(s => s.textContent.includes("#stage{")); W._text = W._style ? W._style.textContent : ""; document.documentElement.style.overflow = "hidden";
+    for (const k of ["resize", "orientationchange"]) window.addEventListener(k, W.soon); window.visualViewport?.addEventListener?.("resize", W.soon); document.addEventListener("fullscreenchange", W.soon);
+    document.addEventListener("focusin", W._type); document.addEventListener("focusout", W._typed); document.addEventListener("input", W._say);
+    for (const k of ["pointerup", "click"]) window.addEventListener(k, W.touch, true);
+    W.fit();
+  }
+};
+CORE.on("drawRect", r => WIDE.rect(r));
+CORE.on("drawAt", (o, t) => WIDE.on ? { ...WIDE.xy(t.clientX, t.clientY), w: WIDE.w } : o);
+{ const spot = INPUT._spot; INPUT._spot = e => { if (!WIDE.on) return spot.call(INPUT, e); const r = WIDE.rect(INPUT._cv.getBoundingClientRect()), a = WIDE.xy(e.clientX, e.clientY); return { x: a.x - r.left, y: a.y - r.top, w: r.width || WIDE.w, h: r.height || WIDE.h }; }; }
 </script>
 <script>//87_abil_sound.js
 /* 火力全开的声音：用选卡的（只有自己听到） */
@@ -16276,7 +16859,7 @@ const UI = {
       const row = UI._el("label", "optRow"), i = UI._el("input"), v = UI._el("b"); i.dataset.opt = s.id; i.type = s.kind === "range" ? "range" : "checkbox";
       if (s.kind === "range") { i.min = s.min; i.max = s.max; i.step = s.step; }
       i.addEventListener("input", () => { UI.app.setOpt(s.id, s.kind === "range" ? +i.value : i.checked); UI._optsFresh(); });
-      row.append(UI._el("span", "", s.name), i, v); if (s.pc) row.classList.add("pc"); UI._id("optList").append(row); if (s.extra) UI._id("optList").append(s.extra());   // extra 多放一块东西在下面
+      row.append(UI._el("span", "", s.name), i, v); if (s.pc) row.classList.add("pc"); if (s.phone) row.classList.add("phone"); UI._id("optList").append(row); if (s.extra) UI._id("optList").append(s.extra());   // extra 多放一块东西在下面
     }
   },
   _optsFresh() {
@@ -16617,7 +17200,7 @@ const GUNTAB = {
     const mine = set(GUNTAB.ON, o.pick ? "按主枪就拿下，按空位去选别的" : "");
     T.now = () => { if (T._few) return GUNTAB.ON; const p = GUNTAB.page(o.where); return names.includes(p) ? p : o.first || K[0][0]; };
     T.show = () => { const p = T.now(); for (const b of o.bar.children) b.setAttribute("aria-pressed", String(b.dataset.guntab === p)); for (const s of o.box.children) s.hidden = s.dataset.page !== p; T.see(); };
-    T.see = () => { const b = o.bar.querySelector("[aria-pressed=true]"); if (!b || !(o.bar.scrollWidth > o.bar.clientWidth)) return; const r = o.bar.getBoundingClientRect(), q = b.getBoundingClientRect(); o.bar.scrollLeft += q.left + q.width / 2 - r.left - r.width / 2; };   // 现在这一页的字滑到中间
+    T.see = () => { const b = o.bar.querySelector("[aria-pressed=true]"); if (!b || !(o.bar.scrollWidth > o.bar.clientWidth)) return; const [r, q] = [o.bar, b].map(e => CORE.ask("drawRect", e.getBoundingClientRect())); o.bar.scrollLeft += q.left + q.width / 2 - r.left - r.width / 2; };   // 现在这一页的字滑到中间
     T.to = name => { if (name !== GUNTAB.ON) T._last = name; GUNTAB.page(o.where, name); T.show(); if (o.go) o.go(name); };
     // 空位要放主枪：先去刚才看的那一类，那里没有别的主枪就去第一个有的
     T.room = () => { const on = GUNTAB.on(), has = k => k[1].some(d => SAVE.data.guns[d.id] && !KIT.side(d.id) && !on.includes(d.id)); return (K.find(k => k[0] === T._last && has(k)) || K.find(has) || K[0])[0]; };
@@ -16635,9 +17218,9 @@ const GUNTAB = {
       T.show();
     };
     // 手指左右滑也能换页；从画面最边边开始滑的是手机自己的「返回」，不理
-    let from = null; const step = n => { const p = names[names.indexOf(T.now()) + n]; if (p) T.to(p); };
-    o.box.addEventListener("touchstart", e => { const t = e.touches[0]; from = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 ? [t.clientX, t.clientY] : null; }, { passive: true });
-    o.box.addEventListener("touchend", e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1]; from = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) step(x < 0 ? 1 : -1); }, { passive: true });
+    let from = null; const at = t => CORE.ask("drawAt", { x: t.clientX, y: t.clientY, w: window.innerWidth }, t), step = n => { const p = names[names.indexOf(T.now()) + n]; if (p) T.to(p); };
+    o.box.addEventListener("touchstart", e => { const t = at(e.touches[0]); from = e.touches.length === 1 && t.x > 24 && t.x < t.w - 24 ? [t.x, t.y] : null; }, { passive: true });
+    o.box.addEventListener("touchend", e => { if (!from) return; const t = at(e.changedTouches[0]), x = t.x - from[0], y = t.y - from[1]; from = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) step(x < 0 ? 1 : -1); }, { passive: true });
     T.fresh(); return T;
   }
 };
@@ -16915,7 +17498,7 @@ CORE.on("drawTool", (p, tool, keys, money, g) => {
   UI._newRun = function (g) { UI._turTold = false; return run.call(UI, g); };
   CORE.on("drawHint", (g, fr) => {
     const p = g.p, tp = CONFIG.build.turret.price;
-    if (fr && g.wave === 1 && !UI._turTold && !SAVE.data.turOk && CONFIG.features.build && !p.down && g.t >= UI._toastEnd && GAME.money(g) >= tp) { UI._turTold = true; UI._toast(UI._c.touch ? "按「买炮台」守门口" : "按 " + INPUT.label("buy") + " 放炮台守门口", g); UI._toastEnd = g.t + HINT; }
+    if (fr && g.wave === 1 && !UI._turTold && !SAVE.data.turOk && CONFIG.features.build && !p.down && g.t >= UI._toastEnd && GAME.money(g) >= tp) { UI._turTold = true; UI._toast(UI._c.touch ? "按「买」放炮台，守住门口" : "按 " + INPUT.label("buy") + " 放炮台守门口", g); UI._toastEnd = g.t + HINT; }
   });
 }
 CORE.on("drawNews", (e, g) => { if (e.k === "built" && e.type === "turret" && g.turrets.some(t => !t.gift && t.who === (g.p.n || 0) && t.x === e.x && t.y === e.y)) SAVE.data.turOk = true; });   // 自己放过炮台，以后不用教；这局完了一起存
@@ -17825,15 +18408,320 @@ CORE.on("drawBoot", () => {
   LOBBY.fresh = function () { fresh.call(LOBBY); lob.hidden = id("lobMap").hidden; MODEPICK.fresh(); };
 });
 </script>
+<script>//94_pads.js
+/* ==================== 手机打的时候的画面：每样东西放哪、看多远 ====================
+   左右两边都空给拇指：左边只有走路；右边是开枪、换枪、「道具」（能力、手雷、燃烧瓶、急救包收成一颗，94_pads_bag.js）。下面正中：枪和子弹（点它换弹）。
+   上面一条：血、人质、小地图（点一下放大）、第几波、金币、买、暂停。花钱的（子弹、炮台、路障）收在「买」里，点开才有，买完自己收起来。
+   每一颗按键放哪都从 base() 那张表来，place() 写到画面上；玩家自己调过的（94_pads_edit.js）盖在表上面。样子在 last.css。
+   拇指的范围是 thumbs()，量.js 用它一颗一颗量有没有东西跑进去。电脑上全部不做事。 */
+const PADS = {
+  AREA: 580000, NEAR: .68,   // 手机看多大范围（电脑是 CONFIG.viewArea 的 90 万）；很小的手机再少看一点，人至少画 0.68 倍大
+  WORD: 13.5,      // 头顶名字至少几像素
+  MAP: [62, 38],   // 上面那条里的小地图最宽、最高
+  OPEN: 5, BIG: 8, // 「买」没按会开几秒；放大的地图开几秒
+  THUMB: 10,       // 拇指停着的地方：摇杆那一圈外面再留多少
+  _tag: "", big: false, _bigEnd: 0, buying: false, _buyEnd: 0,
+  get on() { return !!INPUT.isTouch || !!UI._coarse; },
+  _pic: (kind, n = 26) => { const c = UI._sign(kind); c.style.width = c.style.height = n + "px"; return c; },
+
+  // ---------- 按钮上的图和字 ----------
+  build() {
+    const D = INPUT._dom, hud = UI._id("hud"), el = (tag, id, dad) => { const e = UI._el(tag); e.id = id; dad.append(e); return e; }; if (!D) return;
+    hud.append(D.box); for (const k of ["_walk", "_aim"]) for (const e of [D[k][0], D[k][1]]) { e.style.zIndex = "0"; hud.before(e); }   // 放进 #hud，一起避开刘海；圆环垫在按钮下面
+    const shop = el("div", "buyBox", hud), map = el("button", "mapBtn", hud), buy = UI._el("button", "", "买");
+    shop.hidden = true; map.type = buy.type = "button"; map.tabIndex = buy.tabIndex = -1; map.setAttribute("aria-label", "地图"); buy.id = "buyBtn"; buy.setAttribute("aria-label", "买东西"); UI._id("pauseBtn").before(buy);
+    for (const k in D.btn) {
+      const b = D.btn[k], main = k === "wheel", pic = UI._el("span", "pic"), say = UI._el("em"); if (k === "reload" || k === "skill") { b.remove(); delete D.btn[k]; continue; }   // 换弹：点下面那格枪；能力：在「道具」里
+      b.textContent = ""; b.classList.add(k === "wheel" ? "big" : "small"); if (main) b.append(UI._el("i", "ring")); b.append(pic, say); say.id = "pad_" + k + "_t"; pic.id = "pad_" + k + "_p"; if (!main) shop.append(b);
+    }
+    const say = (k, t) => { const e = UI._id("pad_" + k + "_t"); if (e) e.textContent = t; }, pic = (k, c) => UI._id("pad_" + k + "_p")?.append(c);
+    say("wheel", "换枪"); if (UI._signs.turret) pic("buy", PADS._pic("turret", 24)); if (UI._signs.wall) pic("wall", PADS._pic("wall", 24)); pic("ammo", PADS._pic("ammo", 24));
+    BAG.build(); INPUT._press1(UI._id("arms"), () => { INPUT._once.reload = true; });
+    INPUT._press1(buy, () => PADS.shop(!PADS.buying)); INPUT._press1(map, () => PADS.zoom(!PADS.big));
+  },
+  shop(v) { if (v) BAG.show(false); PADS.buying = v; PADS._buyEnd = APP.g ? APP.g.t + PADS.OPEN : 0; UI._id("buyBox").hidden = !v; UI._id("buyBtn").classList.toggle("open", v); PADS._hush(); },
+  zoom(v) { if (v) BAG.show(false); PADS.big = v; PADS._bigEnd = APP.g ? APP.g.t + PADS.BIG : 0; PADS._hush(); PADS.place(); },
+  _hush() { const h = UI._id("hud").classList; h.toggle("hush", PADS.big || PADS.buying || BAG.open); h.toggle("zoomed", PADS.big); },   // 开着的时候，中间那些会自己消失的字先让开
+  // 放大时，按得到的那一块跟着变大（点一下就缩回去）
+  _mapAt() { const m = UI._id("mapBtn"), s = m && m.style; if (!s || !PADS.on) return; s.width = s.height = ""; if (!PADS.big || !APP.g) return; const [W, H] = PADS.size(), b = PADS.box(APP.g.map, { w: W, h: H }); s.left = b.x - 4 + "px"; s.top = b.y - 4 + "px"; s.width = b.w + 8 + "px"; s.height = b.h + 8 + "px"; s.transform = ""; },
+
+  // ---------- 每一颗按键放哪 ----------
+  // [中心 x, 中心 y, 宽, 高, 圆的]，照画面 W×H（已经退开刘海，至少 640×328）。改了跑 node src/feat/phone/量.js
+  base(W, H) {
+    const P = INPUT._rest(H), c = W / 2, R = INPUT._R * 2;
+    return { walk: [P[0], H - P[2], R, R, 1], aim: [W - P[1], H - P[2], R, R, 1], wheel: [W - P[1] + 20, H - P[2] - 99, 64, 64, 1], item: [W - P[1] - 100, H - P[2] - 38, 60, 60, 1], arms: [c, H - 29, 100, 46],
+      map: [241, 25, 70, 46], buy: [W - 83, 25, 46, 46], pause: [W - 31, 25, 46, 46] };
+  },
+  NAME: { walk: "走", aim: "打", wheel: "换枪", item: "道具", arms: "枪和换弹", map: "地图", buy: "买", pause: "暂停" },
+  mine: {},   // 自己调过的：{ 哪一颗: [靠哪边 l/c/r, 离多远, 靠上还是下 t/b, 离多远, 大小, 透明度] }
+  // 现在真的放哪：{ x, y 中心, w, h, k 大小, a 透明度, round }。换了画面大小也一定整颗留在画面里
+  at(id, W, H, B = PADS.base(W, H)) {
+    const b = B[id], m = PADS.mine[id], k = m ? m[4] : 1, w = b[2] * k, h = b[3] * k; let x = b[0], y = b[1];
+    if (m) { x = (m[0] === "l" ? 0 : m[0] === "r" ? W : W / 2) + m[1]; y = (m[2] === "t" ? 0 : H) + m[3]; }
+    return { x: clamp(x, w / 2, W - w / 2), y: clamp(y, h / 2, H - h / 2), w, h, k, a: m ? m[5] : 1, round: !!b[4] };
+  },
+  size() { const v = APP.view, i = PHONE.inset(); return [v.w - (i.l || 0) - (i.r || 0), v.h - (i.t || 0) - (i.b || 0)]; },
+  _els() { const D = INPUT._dom, U = UI._id; return { wheel: D.btn.wheel, arms: U("arms"), item: U("bagBtn"), map: U("mapBtn"), buy: U("buyBtn"), pause: U("pauseBtn") }; },
+  _set: false,
+  place() {
+    const E = PADS._els(), [W, H] = PADS.size(), B = PADS.base(W, H); if (!PADS.on && !PADS._set) return; PADS._set = PADS.on;
+    for (const id in E) {
+      const e = E[id], s = e && e.style; if (!s) continue; if (!PADS.on) { s.left = s.top = s.transform = s.opacity = ""; continue; }
+      const o = PADS.at(id, W, H, B); s.left = o.x - B[id][2] / 2 + "px"; s.top = o.y - B[id][3] / 2 + "px"; s.transform = o.k === 1 ? "" : `scale(${o.k})`; s.opacity = o.a === 1 ? "" : o.a;
+    }
+    if (!PADS.on) return; const b = PADS.at("buy", W, H, B), x = UI._id("buyBox").style, low = b.y > H / 2;   // 「买」点开的那排：贴着「买」，在上半边就往下开
+    x.left = clamp(b.x + b.w / 2 + 51 - 226, 8, W - 234) + "px"; x.top = (low ? b.y - b.h / 2 - 58 : b.y + b.h / 2 + 4) + "px";
+    PADS._mapAt(); if (BAG.open) BAG.place();
+  },
+
+  // 每一格：只有变了才动画面
+  hud(g) {
+    if (PADS.on || PADS._tag) UI._put("padFit", [APP.view.w, APP.view.h, APP.view.S0, PADS.on, ...Object.values(PHONE.inset())].join(), PADS.fit);
+    const D = INPUT._dom, p = g.p; if (!D || !D.btn.wheel || !PADS.on) return; const P = UI._put, q = p.guns[p.gun], see = (k, v) => D.btn[k] && P("ps" + k, !!v, x => { D.btn[k].hidden = !x; });
+    const word = (k, t) => P("pt" + k, t, x => { UI._id("pad_" + k + "_t").textContent = x; }), flag = (k, c, v) => D.btn[k] && P("pf" + k + c, !!v, x => D.btn[k].classList.toggle(c, x));
+    const money = GAME.money(g), B = CONFIG.build;
+    // 换枪：画下一把
+    let to = p.gun; const n = p.guns.length; do to = (to + 1) % n; while (p.guns[to].spare && to !== p.gun); see("wheel", to !== p.gun);
+    if (to !== p.gun) P("ppwheel", p.guns[to].id + FORM.at(p.guns[to].up), () => UI._id("pad_wheel_p").replaceChildren(UI._pic(46, 22, (x, w, h) => DRAW.gun(x, p.guns[to].id, w, h, FORM.at(p.guns[to].up)))));
+    // 花金币的：按钮上写价钱，买不起或放满了变暗。买成了（钱变少）就收起来
+    if (D.btn.buy) { const full = B.turret && EXTRAS.turMost && EXTRAS.count(g, "all") >= EXTRAS.turMost(p); see("buy", CONFIG.features.build && B.turret); if (B.turret) { word("buy", full ? "放满" : "炮台 " + B.turret.price); flag("buy", "poor", full || money < B.turret.price); } }
+    if (D.btn.wall) { see("wall", CONFIG.features.build && byId(CONFIG.chars, p.char)?.wall); word("wall", "路障 " + B.wall.price); flag("wall", "poor", money < B.wall.price); }
+    const pk = q && AMMO.pack(q.id, p.char), sell = !!pk && q.res !== null; see("ammo", sell); if (sell) { word("ammo", "子弹 " + pk.price); flag("ammo", "poor", money < pk.price); }
+    const any = ["buy", "wall", "ammo"].some(k => D.btn[k] && !D.btn[k].hidden); P("anyBuy", any, v => { UI._id("buyBtn").hidden = !v; });
+    if (PADS.buying && (!any || g.t > PADS._buyEnd || money < PADS._had)) PADS.shop(false); PADS._had = money; if (PADS.big && g.t > PADS._bigEnd) PADS.zoom(false);
+    P("slim", g.map.run ? "slim" : g.mode === "hold" ? "hold" : "", v => { const h = UI._id("hud").classList; h.toggle("slim", v === "slim"); h.toggle("hold", v === "hold"); });   // 长跑、守地方没有人质那几格
+  },
+
+  // ---------- 画布上的 ----------
+  // 小地图：平常在「地图」那一格里；放大时在中间，不碰两边的拇指、换枪、道具（很长的地图横着铺在上面）
+  box(M, view) {
+    const W = view.w, H = view.h, k = M.W / M.H, put = (w, h) => { const s = Math.min(w, h * k); return [s, s / k]; };
+    if (!PADS.big) { const o = PADS.at("map", W, H), [w, h] = put(PADS.MAP[0] * o.k, PADS.MAP[1] * o.k); return { w, h, x: o.x - w / 2, y: o.y - h / 2, top: true }; }
+    const T = PADS.thumbs(W, H), S = [T.walk, T.aim, ...["item", "wheel"].map(id => { const o = PADS.at(id, W, H); return { x: o.x, r: o.w / 2 }; })], l = Math.min(W / 2 - 90, Math.max(12, ...S.filter(o => o.x < W / 2).map(o => o.x + o.r + 6))), r = Math.max(W / 2 + 90, Math.min(W - 12, ...S.filter(o => o.x >= W / 2).map(o => o.x - o.r - 6))), a = put(r - l, H - 126), b = put(W - 24, H / 3 - 56), mid = a[0] > b[0], [w, h] = mid ? a : b;
+    return { w, h, x: mid ? (l + r - w) / 2 : (W - w) / 2, y: 56, top: true };
+  },
+  // 拇指停着的地方：左右各一圈，圈里除了摇杆什么都不能有
+  thumbs(W, H) { const f = id => { const o = PADS.at(id, W, H); return { x: o.x, y: o.y, r: o.w / 2 + PADS.THUMB }; }; return { walk: f("walk"), aim: f("aim") }; },
+  // 哪几块不要给箭头盖住（座标跟 #hud 一样，已经退开刘海）
+  rects(view, g) {
+    const W = view.w, H = view.h, B = PADS.base(W, H), L = [{ x: 0, y: 0, w: W, h: 48 }]; for (const id in B) if (B[id][1] > 48 || PADS.mine[id]) { const o = PADS.at(id, W, H, B); L.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h }); }
+    if (UI._c.multi) L.push({ x: 0, y: 48, w: 150, h: 64 }); if (PADS.big && CONFIG.features.minimap) L.push(PADS.box(g.map, view)); if (PADS.buying) L.push({ x: W - 232, y: 48, w: 232, h: 62 }); if (BAG.open) for (const s of BAG._spots) L.push({ x: s.x - s.w / 2, y: s.y - s.w / 2, w: s.w, h: s.w });
+    return L;
+  },
+  // (x,y) 是箭头要放的地方，(px,py) 是人：压到东西就往人那边拉，方向不变
+  dodge(v, x, y, px, py, view, g) {
+    if (!PADS.on) return v; const L = PADS.rects(view, g), dx = px - x, dy = py - y, d = Math.hypot(dx, dy) || 1, M = 20;
+    let k = 0; for (; k < d - 60; k += 8) { const X = x + dx / d * k, Y = y + dy / d * k; if (!L.some(r => X > r.x - M && X < r.x + r.w + M && Y > r.y - M && Y < r.y + r.h + M)) break; }
+    return { x: x + dx / d * k, y: y + dy / d * k };
+  },
+  // 画面小，名字照画面大小放大；换回滑鼠就还原
+  fit() {
+    const v = APP.view; PADS._tag = PADS._tag || DRAW._TAG; const n = PADS.on && v.S0 ? Math.max(16, Math.round(PADS.WORD / v.S0)) : 16; DRAW._TAG = PADS._tag.replace("16px", n + "px");
+    PADS.place(); INPUT._show();
+  }
+};
+CORE.on("drawArea", v => { const a = APP.view.w * APP.view.h; return PADS.on ? clamp(a / 0.8, Math.min(PADS.AREA, a / PADS.NEAR ** 2), v) : v; });
+CORE.on("drawMapBox", (b, M, view) => PADS.on ? PADS.box(M, view) : b);
+CORE.on("drawDodge", PADS.dodge);
+CORE.on("drawHud", g => { PADS.hud(g); BAG.hud(g); });
+{
+  const init = INPUT.init, touch = INPUT._setTouch, key = UI._slotKey, run = UI._newRun, show = UI.show;
+  UI.show = function (mode, g) { if (mode !== "play" && BAG.fan) BAG.drop(); show.call(UI, mode, g); };
+  INPUT.init = function (...a) { init.apply(INPUT, a); PADS.build(); };
+  INPUT._setTouch = function (v) { const was = INPUT.isTouch; touch.call(INPUT, v); if (was !== v && APP.cv && APP.stage) APP.resize(); };   // 手指、滑鼠看的范围不一样大
+  UI._slotKey = i => UI._c.touch ? "" : key(i);   // 没有键盘，枪排不写 1 2 3
+  UI._newRun = function (g) { run.call(UI, g); if (UI._id("buyBox")) { PADS.shop(false); PADS.zoom(false); BAG.show(false); PADS._had = GAME.money(g); } };
+}
+</script>
+<script>//94_pads_bag.js
+/* ==================== 手机：「道具」这一颗 ====================
+   能力（工兵的是炮台）、手雷、燃烧瓶、急救包收成一颗，点开才弹出来围成半圈。两种用法：
+     1. 点一下弹开，再点一样就用；点旁边、过几秒、用完，自己收起来
+     2. 按住「道具」往那一样滑过去再放手，一下就完成；滑回来放手 = 不用
+   弹开时两根摇杆照样能用（推摇杆不算「点旁边」）。每一样写剩几个，用完变灰、按了没反应。
+   弹去哪边：spots() 自己找，不出画面、不碰拇指的圈、不压别的按键；所以玩家把「道具」拖到哪都行。 */
+const BAG = {
+  CELL: 50, FAR: [80, 92, 106], STEP: 37,   // 每一样多大；离「道具」多远（先试近的）；两样隔几度
+  OPEN: 5, SLIDE: 26, TAP: 260,             // 没按会开几秒；滑多远才算在选；按多快放手算「点一下旁边」（毫秒）
+  open: false, _end: 0, _hi: "", _hold: null, _tap: null, _at: "", _spots: [], _ids: [], cell: {},
+  // [哪一样, 按键动作, 名字]
+  LIST: () => [["skill", "skill", "能力"], ...typeof ITEMS === "undefined" ? [] : ITEMS.KEYS.map(([act, id]) => [id, act, byId(CONFIG.items, id).name])],
+  _icon: () => UI._pic(26, 26, x => { const box = (c, ...L) => { x.fillStyle = c; for (const r of L) x.fillRect(...r); }; box("#231b20", [4, 5, 18, 19], [8, 1, 10, 5]); box("#cdbcb0", [9, 2, 8, 2]); box("#a8743f", [5, 6, 16, 17]); box("#c98f52", [5, 6, 16, 6]); box("#231b20", [5, 12, 16, 1], [8, 15, 10, 1]); box("#f6ead9", [11, 10, 4, 4]); }),
+
+  build() {
+    const hud = UI._id("hud"), key = BAG.key = UI._el("button", "pad"), fan = BAG.fan = UI._el("div"); key.id = "bagBtn"; key.type = "button"; key.tabIndex = -1; key.setAttribute("aria-label", "道具"); fan.id = "bagFan"; fan.hidden = true;
+    const p = UI._el("span", "pic"); p.append(BAG._icon()); key.append(UI._el("i", "ring"), p, UI._el("em", "", "道具")); hud.append(key, fan);
+    for (const [id, act, name] of BAG.LIST()) {
+      const b = UI._el("button"), pic = UI._el("span"), n = UI._el("b"); b.type = "button"; b.tabIndex = -1; b.dataset.bag = id; b.dataset.act = act; b.setAttribute("aria-label", name); b.append(pic, n); fan.append(b); BAG.cell[id] = b;
+      if (id !== "skill") pic.append(UI._pic(26, 26, x => DRAW.items.icon(x, id, 13, 13, 26 / 24)));
+      b.addEventListener("pointerdown", e => { e.preventDefault(); if (INPUT._playing()) BAG.use(id); });
+    }
+    key.addEventListener("pointerdown", e => {
+      e.preventDefault(); if (BAG._hold && e.isPrimary) BAG.drop(); if (!INPUT._playing() || BAG._hold) return; const a = BAG._xy(e); BAG._hold = { n: e.pointerId, x: a.x, y: a.y, was: BAG.open, slid: false }; if (!BAG.open) BAG.show(true); key.classList.add("on");
+    });
+    key.addEventListener("pointermove", e => {
+      const h = BAG._hold; if (!h || h.n !== e.pointerId) return; const a = BAG._xy(e); if (!h.slid && Math.hypot(a.x - h.x, a.y - h.y) < 12) return; h.slid = true; BAG._mark(BAG.pick(a.x, a.y));
+    });
+    const end = (e, used) => { const h = BAG._hold; if (!h || h.n !== e.pointerId) return; BAG._hold = null; key.classList.remove("on"); const id = BAG._hi; BAG._mark(""); if (!used) return BAG.show(false); if (h.slid) { if (id) BAG.use(id); BAG.show(false); } else if (h.was) BAG.show(false); };
+    key.addEventListener("pointerup", e => end(e, true)); key.addEventListener("pointercancel", e => end(e, false));
+    for (const k of ["touchend", "touchcancel"]) window.addEventListener(k, e => { if (e.touches && !e.touches.length && BAG._hold) BAG.drop(); });   // 手机漏报放手：不要卡住
+    // 点旁边：很快一下、没推开。推摇杆、按别的键都照样，不会收
+    const out = e => BAG.open && !fan.contains(e.target) && !key.contains(e.target);
+    window.addEventListener("pointerdown", e => { BAG._tap = out(e) ? { n: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : BAG._tap; }, true);
+    window.addEventListener("pointerup", e => { const t = BAG._tap; if (!t || t.n !== e.pointerId) return; BAG._tap = null; if (!BAG._hold && performance.now() - t.t < BAG.TAP && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) BAG.show(false); }, true);
+  },
+  _xy(e) { const a = WIDE.xy(e.clientX, e.clientY), i = PHONE.inset(); return { x: a.x - (i.l || 0), y: a.y - (i.t || 0) }; },   // 座标跟 #hud 一样
+
+  show(v) {
+    if (!BAG.fan) return; if (v && PADS.buying) PADS.shop(false); if (v && PADS.big) PADS.zoom(false);
+    BAG.open = v; BAG._end = APP.g ? APP.g.t + BAG.OPEN : 0; BAG.fan.hidden = !v; BAG.key.classList.toggle("open", v); if (!v) { BAG._mark(""); BAG._tap = null; } PADS._hush(); if (v) BAG.place();
+  },
+  drop() { BAG._hold = null; BAG.key?.classList.remove("on"); BAG.show(false); },
+  use(id) { const b = BAG.cell[id]; if (!b || b.hidden || b.classList.contains("none")) return; INPUT._once[b.dataset.act] = true; if (!BAG._hold) BAG.show(false); },
+  // 手指滑到这里是选哪一样：看方向，滑过头也算；用完的选不到
+  pick(x, y) {
+    const o = PADS.at("item", ...PADS.size()), d = Math.hypot(x - o.x, y - o.y); if (d < BAG.SLIDE * Math.max(1, o.k)) return ""; let best = "", near = 1e9;
+    BAG._ids.forEach((id, i) => { const s = BAG._spots[i], q = Math.hypot(x - s.x, y - s.y), t = Math.abs(Math.atan2(Math.sin(Math.atan2(y - o.y, x - o.x) - s.t), Math.cos(Math.atan2(y - o.y, x - o.x) - s.t))); if ((t < .33 && d < s.d + 80 || q < s.w / 2 + 4) && q < near) { near = q; best = id; } });
+    return best && BAG.cell[best].classList.contains("none") ? "" : best;
+  },
+  _mark(id) { if (BAG._hi === id) return; BAG._hi = id; for (const k in BAG.cell) BAG.cell[k].classList.toggle("on", k === id); },
+
+  // n 样东西弹在哪：绕着「道具」每 15 度试一次半圈，挑最不会压到东西的；一样好就挑朝画面中间的
+  spots(n, W, H) {
+    const B = PADS.base(W, H), o = PADS.at("item", W, H, B), T = PADS.thumbs(W, H), k = clamp(o.k, .9, 1.2), r = BAG.CELL * k / 2, L = Object.keys(B).filter(id => !["item", "walk", "aim"].includes(id)).map(id => PADS.at(id, W, H, B)), to = Math.atan2(H * .45 - o.y, W / 2 - o.x);
+    const cost = (x, y) => {   // 放在 x,y 会压到多少；0 = 完全没压到
+      let v = 3 * (Math.max(0, r + 2 - x) + Math.max(0, x + r + 2 - W) + Math.max(0, r + 52 - y) + Math.max(0, y + r + 2 - H)); for (const p of [T.walk, T.aim]) v += 3 * Math.max(0, p.r + r + 2 - Math.hypot(x - p.x, y - p.y));
+      for (const p of L) v += Math.max(0, p.round ? p.w / 2 + r + 2 - Math.hypot(x - p.x, y - p.y) : r + 2 - Math.hypot(Math.max(0, Math.abs(x - p.x) - p.w / 2), Math.max(0, Math.abs(y - p.y) - p.h / 2))); return v;
+    }, turn = c => Math.abs(Math.atan2(Math.sin(c - to), Math.cos(c - to))), spot = (t, d) => ({ x: o.x + Math.cos(t) * d, y: o.y + Math.sin(t) * d, t, d, w: r * 2 }), more = Math.max(0, o.w / 2 - 30 * k);
+    let best = null, low = 1e9, bad = 0;
+    for (const far of BAG.FAR) for (let a = 0; a < 360; a += 15) {
+      const c = a * Math.PI / 180, S = Array.from({ length: n }, (_, i) => spot(c + (i - (n - 1) / 2) * BAG.STEP * Math.PI / 180, far * k + more)), b = S.reduce((v, s) => v + cost(s.x, s.y), 0), v = b * 100 + turn(c) * 4 + far * .2; if (v < low) { low = v; best = S; bad = b; }
+    }
+    if (bad > 1) {   // 半圈放不下（拖到很挤的角落）：一样一样找最近的空位
+      const Q = [], S = []; for (let d = o.w / 2 + r + 4; d < 330; d += 12) for (let a = 0; a < 360; a += 10) { const s = spot(a * Math.PI / 180, d); if (cost(s.x, s.y) < .1) Q.push([d + turn(s.t) * 20, s]); }
+      Q.sort((a, b) => a[0] - b[0]); for (const [, s] of Q) if (S.length < n && S.every(p => Math.hypot(p.x - s.x, p.y - s.y) >= r * 2 + 1)) S.push(s); if (S.length === n) best = S;
+    }
+    const span = k => Math.max(...best.map(s => s[k])) - Math.min(...best.map(s => s[k])), by = span("y") > span("x") ? "y" : "x"; best.sort((a, b) => a[by] - b[by]);   // 永远由上往下、由左往右
+    return best.map(s => ({ ...s, x: clamp(s.x, r, W - r), y: clamp(s.y, r, H - r) }));
+  },
+  place() {
+    if (!BAG.fan || !PADS.on) return; const [W, H] = PADS.size(), ids = BAG._ids = Object.keys(BAG.cell).filter(id => !BAG.cell[id].hidden); if (!ids.length) return;
+    BAG._spots = BAG.spots(ids.length, W, H); ids.forEach((id, i) => { const s = BAG._spots[i]; Object.assign(BAG.cell[id].style, { left: s.x - s.w / 2 + "px", top: s.y - s.w / 2 + "px", width: s.w + "px", height: s.w + "px" }); });
+  },
+
+  hud(g) {
+    if (!BAG.fan || !PADS.on) return; const p = g.p, P = UI._put, has = ABIL.has(p); let any = false;
+    const put = (id, t, none) => { const b = BAG.cell[id]; P("bg" + id, t, v => { b.lastChild.textContent = v; }); P("bn" + id, !!none, v => b.classList.toggle("none", v)); any = any || !none; };
+    P("bagSkill", has, v => { BAG.cell.skill.hidden = !v; if (BAG.open) BAG.place(); });
+    let k = 1, hot = 0, cd = 0;
+    if (has) {
+      const N = ABIL._NAME[ABIL.skill(p)], A = ABIL.now(p); hot = ABIL.hot(p); cd = p.skillCd || 0; k = hot ? hot / A.time : 1 - cd / ABIL.cool(p); const sec = Math.ceil(hot || cd), left = N[0] === "free" ? Math.max(0, A.max - EXTRAS.count(g, "free")) : null;
+      P("bagPic", N[0], v => { BAG.cell.skill.firstChild.replaceChildren(PADS._pic(v, 26)); BAG.cell.skill.setAttribute("aria-label", N[2]); });
+      put("skill", sec ? sec + " 秒" : left === null ? N[3] : left, !sec && left === 0); P("bagWait", !hot && cd > 0, v => BAG.cell.skill.classList.toggle("wait", v)); any = any && !(cd > 0 && !hot);
+    }
+    if (typeof ITEMS !== "undefined") for (const [, id] of ITEMS.KEYS) { const n = ITEMS.left(p, id); put(id, n, !n); }
+    P("bagRing", Math.round(clamp(k, 0, 1) * 40) / 40, v => BAG.key.style.setProperty("--k", v)); P("bagHot", hot > 0, v => BAG.key.classList.toggle("hot", v)); P("bagNone", !any, v => BAG.key.classList.toggle("poor", v));
+    if (BAG.open && !BAG._hold && g.t > BAG._end) BAG.show(false);
+  }
+};
+</script>
+<script>//94_pads_edit.js
+/* ==================== 手机：自己调整按键 ====================
+   设置里的「调整按键」：每一颗都能拖、放大缩小、调透明，马上存在这台手机（不跟存档走，因为每台手机大小不一样）。没调过的照 PADS.base。
+   位置记成「靠哪一边、离多远」，所以换手机、进出全屏都不会跑掉；PADS.at 会把跑出去的拉回画面里。
+   两颗叠在一起只变红提醒，不挡。多人打到一半不能进来：游戏不会停，会被咬死。 */
+const PADEDIT = {
+  KEY: "circle-zombie-pads", SIZE: [.7, 1.6], SEE: [.2, 1], open: false, sel: "", _box: null, _drag: null, _sure: false,
+  load() { let d = null; try { d = JSON.parse(localStorage.getItem(PADEDIT.KEY)); } catch (e) {} PADS.mine = PADEDIT.tidy(d); },
+  save() { try { if (Object.keys(PADS.mine).length) localStorage.setItem(PADEDIT.KEY, JSON.stringify(PADS.mine)); else localStorage.removeItem(PADEDIT.KEY); } catch (e) {} },
+  // 坏掉的、看不懂的那一颗就用回原来的
+  tidy(d) {
+    const o = {}, n = v => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 5000; if (!d || typeof d !== "object") return o;
+    for (const id in PADS.NAME) { const m = Object.hasOwn(d, id) && d[id]; if (Array.isArray(m) && m.length === 6 && "lcr".includes(m[0]) && m[0].length === 1 && ["t", "b"].includes(m[2]) && [1, 3, 4, 5].every(i => n(m[i]))) o[id] = [m[0], m[1], m[2], m[3], clamp(m[4], ...PADEDIT.SIZE), clamp(m[5], ...PADEDIT.SEE)]; }
+    return o;
+  },
+  // 把一颗放到 x,y（中心），大小 k、透明度 a
+  put(id, x, y, k, a) {
+    const [W, H] = PADS.size(), b = PADS.base(W, H)[id], w = b[2] * k / 2, h = b[3] * k / 2, r = v => Math.round(v * 10) / 10; x = clamp(x, w, W - w); y = clamp(y, h, H - h);
+    const sx = x < W * .35 ? "l" : x > W * .65 ? "r" : "c", sy = y < H / 2 ? "t" : "b"; PADS.mine[id] = [sx, r(x - (sx === "l" ? 0 : sx === "r" ? W : W / 2)), sy, r(y - (sy === "t" ? 0 : H)), Math.round(k * 10) / 10, Math.round(a * 10) / 10];
+  },
+  // 哪几颗叠在一起（圆的照圆算）；上面那条不能动的字也算
+  _far(a, b) {
+    if (b.round && !a.round) return PADEDIT._far(b, a); if (a.round && b.round) return Math.hypot(a.x - b.x, a.y - b.y) - a.w / 2 - b.w / 2; const dx = Math.abs(a.x - b.x) - b.w / 2, dy = Math.abs(a.y - b.y) - b.h / 2;
+    return a.round ? Math.hypot(Math.max(0, dx), Math.max(0, dy)) - a.w / 2 : Math.max(dx - a.w / 2, dy - a.h / 2);
+  },
+  still: W => ({ 血和人质: { x: 104.5, y: 25, w: 193, h: 28 }, 第几波: { x: (282 + W - 206) / 2, y: 25, w: W - 488, h: 30 }, 金币: { x: W - 155, y: 25, w: 90, h: 30 } }),
+  clash() {
+    const [W, H] = PADS.size(), B = PADS.base(W, H), L = Object.keys(B).map(id => [id, PADS.at(id, W, H, B)]), S = Object.entries(PADEDIT.still(W)), bad = new Set();
+    L.forEach(([a, p], i) => { for (const [b, q] of L.slice(i + 1)) if (PADEDIT._far(p, q) < -.5) { bad.add(a); bad.add(b); } for (const [, q] of S) if (PADEDIT._far(p, q) < -.5) bad.add(a); }); return bad;
+  },
+
+  // ---------- 画面 ----------
+  _pic: {   // 每一颗画什么（没有的就只写字）
+    wheel: () => UI._pic(46, 22, (x, w, h) => DRAW.gun(x, "ak", w, h, 0)), arms: () => UI._pic(46, 22, (x, w, h) => DRAW.gun(x, "pistol", w, h, 0)), item: () => BAG._icon()
+  },
+  _build() {
+    if (PADEDIT._box) return; const el = UI._el, P = PADEDIT, box = el("div"), area = el("div"), bar = el("div"), btn = (t, f, c) => { const b = el("button", c || "", t); b.type = "button"; b.addEventListener("click", f); return b; };
+    box.id = "padEdit"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "调整按键"); area.id = "peArea"; bar.id = "peBar";
+    for (const n in P.still(640)) { const e = el("div", "peStill", n); e.dataset.still = n; area.append(e); }
+    for (const id in PADS.NAME) { const e = el("div", "pePad"), p = P._pic[id] && P._pic[id](); e.dataset.pe = id; if (p) { const g = id === "wheel" || id === "arms", n = 26; Object.assign(p.style, { width: (g ? 44 : n) + "px", height: (g ? 21 : n) + "px" }); e.append(p); } e.append(el("span", "", PADS.NAME[id])); area.append(e); }
+    for (let i = 0; i < BAG.LIST().length; i++) area.append(el("div", "peFan"));   // 选着「道具」时，淡淡画出会弹去哪
+    const say = el("p"), row = (name, id, i) => { const d = el("div", "peRow"), v = el("b"); v.id = id; const a = btn("－", () => P.step(i, -1)), b = btn("＋", () => P.step(i, 1)); a.setAttribute("aria-label", name + "少一点"); b.setAttribute("aria-label", name + "多一点"); d.append(el("span", "", name), a, v, b); return d; }; say.id = "peSay"; say.setAttribute("role", "status");
+    const end = el("div", "peRow"), all = btn("全部还原", () => P.reset()); all.id = "peAll"; end.append(all, btn("好了", () => P.hide(), "go")); bar.append(say, row("大小", "peSize", 4), row("透明", "peSee", 5), end); area.append(bar); box.append(area); UI._id("stage").append(box); P._box = box;
+    area.addEventListener("pointerdown", P._down); area.addEventListener("pointermove", P._move); for (const k of ["pointerup", "pointercancel"]) area.addEventListener(k, P._up);
+  },
+  // 那一小块面板：按住上面那行字可以搬开；刚放下的那颗被它盖住就自己让到旁边
+  _bar(x) { const b = UI._id("peBar"), [W] = PADS.size(); PADEDIT._bx = clamp(x, 150, W - 150); b.style.left = PADEDIT._bx + "px"; }, _bx: 0,
+  _aside(o) { const P = PADEDIT, [W] = PADS.size(), over = x => Math.min(x + 150, o.x + o.w / 2) - Math.max(x - 150, o.x - o.w / 2); if (o.y - o.h / 2 > 250 || o.y + o.h / 2 < 50 || over(P._bx) <= 0) return; P._bar([P._bx, W / 2, 150, W - 150].sort((a, b) => over(a) - over(b))[0]); },
+  // 照现在的样子重画
+  draw() {
+    const P = PADEDIT; if (!P.open) return; const [W, H] = PADS.size(), B = PADS.base(W, H), bad = P.clash(), S = P.still(W);
+    for (const e of P._box.querySelectorAll(".pePad")) { const id = e.dataset.pe, o = PADS.at(id, W, H, B), [, , w, h] = B[id]; Object.assign(e.style, { left: o.x - w / 2 + "px", top: o.y - h / 2 + "px", width: w + "px", height: h + "px", transform: o.k === 1 ? "" : `scale(${o.k})`, borderRadius: o.round ? "50%" : "0" }); for (const c of e.children) c.style.opacity = o.a; e.classList.toggle("sel", id === P.sel); e.classList.toggle("bad", bad.has(id)); }
+    for (const e of P._box.querySelectorAll(".peStill")) { const o = S[e.dataset.still]; Object.assign(e.style, { left: o.x - o.w / 2 + "px", top: o.y - o.h / 2 + "px", width: o.w + "px", height: o.h + "px", lineHeight: o.h + "px" }); }
+    const o = P.sel && PADS.at(P.sel, W, H, B), T = (id, t) => { UI._id(id).textContent = t; }; T("peSize", o ? Math.round(o.k * 100) + "%" : "—"); T("peSee", o ? Math.round((1 - o.a) * 100) + "%" : "—"); const F = [...P._box.querySelectorAll(".peFan")], Q = P.sel === "item" ? BAG.spots(F.length, W, H) : []; F.forEach((e, i) => { const s = Q[i]; e.hidden = !s; if (s) Object.assign(e.style, { left: s.x - s.w / 2 + "px", top: s.y - s.w / 2 + "px", width: s.w + "px", height: s.w + "px" }); });
+    T("peSay", bad.size ? "红色的叠在一起了，要留着也可以" : P.sel === "item" ? "虚线的圈是点开会弹出来的地方" : P.sel ? "正在调：" + PADS.NAME[P.sel] : "用手指拖按键，点一颗可以调大小"); T("peAll", P._sure ? "再按一次还原" : "全部还原");
+  },
+  step(i, d) { const P = PADEDIT, id = P.sel; if (!id) return; const [W, H] = PADS.size(), o = PADS.at(id, W, H), v = [o.k, o.a], L = [P.SIZE, P.SEE]; v[i - 4] = clamp(v[i - 4] + (i === 5 ? -d : d) * .1, ...L[i - 4]); P.put(id, o.x, o.y, ...v); P._done(); },
+  reset() { const P = PADEDIT; if (!P._sure) { P._sure = true; P.draw(); return; } P._sure = false; P.sel = ""; PADS.mine = {}; P._done(); },
+  _done() { PADEDIT._sure = false; PADEDIT.save(); PADS.place(); INPUT._show(); PADEDIT.draw(); },
+  _down(e) {
+    const P = PADEDIT, t = e.target.closest?.(".pePad,#peSay"); if (!t || P._drag) return; e.preventDefault(); const a = WIDE.xy(e.clientX, e.clientY); try { UI._id("peArea").setPointerCapture(e.pointerId); } catch (x) {}
+    if (t.id === "peSay") { P._drag = { bar: P._bx - a.x, n: e.pointerId }; return; } const id = t.dataset.pe, [W, H] = PADS.size(), o = PADS.at(id, W, H); P.sel = id; P._sure = false;
+    P._drag = { id, n: e.pointerId, x: o.x - a.x, y: o.y - a.y, k: o.k, a: o.a, sx: a.x, sy: a.y, on: false }; P.draw();
+  },
+  _move(e) {
+    const P = PADEDIT, d = P._drag; if (!d || d.n !== e.pointerId) return; const a = WIDE.xy(e.clientX, e.clientY); if (d.bar !== undefined) { P._bar(a.x + d.bar); return; } if (!d.on && Math.hypot(a.x - d.sx, a.y - d.sy) < 5) return;   // 只是点一下选它，不要动到
+    d.on = true; UI._id("peBar").classList.add("away"); P.put(d.id, a.x + d.x, a.y + d.y, d.k, d.a); P.draw();
+  },
+  _up(e) { const P = PADEDIT, d = P._drag; if (!d || d.n !== e.pointerId) return; P._drag = null; UI._id("peBar").classList.remove("away"); if (d.on) P._done(); if (d.on || d.id === "item") P._aside(P._all(d.id)); },
+  _all(id) {   // 这一颗占多大一块；「道具」连弹出来的一起算，面板不要盖住
+    const z = PADS.size(), o = PADS.at(id, ...z); if (id !== "item") return o; const L = [o, ...BAG.spots(BAG.LIST().length, ...z).map(s => ({ ...s, h: s.w }))], e = (k, w, f) => f(...L.map(s => s[k] + (f === Math.min ? -1 : 1) * s[w] / 2)), l = e("x", "w", Math.min), r = e("x", "w", Math.max), t = e("y", "h", Math.min), b = e("y", "h", Math.max); return { x: (l + r) / 2, y: (t + b) / 2, w: r - l, h: b - t };
+  },
+  show() {
+    const P = PADEDIT; if (APP.g && !APP.g.over && LOBBY.on) { UI._id("peWhy").textContent = "多人打的时候不会停，打完再来调"; return; }
+    P._build(); P.open = true; P.sel = ""; P._sure = false; P._box.hidden = false; P._bar(PADS.size()[0] / 2); for (const s of document.querySelectorAll(".screen")) s.inert = true; P.draw();
+  },
+  hide() { const P = PADEDIT; if (!P.open) return; P.open = false; P._drag = null; P._box.hidden = true; for (const s of document.querySelectorAll(".screen")) s.inert = false; },
+  // 设置里的那一行
+  row() { const d = UI._el("div", "optRow phone"), b = UI._el("button", "", "去调"), w = UI._el("small"); b.type = "button"; b.id = "peGo"; w.id = "peWhy"; b.addEventListener("click", () => PADEDIT.show()); d.append(UI._el("span", "", "调整按键"), w, b); return d; }
+};
+{
+  const opts = UI._buildOpts, fit = PADS.fit, show = UI.show;
+  UI._buildOpts = function () { opts.call(UI); UI._id("optList").prepend(PADEDIT.row()); };
+  PADS.fit = () => { fit(); PADEDIT.draw(); };
+  UI.show = function (mode, g) { if (PADEDIT.open && mode !== "keys") PADEDIT.hide(); show.call(UI, mode, g); if (mode === "keys" && UI._id("peWhy")) UI._id("peWhy").textContent = ""; };
+  CORE.on("drawBoot", () => { PADEDIT.load(); window.addEventListener("resize", () => setTimeout(PADEDIT.draw, 20)); });
+}
+</script>
 <script>//94_phone.js
 /* ==================== 手机和平板：防误触、返回键、横屏、避开刘海、iPhone 的全屏说明 ====================
-   摇杆和按钮在 85_touch.js。
+   摇杆在 85_touch.js，按钮和打的时候怎么排在 94_pads.js。
    全屏用 86_full.js 的 FULL（那边管电脑）；这里只决定手机什么时候叫它：按「出发、继续、再来一局、准备、开始」的那一下，跟着设置的「开打自动全屏」。
    样子在 last.css。电脑上全部不做事；放在别的网页的框里时，不碰返回键。node src/feat/phone/test.js */
 const PHONE = {
   LAND: true,        // 全屏打一局时自动横过来；不想要就改 false
   get full() { return typeof FULL !== "undefined" ? FULL : {}; },   // 全屏、两本图鉴、存档码是另外的功能，可能没装
-  get books() { return [typeof BOOK !== "undefined" && BOOK, typeof GUNBOOK !== "undefined" && GUNBOOK].filter(o => o && o.show); },
+  get books() { return [typeof BOOK !== "undefined" && BOOK, typeof GUNBOOK !== "undefined" && GUNBOOK, typeof PADEDIT !== "undefined" && PADEDIT].filter(o => o && o.show); },
   _ROUND: ["play", "pause", "cards", "over"],
   framed: (() => { try { return window.self !== window.top; } catch (e) { return true; } })(),
   get iphone() { return /iPhone|iPod/.test(navigator.userAgent); },
@@ -17842,15 +18730,23 @@ const PHONE = {
   get inRound() { const m = APP.mode; return !!APP.g && (PHONE._ROUND.includes(m) || m === "keys" && APP.from === "pause"); },
 
   // ---------- 横屏 ----------  不支持、不准就算了（iPhone、iPad 都不支持）
-  _held: false,
+  // 一全屏就锁横的，离开全屏才放开。锁不了也没关系：86_wide.js 会把整页转过来
+  _held: false, _turned: null, _again: 0,   // _turned：浏览器说转好了没有
   turn() {
-    const o = window.screen?.orientation, on = PHONE.LAND && PHONE.touch && PHONE.inRound && (PHONE.full.on || PHONE.home); if (on === PHONE._held) return; PHONE._held = on;
-    try { if (on) o?.lock?.("landscape")?.catch?.(() => {}); else o?.unlock?.(); } catch (e) {}
+    const o = window.screen?.orientation, full = PHONE.full.on, on = PHONE.LAND && PHONE.touch && (full || PHONE.home); if (on === PHONE._held) return; PHONE._held = on;
+    try {
+      if (!on) { o?.unlock?.(); return; }
+      const again = e => { if (e?.name === "AbortError" && PHONE._again < 3) { PHONE._again++; PHONE._held = false; setTimeout(PHONE.turn, 400); } };   // 刚好被别的事打断：等一下再转，最多三次
+      PHONE._turned = o?.lock?.("landscape")?.then?.(() => { PHONE._again = 0; }, again);
+    } catch (e) {}
+  },
+  // 刚按「出发」：等全屏、横过来都好了再盖地图。盖地图会占住一两秒，先盖的话，开打以后画面才突然全屏、才转。最多等一秒多，不行就照样开始
+  async _ready() {
+    if (!PHONE.full._wait && (PHONE._held || !PHONE.full.on && !PHONE.home)) return; const cap = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]), near = () => new Promise(r => setTimeout(r, 60));
+    if (PHONE.full._wait) { await cap(PHONE.full._wait, 1000); await near(); } PHONE.turn(); if (PHONE._turned) { await cap(PHONE._turned, 900); await near(); }
   },
 
-  // ---------- 全屏 ----------
-  // 在按下去的当下叫（载入地图要一两秒，等载入完才叫，有的浏览器就不准了）
-  _press(a) { if (PHONE.touch && (["start", "resume", "begin"].includes(a) || a === "ready" && !LOBBY.ok)) PHONE.full.auto?.(); },
+  // ---------- 全屏 ----------  一碰就进：86_wide.js
   _buttons() {   // 暂停时「全屏」跟「声音」排一起，不多占一排（右上角那颗手机也看得到）
     if (!UI._coarse) return; const stop = document.querySelector("#pauseMain [data-act=full]"), mute = UI._id("muteBtn");
     if (stop && mute) { const d = UI._el("div", "pair"); mute.before(d); d.append(mute, stop); }
@@ -17882,6 +18778,7 @@ const PHONE = {
     if (back) { PHONE._wait = true; PHONE.back(); }
   },
   back() {
+    if (UI._busy) return;   // 正在载入：不要跑回选单，免得选单上面突然开打
     const m = APP.mode, book = PHONE.books.find(o => o.open);
     if (PHONE.tipOpen) PHONE.tip(false); else if (book) (book.back || book.hide).call(book);
     else if (m === "play") APP.pause();                       // 打的时候：只暂停。暂停、选卡时再按：留在原地
@@ -17908,7 +18805,8 @@ const PHONE = {
   // 状态、按钮都在 #hud 里，last.css 已经让 #hud 退进来。画布还是铺满，画布上的小地图和箭头照 #hud 退多少跟着退
   _in: null, _at: -9999,
   inset() {
-    const t = performance.now(); if (PHONE._in && t - PHONE._at < 400) return PHONE._in; PHONE._at = t;
+    const t = performance.now(); if (PHONE._in && t - PHONE._at < 1500) return PHONE._in;   // 每看一次浏览器都要重新排版；画面换大小时会清掉（下面 init）
+    PHONE._at = t;
     const h = UI._id("hud"); if (!h || !window.getComputedStyle) return PHONE._in = { any: false };   // 测试时没有画面
     const c = getComputedStyle(h), v = k => Math.max(0, parseFloat(c[k]) || 0), o = { l: v("left"), t: v("top"), r: v("right"), b: v("bottom") }; o.any = o.l + o.t + o.r + o.b > 0; return PHONE._in = o;
   },
@@ -17940,53 +18838,221 @@ const PHONE = {
 
   // ---------- 只有手机才有的字 ----------
   _text() {   // 插在电脑的字后面（.phone：电脑上看不到）
+    const auto = typeof AIM !== "undefined";   // 有没有装瞄准帮忙
     UI._id("menuKeys").insertAdjacentHTML("afterend", `
-      <p class="soft phone">左边摇杆走，右边摇杆瞄准开枪</p>`);
+      <p class="soft phone">左边走，右边打${auto ? "：按住不推就自动瞄最近的" : ""}</p>`);
     document.querySelector("#pause dl.pc").insertAdjacentHTML("afterend", `
     <dl class="phone keys">
-      <dt>左边摇杆</dt><dd>走路</dd><dt>右边摇杆</dt><dd>瞄准和开枪</dd><dt>旁边按钮</dt><dd>换枪、换弹、${INPUT.ACTS.some(a => a[0] === "buy") ? "炮台、" : ""}能力</dd>
+      <dt>左边摇杆</dt><dd>走路</dd><dt>右边摇杆</dt><dd>${auto ? "按住自动打最近的，推了自己瞄" : "瞄准和开枪"}</dd><dt>下面中间</dt><dd>点枪换弹</dd><dt>「道具」</dt><dd>点开选一样，或按住滑过去放手：能力、手雷、燃烧瓶、急救包</dd><dt>右上角</dt><dd>「买」：${INPUT.ACTS.some(a => a[0] === "buy") ? "炮台、" : ""}子弹</dd>
     </dl>`);
   },
   // 盖一张大地图要一两秒：先写「载入中」再开始盖，才不会像当掉
   _loading(fn) {
     if (!UI._coarse) return fn(); if (UI._busy) return; UI._busy = true;
     const e = UI._el("div", "loading", "载入中…"); e.setAttribute("role", "status"); e.style.cssText = "position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#1a1317;color:#f6ead9;font-size:28px"; UI._id("stage").append(e);
-    requestAnimationFrame(() => setTimeout(() => { UI._busy = false; try { fn(); } finally { e.remove(); } }, 30));
+    requestAnimationFrame(() => setTimeout(() => PHONE._ready().catch(() => {}).then(() => { UI._busy = false; try { fn(); } finally { e.remove(); PHONE.turn(); } }), 30));
   },
 
   // ---------- 只叫一次 ----------
   init() {
-    const D = INPUT._dom, cv = INPUT._cv, typing = "input,textarea,#lobNum";
-    if (D?.box) { D.box.style.right = "10px"; UI._id("hud").append(D.box); }   // 手机按钮放进 #hud，一起避开刘海
+    const cv = INPUT._cv, typing = "input,textarea,#lobNum";
     PHONE._buttons(); PHONE._tipBuild(); PHONE._history();
     // 按住打字的格子、房间号码：要能贴上、复制，所以别被「不要右键选单」挡掉
     window.addEventListener("contextmenu", e => { if (e.target.closest?.(typing)) e.stopPropagation(); }, true);
     // 打的时候手指按在画布上：不要放大镜、不要从边上滑回上一页（iPhone 要在 touchstart 挡）
     cv.addEventListener("touchstart", e => { if (APP.mode === "play" && e.cancelable) e.preventDefault(); }, { passive: false });
+    window.addEventListener("resize", () => { PHONE._at = -9999; });
     for (const k of ["gesturestart", "gesturechange"]) document.addEventListener(k, e => e.preventDefault(), { passive: false });   // iPhone 两指放大
     document.addEventListener("fullscreenchange", () => { if (!PHONE.full.on) PHONE._held = false; PHONE.turn(); });   // 退出全屏时浏览器自己会放开方向；暂停由 FULL 管
     document.addEventListener("focusout", () => setTimeout(() => { if (PHONE.touch && !document.activeElement?.matches?.("input,textarea") && (window.scrollX || window.scrollY)) window.scrollTo(0, 0); }, 100));   // iPhone 收起键盘后画面会歪掉一截
   }
 };
 {
-  const init = INPUT.init, show = UI.show, act = UI._act, auto = PHONE.full.auto;
-  if (auto) byId(CONFIG.options, "full").pc = false;   // 设置里的「开打自动全屏」手机也看得到
-  if (auto) FULL.auto = () => { if (!PHONE.touch) auto.call(FULL); else if (!FULL._no && !PHONE.home && APP.opt("full")) FULL.enter(); };
-  UI._act = function (a) { PHONE._press(a); return act.call(UI, a); };
-  const ui = UI.init; UI.init = function (app) { UI._coarse = !!(window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches); PHONE._text(); ui.call(UI, app); };
+  const init = INPUT.init, show = UI.show, auto = PHONE.full.auto;
+  if (auto) byId(CONFIG.options, "full").pc = false;   // 设置里的「开打自动全屏」手机也看得到，字换成「一碰就全屏」
+  const ui = UI.init; UI.init = function (app) { UI._coarse = !!(window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches); const o = auto && UI._coarse && byId(CONFIG.options, "full"), was = o && o.name; if (UI._coarse) WIDE.start(); if (o) o.name = "一碰就全屏"; PHONE._text(); ui.call(UI, app); if (o) o.name = was; };   // 写好就换回来：CONFIG 算进连线版本，手机跟电脑要一样
   UI._wait = PHONE._loading;
   INPUT.init = function (...a) { init.apply(INPUT, a); PHONE.init(); };
   UI.show = function (mode, g) { if (PHONE.tipOpen) PHONE.tip(false); show.call(UI, mode, g); PHONE._sync(); PHONE.turn(); };
   // 图鉴、说明在开始画面打开也垫一格：返回就是关掉它，不是离开网页
   for (const [o, ks] of [...PHONE.books.map(o => [o, ["show", "hide"]]), [PHONE, ["tip"]]]) for (const k of ks) { const f = o[k]; o[k] = function (...a) { const was = PHONE.over; f.apply(o, a); if (PHONE.over !== was) PHONE._sync(); }; }
   DRAW._point = PHONE._fit(DRAW._point); LIGHT.minimap = PHONE._fit(LIGHT.minimap); CORE.run("drawPhone", PHONE._fit);
-  // 小地图在右上角，小一点：右下角是手指的地方
-  CORE.on("drawMapBox", (b, M, view) => { if (!INPUT.isTouch) return b; const w = Math.min(M.big ? (view.h < 560 ? 128 : 140) : 120, view.w * 0.4), h = w * M.H / M.W; return { w, h, x: view.w - w - 12, y: 64, top: true }; });
-  // 「买子弹」：价钱写在按钮上
-  CORE.on("drawHud", g => {
-    const p = g.p, q = p.guns[p.gun]; if (!q || !INPUT._dom) return; const pk = AMMO.pack(q.id, p.char), sell = !!pk && q.res !== null;
-    UI._put("padAmmo", sell ? pk.price : 0, v => { const b = INPUT._dom.ammo; b.style.display = v ? "" : "none"; b.textContent = "买子弹\n" + v; });
+}
+</script>
+<script>//94_phone_fast.js
+/* ==================== 手机跑得顺：画面自动变细变粗、看不见的不画、打的时候萤幕不暗 ====================
+   只在手机、平板上做事（FAST.on）；电脑上每一个被包住的函数都原样叫原来的。规则一个数字都不碰，只管画。
+   1. 分四级（LV）：画布一点对几个点、碎屑最多几块、血迹多久印一次。会伤人的（红圈、毒、爆炸范围、子弹、丧尸）每一级都照画。
+   2. 自动：打的时候量两格之间隔多久，1.2 秒看一次。太慢降一级；顺了一阵子才升一级，升上去又变慢，下次等两倍久，所以不会来回跳。
+      降了两级都没变快 = 不是画面害的（例如手机省电模式一秒只给 30 格），换回原来的，过一分钟再说。
+   3. 整个被选单盖住时不画游戏；暂停、选卡时画面不会动，半秒画一次。开始画面的海报一秒 30 次。
+   量法：node src/feat/phone_fast/量.js；测试：node src/feat/phone_fast/test.js */
+CONFIG.options.push({ id: "sharp", name: "画面", kind: "range", min: 0, max: 2, step: 1, def: 1, when: () => !!UI._coarse, show: v => ["省电", "自动", "最清楚"][v] });
+const FAST = {
+  // r 萤幕一点画几个点（手机给的更少就用手机的）, bits 碎屑是平常的几成, dry 血迹几秒印一次
+  LV: [{ r: 2, bits: 1, dry: .1 }, { r: 1.5, bits: .75, dry: .2 }, { r: 1.25, bits: .55, dry: .3 }, { r: 1, bits: .4, dry: .4 }],
+  SAVE: 2,                       // 设置「省电」用哪一级；一秒 90 格以上的萤幕同时改成少画一半
+  SLOW: 20.5, GOOD: 18, BAD: 34, // 两格之间平均几毫秒：太慢、算顺、很慢（一次降两级）
+  WIN: 1200, WAIT: 10e3, MOST: 160e3, SLEEP: 60e3,   // 看多久、顺多久才升、最多等多久、降了没用以后停多久
+  KEY: "circle-zombie-sharp",
+  get on() { return !!UI._coarse || !!INPUT.isTouch; },
+
+  // ---------- 现在哪一级 ----------
+  lv: 0, _now: -1, _own: null,    // lv 自动那边的；_now 真的用着的（-1 = 照原来的）；_own 原来的数字，还给电脑用
+  level() { const v = APP.opt("sharp"); return v === 2 ? 0 : v === 0 ? FAST.SAVE : FAST.lv; },
+  // 换一级。一定要紧接着画（换画布大小会清空），所以只在画之前叫
+  _set(n, v = APP.view) {
+    const D = DRAW, L = FAST.LV[n], o = FAST._own || (FAST._own = { max: D._MAX, full: D._FULL }); FAST._now = n;
+    D._MAX = Math.round(o.max * L.bits); D._FULL = Math.round(o.full * L.bits); if (D._bits.length > D._MAX) D._bits.length = D._MAX; D._next = 0;
+    v.ratio = Math.min(L.r, window.devicePixelRatio || 1) * (WIDE.on ? WIDE.k : 1);   // 整页放大几倍，画布也跟着细几倍，点数才跟屏幕一样
+  },
+  _fit() { const v = APP.view, c = APP.cv, w = Math.round(v.w * v.ratio), h = Math.round(v.h * v.ratio); if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; },
+  _back() { const D = DRAW, o = FAST._own; FAST._now = -1; if (o) { D._MAX = o.max; D._FULL = o.full; } APP.resize(); },   // 触控笔电改用滑鼠了：还原
+
+  // ---------- 量快慢 ----------
+  _win: [], _sum: 0, _last: 0, _hold: 0, _raw: 16.7, _drawn: 0,
+  _good: 0, _need: 10e3, _upAt: -1e9, _drop: 0, _flat: 0, _base: 0, _sleep: 0, _long: 60e3, _check: null,
+  _clear() { FAST._win.length = 0; FAST._sum = 0; },
+  rest(ms, now = performance.now()) { FAST._hold = Math.max(FAST._hold, now + ms); FAST._clear(); },   // 接下来几毫秒的快慢不算
+  _tick(now) {
+    const F = FAST, d = now - F._last; F._last = now;
+    if (APP.mode !== "play" || document.hidden || APP.opt("sharp") !== 1 || !(d > 0)) { F._clear(); return; }
+    if (d > 250) { F.rest(800, now); return; }   // 切走再回来、载入：不是画得慢
+    if (now < F._hold) return; F._win.push(d); F._sum += d; if (F._sum < F.WIN || F._win.length < 15) return;
+    const L = F._win.sort((a, b) => a - b), n = Math.max(1, Math.floor(L.length * .92)); let s = 0; for (let i = 0; i < n; i++) s += L[i]; F._clear(); F._judge(s / n, now);   // 偶尔卡一下的几格不算
+  },
+  // m：这一段平均一格几毫秒
+  _judge(m, now) {
+    const F = FAST, end = F.LV.length - 1, go = n => { F.lv = n; F.rest(400, now); try { localStorage.setItem(F.KEY, n); } catch (e) {} };
+    if (F._check) { const c = F._check; F._check = null; if (m > c.m * 1.15) { go(c.lv); return; } }   // 换回清楚的反而更慢：刚才降的有用
+    if (now < F._sleep) return;
+    if (m > F.SLOW) {
+      F._good = 0;
+      if (!F._drop) F._base = F.lv; else if (m < F._drop * .94) { F._flat = 0; F._base = F.lv; }
+      else if (++F._flat >= 2) { F._check = { m, lv: F.lv }; F._drop = F._flat = 0; F._sleep = now + F._long; F._long = Math.min(F._long * 2, 600e3); go(F._base); return; }
+      if (F.lv === end) { F._drop = m; return; }
+      if (now - F._upAt < 25e3) F._need = Math.min(F._need * 2, F.MOST); F._drop = m; go(Math.min(end, F.lv + (m > F.BAD ? 2 : 1)));
+    } else { F._drop = F._flat = 0; if (m >= F.GOOD || !F.lv) F._good = 0; else if ((F._good += F.WIN) >= F._need) { F._good = 0; F._upAt = now; go(F.lv - 1); } }
+  },
+  // 萤幕一秒 100 格以上、又在省的时候：隔一格画一次，刚好一半，走路一样平均
+  _skip(now) {
+    const F = FAST, d = now - F._rawAt; F._rawAt = now; if (d > 3 && d < 100) F._raw = d < F._raw ? d : F._raw + (d - F._raw) * .02;
+    if (F.level() > 1 && F._raw < 9.5 && now - F._drawn < 12) return true; F._drawn = now; return false;
+  },
+  _rawAt: 0,
+
+  // ---------- 看不见的不画 ----------
+  _FULL: ["menu", "pick", "shop", "guide", "lobby", "keys"], _STILL: ["pause", "cards"],   // 整个盖住游戏的画面；盖着一层透明、游戏不动的画面
+  _blind: false, _lookAt: -1e9, _was: "",
+  _see(now) {
+    const m = APP.mode; if (m !== FAST._was) { FAST._was = m; FAST._lookAt = -1e9; FAST._soon = 2; }
+    if (FAST._FULL.includes(m)) return false; if (!FAST._STILL.includes(m) || LOBBY.on) return true;
+    if (FAST._soon-- > 0 || now - FAST._lookAt > 500) { FAST._lookAt = now; return true; } return false;
+  },
+  _soon: 0,
+  // 照现在的样子画一次，时间不走
+  paint() { const g = APP.g, c = APP.ctx, v = APP.view; if (!g) return; try { DRAW.frame(c, g, v, 0); LIGHT.frame(c, g, v, 0); DRAW.top(c, g, v, 0); LIGHT.minimap(c, g, v); } catch (e) {} },
+
+  // ---------- 打的时候萤幕不要自己变暗 ----------  没有这个功能、手机不准（例如快没电）就算了
+  _lock: null, _asking: false,
+  wake() {
+    const F = FAST, want = F.on && !document.hidden && (APP.mode === "play" || APP.mode === "cards");
+    if (!want) { const s = F._lock; F._lock = null; try { s?.release?.()?.catch?.(() => {}); } catch (e) {} return; }
+    if (F._lock || F._asking || !navigator.wakeLock) return; F._asking = true;
+    try { navigator.wakeLock.request("screen").then(s => { F._asking = false; F._lock = s; s.addEventListener?.("release", () => { if (F._lock === s) F._lock = null; }); F.wake(); }, () => { F._asking = false; }); } catch (e) { F._asking = false; }
+  },
+
+  init() {
+    const F = FAST, size = APP.resize, frame = APP.frame, start = APP.start;
+    let old = null; try { old = localStorage.getItem(F.KEY); } catch (e) {}
+    F.lv = /^[0-3]$/.test(old) ? +old : navigator.deviceMemory <= 4 ? 1 : 0;   // 上次玩到哪一级就从那级开始；没玩过的，记忆体少的手机先从第二级
+    // 转方向、网址列收起来：浏览器先清空画布才轮到下一格，中间会黑一下，所以马上补画
+    APP.resize = () => { size(); if (!F.on) return; F.rest(700); F._set(F.level()); F._fit(); F.paint(); };
+    APP.frame = now => {
+      if (!F.on) { if (F._now >= 0) F._back(); return frame(now); }
+      if (F._skip(now)) { requestAnimationFrame(APP.frame); return; }
+      F._tick(now); if (F._now !== F.level()) { F._set(F.level()); F._fit(); F._soon = 2; }
+      F._blind = !!APP.g && !F._see(now); try { frame(now); } finally { F._blind = false; }
+    };
+    // 开局：第一格要画好几大块地面，趁「载入中」还盖着先画好
+    APP.start = () => { start(); if (F.on) { F.rest(1500); F._need = Math.min(F._need, 40e3); F.paint(); } };
+    document.addEventListener("visibilitychange", () => {
+      F.rest(1500); F.wake(); if (!F.on) return; const c = SOUND._cx; try { (document.hidden ? c?.suspend?.() : c?.resume?.())?.catch?.(() => {}); } catch (e) {}   // 来电、切走时声音也停；回来自己接上
+    });
+  }
+};
+CORE.on("drawBoot", () => FAST.init());
+{
+  // 先拿到「不透明」的画布：手机合成画面时不用再混一次底下的颜色。APP.boot 之后拿到的是同一个
+  const cv = typeof document !== "undefined" && document.getElementById?.("cv"); if (cv && cv.getContext && window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches) try { cv.getContext("2d", { alpha: false }); } catch (e) {}
+  if (typeof FULL !== "undefined") { const f = FULL.fresh; FULL.fresh = () => { f.call(FULL); if (FAST.on && typeof PHONE !== "undefined" && PHONE.home) document.getElementById("hudFull").hidden = document.getElementById("bigFull").hidden = true; }; }   // 从主屏幕的图标打开的本来就没有网址列
+  const show = UI.show, post = UI._drawPoster, dry = DRAW._dry, smear = DRAW._smear; let dryAt = -9, postAt = -1e9;
+  UI.show = function (mode, g) { show.call(UI, mode, g); if (FAST.on) { FAST.rest(700); FAST.wake(); } };
+  UI._drawPoster = t => { if (FAST.on && UI._posterDone) { const now = performance.now(); if (now - postAt < 30 || typeof PHONE !== "undefined" && PHONE.over) return; postAt = now; } post.call(UI, t); };
+  DRAW._dry = () => { const D = DRAW, t = D._t; if (FAST._now > 0 && t >= dryAt && t - dryAt < FAST.LV[FAST._now].dry) { D._wetT = t; return; } dryAt = t; dry.call(D); };
+  DRAW._smear = (x, y, r, col, n, al) => smear.call(DRAW, x, y, r, col, FAST._now > 1 ? Math.ceil(n * FAST.LV[FAST._now].bits) : n, al);
+  for (const [o, k] of [[DRAW, "frame"], [LIGHT, "frame"], [DRAW, "top"], [LIGHT, "minimap"]]) { const f = o[k]; o[k] = function (...a) { if (!FAST._blind) return f.apply(o, a); }; }
+}
+</script>
+<script>//94_phone_menu.js
+/* ==================== 手机的选单：打以外的每个画面 ====================
+   排版全部在 last.css；这里只有 CSS 做不到的几件：
+   1. 清单、分页还有东西没露出来的那一边变淡（moreD、moreL、moreR）  2. 左右滑的地图、分页，选到的自己滑到看得见
+   3. 难度的格子只写名字和倍数，选到的那个写在下面一行  4. 打字时格子滑到上面，键盘不会盖住  5. 选卡锁久一点
+   只在手指操作时做事，电脑不受影响。拿掉这个功能：手机回到原来的大排版。node src/feat/phone_menu/test.js */
+const PHMENU = {
+  LOCK: 0.8,      // 选卡出来几秒内按了不算（手指还在摇杆那边连点）
+  get on() { return UI._coarse || !!INPUT.isTouch; },
+
+  // ---------- 还有没有 ----------
+  _LIST: ".screen:not([hidden]) .scroll,.screen:not([hidden]) .gunTabs,.screen:not([hidden]) #optMap,.screen:not([hidden]) #lobMap,#gunBook:not([hidden]) .scroll,#gunBook:not([hidden]) .gunTabs,#charBook:not([hidden]) .scroll",
+  _one(e) {
+    const s = getComputedStyle(e), Y = /auto|scroll/.test(s.overflowY), X = /auto|scroll/.test(s.overflowX), f = (k, v, b = e) => { if (b.classList.contains(k) !== v) b.classList.toggle(k, v); };
+    const y = e.scrollHeight - e.clientHeight - e.scrollTop, x = e.scrollWidth - e.clientWidth - e.scrollLeft;
+    if (Y) f("moreD", y > 6, e.parentNode); f("moreR", X && !Y && x > 6); f("moreL", X && !Y && x + e.scrollLeft > 6 && e.scrollLeft > 6);
+  },
+  _wait: false,
+  look() {   // 一格画面只看一次；打的时候没有这些画面，不看
+    if (PHMENU._wait || !PHMENU.on || APP.mode === "play") return; PHMENU._wait = true;
+    requestAnimationFrame(() => { PHMENU._wait = false; for (const e of document.querySelectorAll(PHMENU._LIST)) PHMENU._one(e); });
+  },
+  // 左右滑的一排：选到的那一格滑到中间
+  see(box) {
+    const b = box && [...box.children].find(b => b.getAttribute("aria-pressed") === "true"); if (!b || !(box.scrollWidth > box.clientWidth)) return;
+    const [r, q] = [box, b].map(e => WIDE.rect(e.getBoundingClientRect())); box.scrollLeft += q.left + q.width / 2 - r.left - r.width / 2;
+  },
+
+  // ---------- 难度 ----------
+  level(id) {
+    const box = UI._id(id); if (!box || box.hidden) return; let say = "";
+    for (const b of box.children) {
+      const L = [...b.querySelectorAll("small")].filter(e => !e.hidden && e.textContent).map(e => e.textContent), pay = /×[\d.]+/.exec(L[0] || ""); let t = b.querySelector(".lvPay");
+      if (!t) { t = UI._el("i", "lvPay"); t.setAttribute("aria-hidden", "true"); b.querySelector("b").after(t); } t.textContent = pay ? pay[0] : "";
+      if (b.getAttribute("aria-pressed") === "true" && !b.hidden) say = b.querySelector("b").textContent + "：" + L.join("，");
+    }
+    let p = box.nextElementSibling; if (!p || !p.classList.contains("lvSay")) { p = UI._el("p", "lvSay"); box.after(p); } if (p.textContent !== say) p.textContent = say;
+  },
+
+  // ---------- 打字 ----------  键盘会挡住下面一半：把那一格滑到最上面
+  _type(e) {
+    const t = e.target; if (!PHMENU.on || !t.matches?.("textarea,input:not([type=checkbox]):not([type=range])")) return; const s = t.closest(".scroll"); if (!s) return;
+    s.classList.add("typing"); const up = () => { if (document.activeElement === t) s.scrollTop += WIDE.rect(t.getBoundingClientRect()).top - WIDE.rect(s.getBoundingClientRect()).top - 10; }; up(); setTimeout(up, 350);
+  },
+  _typed(e) { e.target.closest?.(".typing")?.classList.remove("typing"); PHMENU.look(); },
+
+  init() {
+    const S = UI._id("stage"); S.addEventListener("scroll", PHMENU.look, { capture: true, passive: true }); S.addEventListener("click", PHMENU.look); window.addEventListener("resize", PHMENU.look);
+    S.addEventListener("focusin", PHMENU._type); S.addEventListener("focusout", PHMENU._typed);
+  }
+};
+{
+  const show = UI.show, cards = UI._cards;
+  UI.show = function (mode, g) { const was = UI._mode; show.call(UI, mode, g); if (!PHMENU.on || mode === "play") return; if (was !== mode) { PHMENU.see(UI._id("optMap")); PHMENU.see(UI._id("lobMap")); } PHMENU.look(); };
+  CORE.on("drawBoot", () => {   // 等选玩法那边包好了再包，才看得到它写的字
+    PHMENU.init(); const p = UI._pickFresh, l = LOBBY.fresh;
+    UI._pickFresh = function () { p.call(UI); if (PHMENU.on) PHMENU.level("optLevel"); }; LOBBY.fresh = function () { l.call(LOBBY); if (PHMENU.on) { PHMENU.level("lobLevel"); PHMENU.look(); } };
   });
+  UI._cards = function (g) { const o = UI._set, was = o.cardWait; if (PHMENU.on) o.cardWait = PHMENU.LOCK; try { return cards.call(UI, g); } finally { o.cardWait = was; } };
 }
 </script>
 <script>//94_run_ui.js
@@ -18345,9 +19411,9 @@ const APP = {
   },
   choose(what, id) { SAVE.data[what] = id; SAVE.save(); },   // what: char / map / level
   resize() {
-    const v = APP.view, r = APP.stage.getBoundingClientRect(); v.w = Math.max(1, r.width); v.h = Math.max(1, r.height);
+    const v = APP.view, r = CORE.ask("drawRect", APP.stage.getBoundingClientRect()); v.w = Math.max(1, r.width); v.h = Math.max(1, r.height);
     v.ratio = Math.min(2, window.devicePixelRatio || 1); APP.cv.width = Math.round(v.w * v.ratio); APP.cv.height = Math.round(v.h * v.ratio);
-    v.S0 = Math.sqrt(v.w * v.h / CONFIG.viewArea); v.S = v.S0 / (v.zoom || 1); v.vw = v.w / v.S; v.vh = v.h / v.S; if (APP.g) APP.camera(1, 0);
+    v.S0 = Math.sqrt(v.w * v.h / CORE.ask("drawArea", CONFIG.viewArea)); v.S = v.S0 / (v.zoom || 1); v.vw = v.w / v.S; v.vh = v.h / v.S; if (APP.g) APP.camera(1, 0);
   },
   camera(k, far = k) {   // 镜头跟着你，稍微往瞄准的方向看；far：看远（47）这次走多少
     const g = APP.g, v = APP.view, look = 70, m = g.map, p0 = LOBBY.eye(g); VIEW.step(v, p0 === g.p ? p0 : null, far);
