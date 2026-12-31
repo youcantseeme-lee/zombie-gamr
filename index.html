@@ -12782,14 +12782,14 @@ const HOLDDRAW = {
   },
   arrows(cx, g, view) {
     if (!HOLDDRAW.on(g)) return; const H = g.hold, D = DRAW;
-    if (dist(g.p, H.obj) > H.spot.r * .8 || HOLDUI._hit > g.t) D._point(cx, g, view, H.obj, HOLDUI.name(), HOLDUI._hit > g.t ? "#ff6a5e" : HOLDDRAW.O);
+    if (dist(g.p, H.obj) > H.spot.r * .8 || HOLDUI.hurt(g)) D._point(cx, g, view, H.obj, HOLDUI.name(), HOLDUI.hurt(g) ? "#ff6a5e" : HOLDDRAW.O);
     if (dist(g.p, H.spot) < H.spot.r * 1.6 + 200) H.gates.forEach((o, i) => D._point(cx, g, view, o, "口" + (i + 1), HOLDDRAW.C, false, 0, true));
   },
   map(cx, g, view) {
     if (!HOLDDRAW.on(g) || !CONFIG.features.minimap) return; const b = LIGHT.box(g.map, view), s = b.w / g.map.W, H = g.hold;
     cx.save(); cx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0); cx.strokeStyle = "#231b20"; cx.lineWidth = 1.5;
     for (const o of H.gates) { cx.fillStyle = HOLDDRAW.C; cx.beginPath(); cx.arc(b.x + o.x * s, b.y + o.y * s, 4.5, 0, 7); cx.fill(); cx.stroke(); }
-    const x = b.x + H.obj.x * s, y = b.y + H.obj.y * s; cx.fillStyle = HOLDUI._hit > g.t ? "#ff6a5e" : HOLDDRAW.O; cx.fillRect(x - 4, y - 4, 8, 8); cx.strokeRect(x - 4, y - 4, 8, 8); cx.restore();
+    const x = b.x + H.obj.x * s, y = b.y + H.obj.y * s; cx.fillStyle = HOLDUI.hurt(g) ? "#ff6a5e" : HOLDDRAW.O; cx.fillRect(x - 4, y - 4, 8, 8); cx.strokeRect(x - 4, y - 4, 8, 8); cx.restore();
   }
 };
 CORE.on("map", (m, mode) => { if (mode === "hold") m.noGoal = true; return m; });   // 撤离点不画（绿圈、绿点）
@@ -14433,7 +14433,7 @@ const WIRE = {
     w.w(idx(CONFIG.maps, g.map.id), 5); w.w(idx(CONFIG.levels, g.opt.level), 3); w.w(idx(CONFIG.modes, g.mode), 3); w.w(g.map.seed, 31); w.w(I.sum, 16);
     w.w(g.t * 60, 22); w.w(WIRE.STAGE.indexOf(g.stage), 2); w.w(g.wave, 10); for (const F of CORE.wire) F.w(w, g);   // 功能多送的（例如找人质：找到了没有、谁找到的）
     const timed = g.carIn !== null && g.carIn !== undefined; B(timed); if (timed) w.w(g.carIn * 30, 13);
-    const few = typeof g.left === "number"; B(few); if (few) w.w(Math.min(2047, g.left), 11);   // 最后一波还剩几只
+    const few = typeof g.left === "number"; B(few); if (few) w.w(Math.min(8191, g.left), 13);   // 最后一波还剩几只
     w.w(g.kills, 15); w.w(g.coins, 20);
     const seen = (g.round && g.round.seen) || {}; for (const z of CONFIG.zombies) B(seen[z.id]);
     B(g.pick); if (g.pick) w.w(g.pick.left * 30, 10);
@@ -14499,7 +14499,7 @@ const WIRE = {
     const M = pickOf(C.maps, 5), L = pickOf(C.levels, 3), mode = (pickOf(C.modes, 3) || {}).id; if (r.bad) return null;
     const { W, H } = CORE.ask("dims", MAPS.dims(M.id), M.id, mode), at = () => r.xy(W, H);
     Object.assign(s, { map: M.id, level: L.id, mode, seed: r.r(31), sum: r.r(16), t: r.r(22) / 60, stage: WIRE.STAGE[r.r(2)], wave: r.r(10) }); for (const F of CORE.wire) F.r(r, s);   // 照送的先后读
-    Object.assign(s, { carIn: B() ? r.r(13) / 30 : null, left: B() ? r.r(11) : null, kills: r.r(15), coins: r.r(20), seen: {}, pick: null, over: false, win: false, why: "", pay: null });
+    Object.assign(s, { carIn: B() ? r.r(13) / 30 : null, left: B() ? r.r(13) : null, kills: r.r(15), coins: r.r(20), seen: {}, pick: null, over: false, win: false, why: "", pay: null });
     for (const z of C.zombies) if (B()) s.seen[z.id] = 1;
     if (B()) s.pick = r.r(10) / 30;
     if (B()) { s.over = true; s.win = B(); s.why = WIRE.WHY[r.r(3)] || ""; if (B()) { s.pay = {}; for (const k of ["kills", "hostages", "bonus", "total"]) s.pay[k] = r.r(20); } }
@@ -14850,12 +14850,12 @@ const SYNC = {
   },
 
   // ==================== 加入的人 ====================
-  _newG() { return { done: undefined, j: 1 + Math.floor(Math.random() * 1e9), rd: 0, t0: 0, host: "", q: -1, raw: "", at: 0, seenAt: 0, lost: false, n: -1, ep: -1, snaps: [], off: 0, play: 0, lag: SYNC._c.lag, need: [], low: null, hist: [], evId: -1, todo: [], shown: {}, zs: new Map(), bad: 0, sentAt: 0, sq: Math.floor(Math.random() * 1e6),
+  _newG() { return { done: undefined, j: 1 + Math.floor(Math.random() * 1e9), rd: 0, t0: 0, host: "", q: -1, raw: "", at: 0, seenAt: 0, back: 0, lost: false, n: -1, ep: -1, snaps: [], off: 0, play: 0, lag: SYNC._c.lag, need: [], low: null, hist: [], evId: -1, todo: [], shown: {}, zs: new Map(), bad: 0, sentAt: 0, sq: Math.floor(Math.random() * 1e6),
     out: { shots: 0, reload: 0, wall: 0, skill: 0, pick: 0, pickWave: 0, pickCard: 0 }, held: {}, mv: { go: 0, way: 0 } }; },
   _guestLook(list) {
     const G = SYNC._G, now = NET.now(), C = SYNC._c; if (!G.t0) return;
     if (G.host && !G.done && list.some(p => p.presence.r === "x" && p.presence.t === G.host)) { SYNC._over("房主离开了，房间没了"); return; }   // 先看这个：再见一到，线就断了
-    if (!NET.live()) { if (G.done) { if (now - G.t0 > C.find + 6000) G.done(NET.WHY.upstream_error); } G.seenAt = G.at = now; SYNC._stat(); return; }
+    if (!NET.live()) { if (G.done) { if (now - G.t0 > C.find + 6000) G.done(NET.WHY.upstream_error); } G.seenAt = G.back = now; G.lost = !G.done && !!G.at && now - G.at > C.away; SYNC._stat(); return; }   // G.at 不动：0.9 秒没资料就先不动、2.5 秒写断线；多久才离开房间看 G.back，跟以前一样
     let hosts = list.filter(p => p.presence.r === "h" && typeof p.presence.t === "string" && p.presence.t.length === 8);
     if (G.host) hosts = hosts.filter(p => p.presence.t === G.host);
     const o = hosts.length ? hosts[0].presence : null;
@@ -14882,7 +14882,7 @@ const SYNC = {
       G.raw = o.s; const s = WIRE.readHost(o.s);
       if (!s) G.bad++; else if (G.q < 0 || (s.q - G.q + 2 ** 24) % 2 ** 24 < 2 ** 23 && s.q !== G.q) { G.q = s.q; G.at = now; SYNC._guestGot(s, now); if (SYNC._G !== G) return; }
     }
-    G.lost = now - G.at > C.away; if (now - G.at > C.gone) { SYNC._over("和房主断线了"); return; }
+    G.lost = now - G.at > C.away; if (now - Math.max(G.at, G.back) > C.gone) { SYNC._over("和房主断线了"); return; }
     SYNC._stat();
   },
   _readL(L) {
@@ -16453,6 +16453,7 @@ const UI = {
     UI._now = b; b.end = g.t + b.sec; if (b.lines.length) UI._news(b.lines, b.sec, g);
     const B = UI._id("banner"); B.textContent = b.big; B.className = ""; void B.offsetWidth; B.className = "on " + b.cls;   // 重新播一次「缩小飞上去」
   },
+  _big: z => z.boss ? z.plan || z.last ? 2 : 1 : 0,
   _news(lines, sec, g) {   // 左下角：新僵尸的图和名字
     const box = UI._id("news"); box.textContent = ""; UI._newsEnd = g.t + sec;
     for (const l of lines) {
@@ -16469,7 +16470,7 @@ const UI = {
       if (e.stage === "frenzy") { UI._q = []; if (UI._now) UI._now.end = 0; UI._say("僵尸发狂了！", [], S.frenzy, "frenzy"); }
       if (e.stage === "board") { UI._q = []; if (UI._now) UI._now.end = 0; UI._say("救援车到了！", [], S.frenzy, "good"); }
     } else if (e.k === "wave") {
-      const fresh = (e.fresh || []).map(id => byId(CONFIG.zombies, id)).filter(z => z && z.id !== "normal").slice(0, 3);
+      const fresh = (e.fresh || []).map(id => byId(CONFIG.zombies, id)).filter(z => z && z.id !== "normal").sort((a, b) => UI._big(b) - UI._big(a)).slice(0, 3);   // 只放得下三个：Boss 先写，新 Boss 又比首领先，才知道红圈是谁放的
       if (UI._now && UI._now.cls !== "frenzy") UI._now.end = 0;
       if (fresh.length) UI._news(fresh.map(z => ({ zombie: z.id, text: z.name })), S.wave, g);
       if (e.n > 1) UI._say("第 " + e.n + " 波", [], S.normal, "", true); } // 第一波刚写过「僵尸发狂了」，不再闪一次
@@ -17565,7 +17566,8 @@ const HOLDUI = {
   best(level) { const W = HOLDUI.W(); return W && W.best ? W.best(level) || 0 : 0; },
   name: () => CONFIG.hold?.goal?.name || "要守的东西",
   _g: null, _top: 1, _done: 0,
-  sync(g) { if (HOLDUI._g !== g) { HOLDUI._g = g; HOLDUI._top = 1; HOLDUI._done = HOLDUI.done(g); } }
+  sync(g) { if (HOLDUI._g !== g) { HOLDUI._g = g; HOLDUI._top = 1; HOLDUI._hit = 0; HOLDUI._done = HOLDUI.done(g); } },
+  _hit: 0, hurt(g) { HOLDUI.sync(g); return HOLDUI._hit > g.t; }   // 要守的东西正在被打（变红）；换一局要归零，不然时间从头算，会一直红
 };
 CORE.on("drawBegin", (v, g) => HOLDUI.on(g) ? ["守住" + HOLDUI.name(), ["僵尸只从两个口进来"], UI._set.wave, "", true] : v);
 CORE.on("drawGoalSay", (v, g, now) => {
@@ -17581,13 +17583,13 @@ CORE.on("drawClock", (v, g) => {
 CORE.on("drawMates", m => { const f = UI._el("div"), s = UI._el("span", "", HOLDUI.name()), b = UI._el("b"), i = UI._el("i"); f.id = "holdHp"; f.hidden = true; b.id = "holdNum"; i.id = "holdIn"; f.append(i, s, b); m.append(f); });
 CORE.on("drawHud", g => {
   const on = HOLDUI.on(g); UI._put("holdHp", on, v => { UI._id("holdHp").hidden = !v; }); if (!on) return;
-  const o = g.hold.obj, k = clamp(o.hp / o.max, 0, 1); UI._text("holdNum", String(Math.ceil(k * 100)) + "%"); UI._bar("holdIn", k); UI._flag("holdHp", "low", k < .3); UI._flag("holdHp", "hit", HOLDUI._hit > g.t);
+  const o = g.hold.obj, k = clamp(o.hp / o.max, 0, 1); UI._text("holdNum", String(Math.ceil(k * 100)) + "%"); UI._bar("holdIn", k); UI._flag("holdHp", "low", k < .3); UI._flag("holdHp", "hit", HOLDUI.hurt(g));
   HOLDUI.sync(g); const n = HOLDUI.done(g); if (n > HOLDUI._done) { HOLDUI._done = n; if (HOLDUI._sg !== g || HOLDUI._said < n) UI._say("守住第 " + n + " 波", [], UI._set.normal, "good"); } else HOLDUI._done = n;
 });
 CORE.on("drawNews", (e, g) => {
   if (!HOLDUI.on(g)) return;
   if (e.k === "waveDone") { HOLDUI._said = e.n; HOLDUI._sg = g; UI._say("守住第 " + e.n + " 波" + (e.coin ? "，+" + e.coin + " 金币" : ""), [], UI._set.normal, "good"); }
-  else if (e.k === "goalHit") HOLDUI._hit = g.t + .25;
+  else if (e.k === "goalHit") { HOLDUI.sync(g); HOLDUI._hit = g.t + .25; }
 });
 // 选难度：原本写「几波、撤离几倍」，守地方改写自己的最高纪录
 CORE.on("drawLevelNote", (v, d, mode) => mode !== "hold" ? v : HOLDUI.best(d.id) ? "最高守住 " + HOLDUI.best(d.id) + " 波" : "还没有纪录");
@@ -18295,6 +18297,7 @@ const APP = {
   // 一局结束，把金币放进存档（只会放一次）
   bank() {
     const g = APP.g; if (!g || APP.paid) return; APP.paid = true;
+    SAVE.peek();   // 另一个分页刚存过的先拿进来：碎片的账本取大的，不先看就会少算一次
     const s = SAVE.data, keep = ROUNDS.keep(g, g.win);
     if (!g.pay) g.pay = { kills: Math.floor(g.coins * keep), hostages: 0, bonus: 0, total: Math.floor(g.coins * keep) };
     s.coins = Math.max(0, s.coins + g.pay.total - APP.spent(g));   // 用加减，玩到一半存档从网上更新了也不会盖掉
