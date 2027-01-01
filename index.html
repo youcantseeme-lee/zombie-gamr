@@ -112,6 +112,7 @@ body:not(.compact) .gunOpts .tier{display:none}body:not(.compact) .gunOpts [data
 @media(max-width:1100px){body:not(.compact) #optGun .gunGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px) and (min-width:801px){#optGun .gunGrid,body:not(.compact) #optGun .gunGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}   /* 这一栏很窄（横着的手机也是） */
 @media(min-width:801px){#optGun .gunTabs{flex-wrap:wrap}#optGun .gunTabs button{flex-basis:auto}}   /* 用鼠标的没办法滑那一排：放不下就换行 */
+@media(max-width:800px){body:not(.touch) .gunTabs{flex-wrap:wrap}body:not(.touch) .gunTabs button{flex:1 1 auto;padding:0 5px}}   /* 窄的窗口也一样（手机永远横着排，本来就放得下） */
 @media(max-width:800px){body:not(.compact) #optGun .gunGrid,body:not(.compact) #lobGun .gunGrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #pickSum{flex:1;text-align:right;color:var(--soft)}
 
@@ -16951,6 +16952,13 @@ const FULL = {
     for (const e of document.querySelectorAll("[data-full]")) e.hidden = !can;
     document.querySelector("#hudFull b").textContent = INPUT.keys ? INPUT.label("full", true) : "";
   },
+  // 打的时候，画面边的箭头不要压在右上角那颗「全屏」下面（窄的窗口它会掉到第二排）：往下挪，旁边已经有箭头就再往下
+  dodge(v, x, y, px, py, view) {
+    const b = FULL._btn || (FULL._btn = document.getElementById("hudFull")); if (v || !b || b.hidden || INPUT.isTouch || x < view.w * 0.5 || y > view.h * 0.4) return v;
+    const key = view.w + "x" + view.h + b.textContent; if (FULL._boxKey !== key) { const r = b.getBoundingClientRect(), o = APP.cv.getBoundingClientRect(); FULL._box = { x: r.left - o.left, y: r.bottom - o.top, w: r.width }; FULL._boxKey = key; }
+    const B = FULL._box; if (!B.w || x < B.x - 45 || y >= B.y + 40) return v;
+    y = B.y + 40; for (let t = 0; t < 4; t++) for (const q of DRAW._pts) if (Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 40) y = q.y + 42; return { x, y };
+  },
   init() {
     document.addEventListener("fullscreenchange", FULL._change); FULL.fresh();
     // 开打、继续、选完卡（滑鼠刚锁回去）：改过按键也重新锁一次键盘
@@ -16961,6 +16969,7 @@ CORE.on("drawBoot", () => FULL.init());
 CORE.on("drawPlay", () => FULL.auto());
 CORE.on("drawKeys", () => { UI._text("k_full", INPUT.label("full")); FULL.fresh(); });
 CORE.on("drawBusy", v => v || FULL.busy);
+CORE.on("drawDodge", FULL.dodge);
 CORE.on("drawKeyRow", (v, a) => v && (a !== "full" || FULL.can));   // 不准全屏的地方，设置里没有这一行
 CORE.on("drawKey_full", () => FULL.want());
 CORE.on("drawAct_full", () => FULL.flip());
