@@ -8804,7 +8804,8 @@ CORE.on("roundStep", (v, g, dt) => v || (HOLDWAVE.on(g) ? HOLDWAVE.step(g, dt) :
 CORE.on("got", g => { if (HOLDWAVE.on(g)) HOLDWAVE._mark(g); });
 CORE.on("fresh", o => ({ ...o, hold: {} })); CORE.on("tidy", (o, d) => { o.hold = HOLDWAVE.tidy(d.hold); });
 {
-  const make = ZOMBIES.make, spot = ROUNDS._spot, mini = ROUNDS._mini, land = CLEAR.land, prize = SPEC.prize;
+  const make = ZOMBIES.make, spot = ROUNDS._spot, mini = ROUNDS._mini, land = CLEAR.land, prize = SPEC.prize, keep = ROUNDS.keep;
+  ROUNDS.keep = function (g, win) { return HOLDWAVE.on(g) ? 1 : keep.call(this, g, win); };   // 赚多少拿多少，输了、中途离开都不扣（用户 2027-01-01：守地方一定会输）
   ZOMBIES.make = function (g, ...a) { const z = make.call(this, g, ...a); if (HOLDWAVE.on(g) && g.wave > 1) { const k = HOLDWAVE.tough(g.wave); z.hp *= k; z.max *= k; z.sp *= HOLDWAVE.fast(g.wave); z.biteK = HOLDWAVE.bite(g.wave); } return z; };
   ROUNDS._spot = function (g, ...a) { return HOLDWAVE.on(g) ? HOLDWAVE.spot(g, g.round.q.length ? g.round.q[0].id : undefined) : spot.call(this, g, ...a); };   // 一群一个口，轮流
   ROUNDS._mini = function (g) { return HOLDWAVE.on(g) ? false : mini.call(this, g); };
@@ -18646,7 +18647,7 @@ const LOBBY = {
     if (mode === "pause") UI._put("pauseTo", (!on ? "solo" : LOBBY.host ? "host" : "guest") + " " + Math.round((APP.g ? ROUNDS.keep(APP.g, false) : CONFIG.coins.loseKeep) * 100), x => {
       const [v, keep] = x.split(" ");
       q("#pause h2").textContent = v === "solo" ? "暂停了" : "游戏没有停";
-      const left = "（金币留 " + keep + "%）";
+      const left = keep === "100" ? "（金币全拿）" : "（金币留 " + keep + "%）";
       q("#pause [data-act=quit]").textContent = v === "solo" ? "放弃这局" + left : v === "host" ? "关掉房间（大家都会离开）" : "离开房间" + left;
     });
     if (mode === "over") { LOBBY._over(g); LOBBY.sendMe(); }   // 刚赚的钱下一局就能用
