@@ -1577,7 +1577,7 @@ const CONFIG = {
    不记：房间号码、存档码、网址。玩家名字只留在自己这份（N 那种），不会送给别人，也不会进公开那份。
    存在 localStorage 的 circle-zombie-log，跟存档分开放；满了先丢旧的，存不下就整份不要，不会挤到存档。
    一条 = [流水号, 几点(毫秒), 谁(0 = 自己一个人玩，1–4 = 玩家几), 种类, 内容]
-   种类：I 设备  G 开局  N 名字  W 第几波  D 一局结束  E 出错  X 断线  B 连回来  P 房主看到别人进出  J 连不上、房间没了
+   种类：I 设备  G 开局  N 名字  W 第几波  D 一局结束  F 这局快慢  E 出错  X 断线  B 连回来  P 房主看到别人进出  J 连不上、房间没了
    这个文件最早载入，别的文件出错也抓得到；连线、按钮在 94_log.js。拿掉：list.txt 删掉 log 那一行。 */
 const LOG = {
   KEY: "circle-zombie-log", REPO: "youcantseeme-lee/zombie-gamr",
@@ -1603,7 +1603,7 @@ const LOG = {
   load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(LOG.KEY)); } catch (e) {}
     if (!d || d.v !== 1 || !Array.isArray(d.e) || !Number.isInteger(d.q)) return;
-    const e = d.e.filter(a => Array.isArray(a) && a.length === 5 && Number.isInteger(a[0]) && Number.isFinite(a[1]) && Number.isInteger(a[2]) && /^[IGNWDEXBPJ]$/.test(a[3]) && typeof a[4] === "string" && a[4].length <= LOG._c.line).slice(-LOG._c.rows);
+    const e = d.e.filter(a => Array.isArray(a) && a.length === 5 && Number.isInteger(a[0]) && Number.isFinite(a[1]) && Number.isInteger(a[2]) && /^[IGNWDEXBPJF]$/.test(a[3]) && typeof a[4] === "string" && a[4].length <= LOG._c.line).slice(-LOG._c.rows);
     const r = d.room, ok = r && typeof r === "object" && typeof r.c === "string" && /^[a-z0-9]{6}$/.test(r.id) && Number.isInteger(r.ok) && Number.isFinite(r.t);
     LOG.d = { v: 1, q: e.reduce((n, a) => Math.max(n, a[0]), d.q), e, room: ok ? r : null }; LOG.size = e.reduce((n, a) => n + a[4].length, 0);
   },
@@ -9847,6 +9847,135 @@ const PICS = {
 };
 // 标题字体下载好以后，用旧字体画的小图要重画
 if (typeof document !== "undefined" && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => PICS.clear());
+</script>
+<script>//69_tune.js
+/* ==================== 画质管家：慢的时候少画一点，顺了再画回来（电脑、手机都用） ====================
+   只管画面：不碰规则、按键、连线、存档。最高那级跟没有管家时一模一样。
+   画图那边只要读这几个：TUNE.ratio 画布一点对几个点（= APP.view.ratio），TUNE.light 灯和黑暗层画几成细，TUNE.bits 碎屑是平常的几成，TUNE.lv 第几级（0 最好）。
+   换级时会喊 CORE.run("drawTuned", TUNE)，而且一定紧接着画，所以画布换大小不会闪一下。
+   照别人的做法自己写的，没有拿代码：
+   - 一级一级降：google/model-viewer 的 Renderer.ts（Apache-2.0）
+   - 连着看一段时间；太慢和算顺中间留一段不动；来回跳就不再急着升：pmndrs/drei 的 PerformanceMonitor（MIT）
+   - 降了看有没有用，没用就换回来；隔太久的那一格不算：discourse.threejs.org/t/96534 的讨论
+   - 分先后，先动看不太出来的：Babylon.js 的 sceneOptimizer.ts（Apache-2.0）
+   测试：node src/feat/phone_fast/test.js（手机、电脑、退回旧画法都在里面）；量：node src/feat/phone_fast/量.js --电脑 */
+const TUNE = {
+  // s 长和宽各剩几成, r 最多几个点（手机那张表用）, light 灯几成细, bits 碎屑几成, dry 血迹几秒印一次。先降点数和灯，再降碎屑
+  PC: [{ s: 1, light: 1, bits: 1, dry: .1 }, { s: .85, light: .8, bits: 1, dry: .1 }, { s: .7, light: .67, bits: .75, dry: .2 }, { s: .59, light: .5, bits: .55, dry: .3 }, { s: .5, light: .5, bits: .4, dry: .4 }],
+  KEY: "circle-zombie-sharp-pc",
+  PX: { own: 5e6, shared: 3e6, none: 1.1e6 },        // 第一次玩：画面最多从几个点开始。独立显卡（或认不出）、核显、没有显卡加速
+  SLOW: 20.5, LATE: 19, GOOD: 18, BAD: 34,           // 两格之间平均几毫秒：太慢、忽快忽慢时这样就算慢（约七格漏一格）、算顺、很慢（一次降两级）
+  WIN: 1200, WAIT: 10e3, MOST: 160e3, SLEEP: 60e3,   // 看多久、顺多久才升、最多等多久、降了没用以后停多久
+
+  ratio: 1, light: 1, bits: 1, dry: .1, lv: 0,       // lv 自动选的那级；_now 真的用着的
+  LV: null, _key: "", _now: -1, _own: null,
+  // 换一张表（电脑、手机各一张）。上次玩到哪一级就从那级开始；没玩过的问 first
+  use(LV, key, first) {
+    const T = TUNE; if (T.LV === LV) return; T.LV = LV; T._key = key; T._now = -1; T._drop = T._flat = T._good = T._sleep = 0; T._check = null; T._probe = 0; T._upAt = -1e9; T._need = T.WAIT; T._long = T.SLEEP; T._clear();
+    let n = null; try { n = localStorage.getItem(key); } catch (e) {} if (/^\d$/.test(n) && LV[n]) { T.lv = +n; return; }
+    T.lv = first(); if (LV === T.PC && T.lv) T._need = 2400;   // 只是猜的，真的顺就很快升回去
+  },
+  pick() { TUNE.use(TUNE.PC, TUNE.KEY, TUNE._first); },   // 用哪张表；手机那边会换掉这个
+  _first() {
+    const v = APP.view, R = Math.min(2, window.devicePixelRatio || 1), L = TUNE.PC, px = v.w * v.h * R * R, max = TUNE.PX[GLX.look().card]; let n = 0; while (n < L.length - 2 && px * L[n].s * L[n].s > max) n++; return n;
+  },
+  fixed() { return CORE.ask("drawTune", -1); },      // 0 以上 = 玩家自己在设置里定了一级
+  level() { const n = TUNE.fixed(); return n < 0 ? TUNE.lv : n; },
+  _set(n, v = APP.view) {
+    const T = TUNE, D = DRAW, L = T.LV[n], o = T._own || (T._own = { max: D._MAX, full: D._FULL, cell: LIGHT._cell }); T._now = n; T.light = L.light; T.bits = L.bits; T.dry = L.dry;
+    D._MAX = Math.round(o.max * L.bits); D._FULL = Math.round(o.full * L.bits); if (D._bits.length > D._MAX) D._bits.length = D._MAX; if (D._next >= D._MAX) D._next = 0;
+    LIGHT._cell = o.cell / L.light; v.ratio = T.ratio = CORE.ask("drawRatio", Math.min(L.r || 2, window.devicePixelRatio || 1) * (L.s || 1)); CORE.run("drawTuned", T);
+  },
+  _fit() { const v = APP.view, c = APP.cv, w = Math.round(v.w * v.ratio), h = Math.round(v.h * v.ratio); if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; },
+  size() { TUNE.pick(); TUNE.rest(700); TUNE._set(TUNE.level()); TUNE._fit(); },   // 窗口换大小（APP.resize 叫）
+  // 照现在的样子画一次，时间不走。画布换大小会清空，等下一格才画中间会黑一下
+  paint() { if (APP.g) try { APP.draw(APP.g, 0); } catch (e) {} },
+
+  // ---------- 量快慢 ----------
+  _win: [], _sum: 0, _last: 0, _hold: 0, _at: -1, _was: "", _g: null, _old: 0,
+  _good: 0, _need: 10e3, _upAt: -1e9, _drop: 0, _flat: 0, _base: 0, _sleep: 0, _long: 60e3, _check: null, _probe: 0,
+  _clear() { TUNE._win.length = 0; TUNE._sum = 0; },
+  rest(ms, now = performance.now()) { TUNE._hold = Math.max(TUNE._hold, now + ms); TUNE._clear(); },   // 接下来几毫秒的快慢不算
+  // 每一格画之前叫一次（同一格再叫没关系）
+  frame(now) {
+    const T = TUNE; if (now === T._at || !T.LV) return; T._at = now;
+    if (APP.g !== T._g) { T._g = APP.g; T.rest(1500, now); T._need = Math.min(T._need, 40e3); } if (APP.mode !== T._was) { T._was = APP.mode; T.rest(700, now); }
+    T._note(now); T._tick(now); const n = T.level(); if (n !== T._now) { T._set(n); T._fit(); }
+  },
+  // 这一局画得多快，给游戏日志用（94_log.js）：每格只加两个数字。hist 第 n 格 = 隔 n 毫秒的有几次
+  hist: new Uint32Array(251), _noteAt: 0,
+  _note(now) { const T = TUNE, d = now - T._noteAt; T._noteAt = now; if (APP.mode === "play" && !document.hidden && d > 0 && d < 250 && now >= T._hold) T.hist[Math.round(d)]++; },
+  // 回 { n 量了几格, fps 平均一秒几格, low 最差 1% 那时一秒几格 }，然后从头算
+  round() { const H = TUNE.hist; let n = 0, sum = 0, k = 0, i = 250; for (let j = 0; j < 251; j++) { n += H[j]; sum += H[j] * j; } for (; i > 0 && (k += H[i]) < n * .01; i--); H.fill(0); return { n, fps: n ? Math.round(1000 * n / sum) : 0, low: n ? Math.round(1000 / i) : 0 }; },
+  _tick(now) {
+    const T = TUNE, d = now - T._last; T._last = now;
+    if (APP.mode !== "play" || document.hidden || T.fixed() >= 0 || !(d > 0)) { T._clear(); return; }
+    if (d > 250) { T.rest(800, now); return; }   // 切走再回来、载入：不是画得慢
+    if (now < T._hold) return; T._win.push(d); T._sum += d; if (T._sum < T.WIN || T._win.length < 15) return;
+    const L = T._win.sort((a, b) => a - b), n = Math.max(1, Math.floor(L.length * .92)); let s = 0; for (let i = 0; i < n; i++) s += L[i];   // 偶尔卡一下的几格不算
+    const even = L[n - 1] - L[Math.floor(n * .1)] < 1.5; T._clear(); T._judge(s / n, now, even);
+  },
+  // m：这一段平均一格几毫秒；even：每格都一样久 = 萤幕本来就这么快（例如一秒 50 格），不是画不动
+  _judge(m, now, even) {
+    const T = TUNE, end = T.LV.length - 1, go = n => { T.lv = n; T.rest(400, now); try { localStorage.setItem(T._key, n); } catch (e) {} };
+    if (T._old > 0) { const was = T._old; T._old = -1; if (m > was * .9) { GLX.on(); T.rest(400, now); return; } }   // 刚试了旧画法，没有比较快：用回新的
+    if (T._check) { const c = T._check; T._check = null; if (m > c.m * 1.15) { go(c.lv); return; } }   // 换回清楚的反而更慢：刚才降的有用
+    if (T._probe) { const q = T._probe; T._probe = 0; if (m > q * .87) { T._check = { m, lv: T.lv }; T._drop = T._flat = 0; T._sleep = now + T._long; T._long = Math.min(T._long * 2, 600e3); go(T._base); return; } T._need = T.WAIT; }   // 最低那级也没比较快：不是画面害的，换回来
+    if (now < T._sleep) return;
+    if (m > T.SLOW || m > T.LATE && !even) {
+      T._good = 0;
+      if (!T._drop) T._base = T.lv; else if (m < T._drop * .94) { T._flat = 0; T._base = T.lv; }
+      else if (++T._flat >= 2 && T.lv < end) { T._probe = m; T._drop = T._flat = 0; go(end); return; }   // 萤幕一格一格等，差一点点时看不出快慢：直接试最低那级
+      else if (T._flat >= 2) { T._check = { m, lv: T.lv }; T._drop = T._flat = 0; T._sleep = now + T._long; T._long = Math.min(T._long * 2, 600e3); go(T._base); return; }   // 降了两级都没变快：不是画面害的，换回来
+      if (T.lv === end) { T._drop = m; if (m > T.BAD && GLX.ok && !T._old) { T._old = m; GLX.off("最低一级还是很慢"); T.rest(400, now); } return; }
+      T._need = Math.min(Math.max(T._need, T.WAIT) * (now - T._upAt < 25e3 ? 2 : 1), T.MOST); T._drop = m; go(Math.min(end, T.lv + (m > T.BAD ? 2 : 1)));
+    } else { T._drop = T._flat = 0; if (m >= T.GOOD && !even || !T.lv) T._good = 0; else if ((T._good += T.WIN) >= T._need) { T._good = 0; T._upAt = now; go(T.lv - 1); } }
+  }
+};
+
+/* ==================== 新画法（WebGL，交给显卡画）开不开得了；开不了、中途断掉、画错，就用旧画法 ====================
+   没有人登记新画法时什么都不做，全部照旧画法。新画法这样接：
+     GLX.make = (gl, cv) => ({ frame(g, view, t) 画地面到黑暗层那几样, free() 收掉 })   cv 是它自己的画布（同一张画布不能又 2D 又 WebGL）；开不成就丢错误
+   APP.draw 每格先问 GLX.frame：回 false 就在同一格用旧画法画，所以不会黑一下。GLX.why 写着为什么用旧的。
+   看法照 pixijs 的 isWebGLSupported.ts 和 GlContextSystem.ts（MIT，没有拿代码）、MDN 的 webglcontextlost；没有显卡加速时 Chrome 会直接不给 WebGL（blink-dev「Remove SwiftShader fallback」），要自己退回 Canvas 2D。 */
+const GLX = {
+  make: null, ok: false, why: "没有新画法", cv: null, gl: null, _pen: null, _lost: [], _info: null,
+  MANY: 3, LONG: 300e3,   // 5 分钟里断 3 次：这次打开网页都不再用
+  _soft: /swiftshader|llvmpipe|softpipe|software|basic render|warp/i, _shared: /intel(?!.*arc\(tm\) [ab]\d)|radeon\(tm\) (graphics|vega|\d{3}m)|vega \d+ graphics/i,
+  // 看一次就记住：{ ok 能用, name 显卡名字, card: own 独立或认不出／shared 核显／none 没有显卡加速, v2 }
+  look() {
+    const X = GLX; if (X._info) return X._info; const o = X._info = { ok: false, name: "", card: "own", v2: false };
+    try {
+      const c = DRAW._cv(1, 1), want = { failIfMajorPerformanceCaveat: true }; let gl = c.getContext("webgl2", want); o.v2 = !!gl; gl = gl || c.getContext("webgl", want);
+      if (!gl || !gl.getExtension) { o.card = "none"; return o; }
+      const x = gl.getExtension("WEBGL_debug_renderer_info"); o.name = String(gl.getParameter(x ? 0x9246 : 0x1F01) || "");
+      o.card = X._soft.test(o.name) ? "none" : X._shared.test(o.name) ? "shared" : "own"; o.ok = o.card !== "none"; gl.getExtension("WEBGL_lose_context")?.loseContext();   // 看完就还给浏览器
+    } catch (e) { o.ok = false; o.card = "none"; }
+    return o;
+  },
+  // 开新画法。回 true = 开成了
+  start() {
+    const X = GLX; if (X.ok || !X.make) return X.ok; const o = X.look(); if (!o.ok) { X.why = o.name ? "只有电脑硬算的 WebGL：" + o.name : "浏览器不给 WebGL"; return false; }
+    const c = X.cv = DRAW._cv(1, 1); c.addEventListener("webglcontextlost", e => { e.preventDefault(); X._drop(); }); c.addEventListener("webglcontextrestored", () => X._back());
+    X.gl = c.getContext("webgl2") || c.getContext("webgl"); if (!X.gl) { X.why = "浏览器不给 WebGL"; return false; } return X.on();
+  },
+  on() {   // 准备好（断掉再回来时，显卡里的东西全部没了，要重做）
+    const X = GLX; if (!X.gl || !X.make || X.dead || X.gl.isContextLost()) return false;
+    try { if (!X._pen) X._pen = X.make(X.gl, X.cv); X.ok = true; X.why = ""; } catch (e) { X.quit("准备时出错：" + (e && e.message)); } return X.ok;
+  },
+  off(why) { GLX.ok = false; GLX.why = why; },       // 先停用，之后可以再 on()
+  quit(why) { const X = GLX; X.dead = true; X.off(why); try { X._pen?.free?.(); } catch (e) {} X._pen = null; },   // 这次打开网页都不再用
+  _drop() {
+    const X = GLX, now = performance.now(), used = X.ok; X._pen = null; X.off("WebGL 断掉了"); X._lost = X._lost.filter(t => now - t < X.LONG); X._lost.push(now); if (X._lost.length >= X.MANY) X.quit("WebGL 一直断"); if (used) TUNE.paint();   // 马上用旧画法补一张
+  },
+  _back() { if (!GLX.dead && TUNE._old <= 0) GLX.on(); TUNE.rest(1000); },
+  frame(g, v, t) {
+    const X = GLX; if (!X.ok) return false; if (X.gl.isContextLost()) { X.off("WebGL 断掉了"); return false; }
+    try { return X._pen.frame(g, v, t) !== false; } catch (e) { X.quit("画的时候出错：" + (e && e.message)); return false; }
+  },
+  // 显卡整个重来过：先画好的小图、地面都空了，全部丢掉重画（去过的地方只好重新记）
+  fresh() { PICS.clear(); DRAW._words.clear(); for (const t of DRAW._tiles) t.k = -1; DRAW._wip.k = -1; LIGHT._dotPic = []; LIGHT._c = null; LIGHT._drawn = ""; TUNE.paint(); }
+};
 </script>
 <script>//70_draw.js
 /* ==================== 画面：地面、墙、人、僵尸、子弹、特效 ==================== */
@@ -18200,7 +18329,7 @@ CORE.on("cardPool", (L, g) => g.mode === "hold" ? L.filter(c => c.mod !== "hosta
    多人：加入的人把自己的 SEND 那几种（设备、出错、断线、连回）放进自己的状态 l = [代号, [[流水号, 几秒前, 种类, 内容]…]]，
    房主收下后在自己的状态 la = [[代号, 收到第几条]…] 回报；没收到就一直放着，断线那段连回来再补。 */
 Object.assign(LOG, {
-  SEND: "IEXBJ", _s: { part: 900, tight: 700, per: 200, back: 3600e3, url: 8000 },   // 一次最多送几个位元组, 状态剩不到这么多就先不送, 每人一次进房最多收几条, 离开多久后回同一间还补, 网址最长（GitHub 自己的工具用 8192）
+  SEND: "IEXBJF", _s: { part: 900, tight: 700, per: 200, back: 3600e3, url: 8000 },   // 一次最多送几个位元组, 状态剩不到这么多就先不送, 每人一次进房最多收几条, 离开多久后回同一间还补, 网址最长（GitHub 自己的工具用 8192）
   _g: null, _wave: 0, _net: { on: false, lost: 0, seats: null }, _got: new Map(), _sent: 0, _la: "",
   _try(f) { try { return f(); } catch (e) { const h = LOG.hot; LOG.caught(e); LOG.hot = h; LOG.told(); } },   // 日志自己坏了：记下来，但不去吵玩的人
 
@@ -18220,7 +18349,12 @@ Object.assign(LOG, {
   },
   event(e, g) {
     if (e.k === "wave") LOG.add("W", e.n + "/" + (byId(CONFIG.levels, g.opt.level)?.waves || "?") + " " + LOG._all(g, p => p.guns[p.gun]?.id || "?"));
-    else if (e.k === "over") { LOG.add("D", (e.win ? "win" : "lose " + (e.why || "")) + " w" + g.wave + " k" + (g.kills || 0)); LOG.save(); }
+    else if (e.k === "over") { LOG.add("D", (e.win ? "win" : "lose " + (e.why || "")) + " w" + g.wave + " k" + (g.kills || 0)); LOG._try(LOG.speed); LOG.save(); }
+  },
+  // 这局快慢，一行：平均几格/最差 1% 几格/画质第几级/画布多大/哪种画法/显卡/别人加的。别人要加就 CORE.on("drawLogRound", L => L.push("ping 80 direct"))，只准英文数字空格 . - ?
+  speed() {
+    const r = TUNE.round(); if (r.n < 60) return; const c = APP.cv, o = GLX.look(), m = /ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL|,|$)/.exec(o.name), L = [r.fps, r.low, TUNE.level(), c.width + "x" + c.height, typeof GL !== "undefined" && GL.on || GLX.ok ? "gl" : "2d", (m ? m[1] : o.name || "no webgl").replace(/\((R|TM)\)/gi, "").replace(/[^\w .-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)];
+    CORE.run("drawLogRound", L); LOG.add("F", L.join("/"));
   },
 
   // ---------- 连线 ----------  LOBBY.change：状态或名单有变才会叫
@@ -18275,6 +18409,7 @@ Object.assign(LOG, {
     const say = { I: s => "设备：" + s, N: s => { name = s.split("\t"); return "玩家：" + name.map(x => "玩家" + x[0] + " = " + x.slice(1)).join("，"); },
       G: s => { const [a, ...r] = s.split(" "), [m, l, p] = a.split("/"), t = /^t\d/.test(r[0]) ? r.shift() : ""; return "开局：" + (byId(CONFIG.maps, m)?.name || m) + "，" + (byId(CONFIG.levels, l)?.name || l) + "，" + parseInt(p) + " 人" + (t ? "（从第 " + t.slice(1) + " 秒接着）" : "") + "，带 " + guns(r.join(" ")); },
       W: s => { const i = s.indexOf(" "); return "第 " + s.slice(0, i) + " 波，拿 " + guns(s.slice(i + 1)); }, D: s => { const m = /^(win|lose) ?(\w*?) ?w(\d+) k(\d+)$/.exec(s); return m ? "这局结束：" + (m[1] === "win" ? "赢了" : "输了" + (WHY[m[2]] ? "（" + WHY[m[2]] + "）" : "")) + "，第 " + m[3] + " 波，打倒 " + m[4] + " 只" : s; },
+      F: s => { const [a, b, l, z, k, c, ...r] = s.split("/"); return "这局快慢：平均一秒 " + a + " 格，最差 " + b + " 格，画质第 " + l + " 级（0 最清楚），" + z + "，" + (k === "gl" ? "显卡画法" : "平常画法") + "，" + c + (r.length ? "，" + r.join("，") : ""); },
       E: s => (/^#\d+ x\d+$/.test(s) ? "同一个错又出现：" : "出错：") + s, X: () => "断线了", B: s => "连回来了，断了 " + parseInt(s) + " 秒", P: s => ({ in: "进房间", out: "离开房间", off: "断线了（房主看到的）", on: "连回来了（房主看到的）" })[s] || s, J: s => "连不上或房间没了：" + s };
     return ["圆圈僵尸日志 " + at(Date.now()), "这台：" + LOG.dev(), ...LOG.rows().map(a => at(a[1]) + " " + (a[2] && !/[NG]/.test(a[3]) ? "玩家" + a[2] + " " : "") + say[a[3]](a[4]))].join("\n");
   },
@@ -18315,7 +18450,7 @@ Object.assign(LOG, {
   // 回报：先给他看会送出什么，他自己到 GitHub 按送出
   send() {
     const r = LOG.report(); LOG.hot = false; LOG.told();
-    LOG._show("回报问题", "下面这些会填进 GitHub 的网页，你在那边写上发生了什么事，再自己按送出。那里是公开的，谁都看得到。里面没有名字、房间号码和存档。要用你自己的 GitHub 账号；没有的话按「复制」，传给做游戏的人。前面的时间是几分几秒前；G 开局、W 第几波、E 出错、X 断线、B 连回、P 进出、D 结束、J 连不上、I 设备。" + (r.cut ? "太长了，删了比较旧的 " + r.cut + " 条，先按「复制完整的」，到那边贴在最下面。" : ""), r.title + "\n\n" + r.body, r.full, r.url);
+    LOG._show("回报问题", "下面这些会填进 GitHub 的网页，你在那边写上发生了什么事，再自己按送出。那里是公开的，谁都看得到。里面没有名字、房间号码和存档。要用你自己的 GitHub 账号；没有的话按「复制」，传给做游戏的人。前面的时间是几分几秒前；G 开局、W 第几波、E 出错、X 断线、B 连回、P 进出、D 结束、F 快慢、J 连不上、I 设备。" + (r.cut ? "太长了，删了比较旧的 " + r.cut + " 条，先按「复制完整的」，到那边贴在最下面。" : ""), r.title + "\n\n" + r.body, r.full, r.url);
     document.getElementById("logCopy").textContent = r.cut ? "复制完整的" : "复制";
   },
   async mine(msg) {
@@ -18331,7 +18466,7 @@ Object.assign(LOG, {
   },
   build() {
     const el = UI._el, box = el("div"), row = el("div", "logRow"), msg = el("p"); box.id = "logBox"; msg.setAttribute("role", "status");
-    row.append(LOG._btn("复制日志", () => LOG.mine(msg)), LOG._btn("回报问题", LOG.send)); box.append(el("h2", "", "游戏日志"), el("p", "soft", "出错、断线、打到第几波会记在这台机器里，不会自己送到网上。一起玩时，房主那份会有大家的。"), row, msg); UI._id("setAll").append(box);
+    row.append(LOG._btn("复制日志", () => LOG.mine(msg)), LOG._btn("回报问题", LOG.send)); box.append(el("h2", "", "游戏日志"), el("p", "soft", "出错、断线、打到第几波、画得多快会记在这台机器里，不会自己送到网上。一起玩时，房主那份会有大家的。"), row, msg); UI._id("setAll").append(box);
     LOG.told(); setTimeout(() => LOG._try(() => LOG.add("I", LOG.dev())), 0);   // 等连线那边先算好版本号：太早算会跟没装日志的不一样
   }
 });
@@ -18882,62 +19017,24 @@ const PHONE = {
 <script>//94_phone_fast.js
 /* ==================== 手机跑得顺：画面自动变细变粗、看不见的不画、打的时候萤幕不暗 ====================
    只在手机、平板上做事（FAST.on）；电脑上每一个被包住的函数都原样叫原来的。规则一个数字都不碰，只管画。
-   1. 分四级（LV）：画布一点对几个点、碎屑最多几块、血迹多久印一次。会伤人的（红圈、毒、爆炸范围、子弹、丧尸）每一级都照画。
-   2. 自动：打的时候量两格之间隔多久，1.2 秒看一次。太慢降一级；顺了一阵子才升一级，升上去又变慢，下次等两倍久，所以不会来回跳。
-      降了两级都没变快 = 不是画面害的（例如手机省电模式一秒只给 30 格），换回原来的，过一分钟再说。
+   1. 分四级（LV）：画布一点对几个点、灯几成细、碎屑最多几块、血迹多久印一次。会伤人的（红圈、毒、爆炸范围、子弹、丧尸）每一级都照画。
+   2. 快慢怎么看、什么时候升降：跟电脑共用 69_tune.js 的 TUNE，这里只给手机自己的表和设置。
    3. 整个被选单盖住时不画游戏；暂停、选卡时画面不会动，半秒画一次。开始画面的海报一秒 30 次。
    量法：node src/feat/phone_fast/量.js；测试：node src/feat/phone_fast/test.js */
 CONFIG.options.push({ id: "sharp", name: "画面", kind: "range", min: 0, max: 2, step: 1, def: 1, when: () => !!UI._coarse, show: v => ["省电", "自动", "最清楚"][v] });
 const FAST = {
-  // r 萤幕一点画几个点（手机给的更少就用手机的）, bits 碎屑是平常的几成, dry 血迹几秒印一次
-  LV: [{ r: 2, bits: 1, dry: .1 }, { r: 1.5, bits: .75, dry: .2 }, { r: 1.25, bits: .55, dry: .3 }, { r: 1, bits: .4, dry: .4 }],
+  // r 萤幕一点画几个点（手机给的更少就用手机的）, light 灯几成细, bits 碎屑是平常的几成, dry 血迹几秒印一次
+  LV: [{ r: 2, light: 1, bits: 1, dry: .1 }, { r: 1.5, light: 1, bits: .75, dry: .2 }, { r: 1.25, light: .8, bits: .55, dry: .3 }, { r: 1, light: .67, bits: .4, dry: .4 }],
   SAVE: 2,                       // 设置「省电」用哪一级；一秒 90 格以上的萤幕同时改成少画一半
-  SLOW: 20.5, GOOD: 18, BAD: 34, // 两格之间平均几毫秒：太慢、算顺、很慢（一次降两级）
-  WIN: 1200, WAIT: 10e3, MOST: 160e3, SLEEP: 60e3,   // 看多久、顺多久才升、最多等多久、降了没用以后停多久
   KEY: "circle-zombie-sharp",
   get on() { return !!UI._coarse || !!INPUT.isTouch; },
 
-  // ---------- 现在哪一级 ----------
-  lv: 0, _now: -1, _own: null,    // lv 自动那边的；_now 真的用着的（-1 = 照原来的）；_own 原来的数字，还给电脑用
-  level() { const v = APP.opt("sharp"); return v === 2 ? 0 : v === 0 ? FAST.SAVE : FAST.lv; },
-  // 换一级。一定要紧接着画（换画布大小会清空），所以只在画之前叫
-  _set(n, v = APP.view) {
-    const D = DRAW, L = FAST.LV[n], o = FAST._own || (FAST._own = { max: D._MAX, full: D._FULL }); FAST._now = n;
-    D._MAX = Math.round(o.max * L.bits); D._FULL = Math.round(o.full * L.bits); if (D._bits.length > D._MAX) D._bits.length = D._MAX; D._next = 0;
-    v.ratio = Math.min(L.r, window.devicePixelRatio || 1) * (WIDE.on ? WIDE.k : 1);   // 整页放大几倍，画布也跟着细几倍，点数才跟屏幕一样
-  },
-  _fit() { const v = APP.view, c = APP.cv, w = Math.round(v.w * v.ratio), h = Math.round(v.h * v.ratio); if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; },
-  _back() { const D = DRAW, o = FAST._own; FAST._now = -1; if (o) { D._MAX = o.max; D._FULL = o.full; } APP.resize(); },   // 触控笔电改用滑鼠了：还原
-
-  // ---------- 量快慢 ----------
-  _win: [], _sum: 0, _last: 0, _hold: 0, _raw: 16.7, _drawn: 0,
-  _good: 0, _need: 10e3, _upAt: -1e9, _drop: 0, _flat: 0, _base: 0, _sleep: 0, _long: 60e3, _check: null,
-  _clear() { FAST._win.length = 0; FAST._sum = 0; },
-  rest(ms, now = performance.now()) { FAST._hold = Math.max(FAST._hold, now + ms); FAST._clear(); },   // 接下来几毫秒的快慢不算
-  _tick(now) {
-    const F = FAST, d = now - F._last; F._last = now;
-    if (APP.mode !== "play" || document.hidden || APP.opt("sharp") !== 1 || !(d > 0)) { F._clear(); return; }
-    if (d > 250) { F.rest(800, now); return; }   // 切走再回来、载入：不是画得慢
-    if (now < F._hold) return; F._win.push(d); F._sum += d; if (F._sum < F.WIN || F._win.length < 15) return;
-    const L = F._win.sort((a, b) => a - b), n = Math.max(1, Math.floor(L.length * .92)); let s = 0; for (let i = 0; i < n; i++) s += L[i]; F._clear(); F._judge(s / n, now);   // 偶尔卡一下的几格不算
-  },
-  // m：这一段平均一格几毫秒
-  _judge(m, now) {
-    const F = FAST, end = F.LV.length - 1, go = n => { F.lv = n; F.rest(400, now); try { localStorage.setItem(F.KEY, n); } catch (e) {} };
-    if (F._check) { const c = F._check; F._check = null; if (m > c.m * 1.15) { go(c.lv); return; } }   // 换回清楚的反而更慢：刚才降的有用
-    if (now < F._sleep) return;
-    if (m > F.SLOW) {
-      F._good = 0;
-      if (!F._drop) F._base = F.lv; else if (m < F._drop * .94) { F._flat = 0; F._base = F.lv; }
-      else if (++F._flat >= 2) { F._check = { m, lv: F.lv }; F._drop = F._flat = 0; F._sleep = now + F._long; F._long = Math.min(F._long * 2, 600e3); go(F._base); return; }
-      if (F.lv === end) { F._drop = m; return; }
-      if (now - F._upAt < 25e3) F._need = Math.min(F._need * 2, F.MOST); F._drop = m; go(Math.min(end, F.lv + (m > F.BAD ? 2 : 1)));
-    } else { F._drop = F._flat = 0; if (m >= F.GOOD || !F.lv) F._good = 0; else if ((F._good += F.WIN) >= F._need) { F._good = 0; F._upAt = now; go(F.lv - 1); } }
-  },
+  _raw: 16.7, _drawn: 0,
+  rest(ms) { TUNE.rest(ms); },
   // 萤幕一秒 100 格以上、又在省的时候：隔一格画一次，刚好一半，走路一样平均
   _skip(now) {
     const F = FAST, d = now - F._rawAt; F._rawAt = now; if (d > 3 && d < 100) F._raw = d < F._raw ? d : F._raw + (d - F._raw) * .02;
-    if (F.level() > 1 && F._raw < 9.5 && now - F._drawn < 12) return true; F._drawn = now; return false;
+    if (TUNE.level() > 1 && F._raw < 9.5 && now - F._drawn < 12) return true; F._drawn = now; return false;
   },
   _rawAt: 0,
 
@@ -18949,10 +19046,7 @@ const FAST = {
     if (FAST._FULL.includes(m)) return false; if (!FAST._STILL.includes(m) || LOBBY.on) return true;
     if (FAST._soon-- > 0 || now - FAST._lookAt > 500) { FAST._lookAt = now; return true; } return false;
   },
-  _soon: 0,
-  // 照现在的样子画一次，时间不走
-  paint() { const g = APP.g, c = APP.ctx, v = APP.view; if (!g) return; try { DRAW.frame(c, g, v, 0); LIGHT.frame(c, g, v, 0); DRAW.top(c, g, v, 0); LIGHT.minimap(c, g, v); } catch (e) {} },
-
+  _soon: 0, _was2: undefined,
   // ---------- 打的时候萤幕不要自己变暗 ----------  没有这个功能、手机不准（例如快没电）就算了
   _lock: null, _asking: false,
   wake() {
@@ -18963,19 +19057,18 @@ const FAST = {
   },
 
   init() {
-    const F = FAST, size = APP.resize, frame = APP.frame, start = APP.start;
-    let old = null; try { old = localStorage.getItem(F.KEY); } catch (e) {}
-    F.lv = /^[0-3]$/.test(old) ? +old : navigator.deviceMemory <= 4 ? 1 : 0;   // 上次玩到哪一级就从那级开始；没玩过的，记忆体少的手机先从第二级
-    // 转方向、网址列收起来：浏览器先清空画布才轮到下一格，中间会黑一下，所以马上补画
-    APP.resize = () => { size(); if (!F.on) return; F.rest(700); F._set(F.level()); F._fit(); F.paint(); };
+    const F = FAST, pick = TUNE.pick, frame = APP.frame, start = APP.start;
+    TUNE.pick = () => F.on ? TUNE.use(F.LV, F.KEY, () => navigator.deviceMemory <= 4 ? 1 : 0) : pick();   // 没玩过的，记忆体少的手机先从第二级
+    CORE.on("drawTune", n => { const v = F.on ? APP.opt("sharp") : 1; return v === 2 ? 0 : v === 0 ? F.SAVE : n; });
+    CORE.on("drawRatio", r => F.on && WIDE.on ? r * WIDE.k : r);   // 整页放大几倍，画布也跟着细几倍，点数才跟屏幕一样
+    CORE.on("drawTuned", () => { F._soon = 2; });
     APP.frame = now => {
-      if (!F.on) { if (F._now >= 0) F._back(); return frame(now); }
+      if (F.on !== F._was2) { F._was2 = F.on; if (TUNE.LV) APP.resize(); } if (!F.on) return frame(now);   // 触控笔电在手指和滑鼠之间换
       if (F._skip(now)) { requestAnimationFrame(APP.frame); return; }
-      F._tick(now); if (F._now !== F.level()) { F._set(F.level()); F._fit(); F._soon = 2; }
-      F._blind = !!APP.g && !F._see(now); try { frame(now); } finally { F._blind = false; }
+      TUNE.frame(now); F._blind = !!APP.g && !F._see(now); try { frame(now); } finally { F._blind = false; }
     };
     // 开局：第一格要画好几大块地面，趁「载入中」还盖着先画好
-    APP.start = () => { start(); if (F.on) { F.rest(1500); F._need = Math.min(F._need, 40e3); F.paint(); } };
+    APP.start = () => { start(); if (F.on) TUNE.paint(); };
     document.addEventListener("visibilitychange", () => {
       F.rest(1500); F.wake(); if (!F.on) return; const c = SOUND._cx; try { (document.hidden ? c?.suspend?.() : c?.resume?.())?.catch?.(() => {}); } catch (e) {}   // 来电、切走时声音也停；回来自己接上
     });
@@ -18989,9 +19082,9 @@ CORE.on("drawBoot", () => FAST.init());
   const show = UI.show, post = UI._drawPoster, dry = DRAW._dry, smear = DRAW._smear; let dryAt = -9, postAt = -1e9;
   UI.show = function (mode, g) { show.call(UI, mode, g); if (FAST.on) { FAST.rest(700); FAST.wake(); } };
   UI._drawPoster = t => { if (FAST.on && UI._posterDone) { const now = performance.now(); if (now - postAt < 30 || typeof PHONE !== "undefined" && PHONE.over) return; postAt = now; } post.call(UI, t); };
-  DRAW._dry = () => { const D = DRAW, t = D._t; if (FAST._now > 0 && t >= dryAt && t - dryAt < FAST.LV[FAST._now].dry) { D._wetT = t; return; } dryAt = t; dry.call(D); };
-  DRAW._smear = (x, y, r, col, n, al) => smear.call(DRAW, x, y, r, col, FAST._now > 1 ? Math.ceil(n * FAST.LV[FAST._now].bits) : n, al);
-  for (const [o, k] of [[DRAW, "frame"], [LIGHT, "frame"], [DRAW, "top"], [LIGHT, "minimap"]]) { const f = o[k]; o[k] = function (...a) { if (!FAST._blind) return f.apply(o, a); }; }
+  DRAW._dry = () => { const D = DRAW, t = D._t; if (TUNE._now > 0 && t >= dryAt && t - dryAt < TUNE.dry) { D._wetT = t; return; } dryAt = t; dry.call(D); };
+  DRAW._smear = (x, y, r, col, n, al) => smear.call(DRAW, x, y, r, col, TUNE.bits < .6 ? Math.ceil(n * TUNE.bits) : n, al);
+  for (const [o, k] of [[GLX, "frame"], [DRAW, "frame"], [LIGHT, "frame"], [DRAW, "top"], [LIGHT, "minimap"]]) { const f = o[k]; o[k] = function (...a) { if (!FAST._blind) return f.apply(o, a); return true; }; }
 }
 </script>
 <script>//94_phone_menu.js
@@ -19412,8 +19505,8 @@ const APP = {
   choose(what, id) { SAVE.data[what] = id; SAVE.save(); },   // what: char / map / level
   resize() {
     const v = APP.view, r = CORE.ask("drawRect", APP.stage.getBoundingClientRect()); v.w = Math.max(1, r.width); v.h = Math.max(1, r.height);
-    v.ratio = Math.min(2, window.devicePixelRatio || 1); APP.cv.width = Math.round(v.w * v.ratio); APP.cv.height = Math.round(v.h * v.ratio);
-    v.S0 = Math.sqrt(v.w * v.h / CORE.ask("drawArea", CONFIG.viewArea)); v.S = v.S0 / (v.zoom || 1); v.vw = v.w / v.S; v.vh = v.h / v.S; if (APP.g) APP.camera(1, 0);
+    TUNE.size();   // 一点画几个点、画布多大：69_tune.js
+    v.S0 = Math.sqrt(v.w * v.h / CORE.ask("drawArea", CONFIG.viewArea)); v.S = v.S0 / (v.zoom || 1); v.vw = v.w / v.S; v.vh = v.h / v.S; if (APP.g) { APP.camera(1, 0); TUNE.paint(); }
   },
   camera(k, far = k) {   // 镜头跟着你，稍微往瞄准的方向看；far：看远（47）这次走多少
     const g = APP.g, v = APP.view, look = 70, m = g.map, p0 = LOBBY.eye(g); VIEW.step(v, p0 === g.p ? p0 : null, far);
@@ -19422,9 +19515,13 @@ const APP = {
     v.cam.x += (x - v.cam.x) * k; v.cam.y += (y - v.cam.y) * k;
   },
   events() { const g = APP.g, list = g.events.splice(0); for (const e of list) { DRAW.event(e, g); LIGHT.event(e, g); if (!LOBBY.on || !document.hidden) SOUND.event(e, g); UI.event(e, g); if (e.k === "over") { APP.bank(); APP.go("over"); if (g.shard) SOUND.play("shard"); } if (e.k === "cards" && !LOBBY.on) APP.go("cards"); } },
+  // 画一格：有新画法（GLX）就用，没有就照旧
+  draw(g, t) {
+    const c = APP.ctx, v = APP.view; if (!GLX.frame(g, v, t)) { DRAW.frame(c, g, v, t); LIGHT.frame(c, g, v, t); } DRAW.top(c, g, v, t); LIGHT.minimap(c, g, v);
+  },
   frame(now) {
     requestAnimationFrame(APP.frame);   // 先排下一格：万一这一格出错，游戏不会整个停住
-    const raw = (now - APP.last) / 1000 || 0; let dt = Math.min(0.1, raw); APP.last = now; PACE.drop();   // 上一格画到一半出错也会放回来
+    const raw = (now - APP.last) / 1000 || 0; let dt = Math.min(0.1, raw); APP.last = now; TUNE.frame(now); PACE.drop();   // 上一格画到一半出错也会放回来
     const multi = LOBBY.on; if (multi) LOBBY.frame(Math.min(1, raw));   // 多人：连线那边算
     const g = APP.g;
     if (APP.mode === "play" && g && !multi) {
@@ -19434,12 +19531,12 @@ const APP = {
     }
     if (g) {
       const t = (multi ? g.pick : ["pause", "cards", "keys"].includes(APP.mode)) ? 0 : dt;
-      DRAW.frame(APP.ctx, g, APP.view, t); LIGHT.frame(APP.ctx, g, APP.view, t); DRAW.top(APP.ctx, g, APP.view, t); LIGHT.minimap(APP.ctx, g, APP.view); PACE.drop();
+      APP.draw(g, t); PACE.drop();
     }
   },
   boot(old) {
     APP.stage = document.getElementById("stage"); APP.cv = document.getElementById("cv"); APP.ctx = APP.cv.getContext("2d");
-    SAVE.load(); SOUND.setMuted(SAVE.data.muted); INPUT.use(SAVE.data.keys); UI.init(APP); INPUT.init(APP.stage, APP.cv); CORE.run("drawBoot"); LOBBY.boot(old);
+    SAVE.load(); SOUND.setMuted(SAVE.data.muted); INPUT.use(SAVE.data.keys); UI.init(APP); INPUT.init(APP.stage, APP.cv); CORE.run("drawBoot"); GLX.start(); APP.cv.addEventListener("contextrestored", GLX.fresh); LOBBY.boot(old);
     new ResizeObserver(() => APP.resize()).observe(APP.stage); APP.resize();
     // 打到一半要关网页或重新整理：浏览器先问一次。网页自己更新时（刚拍过 snap）不问，那一局会接着
     window.addEventListener("beforeunload", e => { if (APP.g && !APP.g.over && !APP.paid && !(performance.now() - APP.snapAt < 5000)) { e.preventDefault(); e.returnValue = ""; } });
