@@ -6404,7 +6404,7 @@ SPEC.on.again = {
    量了要调强弱：只调 k */
 (CONFIG.forms = CONFIG.forms || {}).rail = {
   2: { name: "快充炮", desc: "蓄力快一倍，蓄力时照样跑", rateX: 1.6, load: 0.6, free: true, wide: 14, k: 1.1,
-    intro: { what: "按住蓄力，放开射一道光", good: "蓄得快，边跑边蓄", weak: "一次只有几发", note: "秒伤是每次都蓄满才有的" } },
+    intro: { what: "按住蓄力，满了自动射出一道光", good: "蓄得快，边跑边蓄", weak: "一次只有几发", note: "秒伤是每次都蓄满才有的" } },
   3: { name: "电磁脉冲炮", desc: "光的终点放出电磁波，附近的更痛、瘫痪两秒", pulse: { r: 170, k: 0.6, stop: 2 }, k: 0.65,
     intro: { what: "一道光，终点放电磁波", good: "把一群瘫在原地", weak: "首领瘫痪不久", note: "终点是碰到的最后一只" } }
 };
@@ -7170,12 +7170,12 @@ CONFIG.forms.p90 = {
 GUNS._kind.p90.tick = (g, p, q, dt) => { if (g.bullets.length) HOMING.steer(g, p.n || 0, "p90", dt, FORM.def("p90", 2).home, b => b.form > 1); };
 </script>
 <script>//49_rail.js
-/* ==================== 电磁炮：按住蓄力，放开就射；蓄越久越痛，一条线上的僵尸全部打穿，墙和关着的门挡得住 ====================
+/* ==================== 电磁炮：按住蓄力，蓄满自动射、再接着蓄（用户 2027-01-01）；没满就放开也射，蓄越久越痛，一条线上的僵尸全部打穿，墙和关着的门挡得住 ====================
    dmg、rate 都是「每次蓄满才放」的数字，所以秒伤 = dmg × rate（跟别的枪一样算）。没蓄满：伤害照蓄了几成算，最少 K.LEAST。
    一轮 = 蓄力（K.LOAD 份）＋ 射完停一下（剩下的份），射速升级和强化卡会让两样都变快。所以一直轻点永远比蓄满弱。
    wide 光有多粗（半径）；brace 配件：蓄力时少慢几成 */
 CONFIG.guns.push({ id: "rail", name: "电磁炮", price: 15000, dmg: 1700 / 0.6, rate: 0.6, mag: 4, reload: 2.4, pellets: 1, spread: 0, speed: 0, range: 1300, pierce: 99, blast: 0, push: 16, auto: true, wide: 10,
-  intro: { what: "按住蓄力，放开射一道光", good: "打穿一整排，肉多的最怕它", weak: "蓄力时走得很慢", note: "秒伤是每次都蓄满才有的" } });
+  intro: { what: "按住蓄力，满了自动射出一道光", good: "打穿一整排，肉多的最怕它", weak: "蓄力时走得很慢", note: "秒伤是每次都蓄满才有的" } });
 CONFIG.ammo.rail = { n: 8, price: 10 };
 GEAR.kind("特别", "rail");
 CONFIG.atts.rail = [
@@ -7202,7 +7202,7 @@ GUNS._kind.rail = {
     if (inp.count && inp.fire) { p.rail = inp.chg; p.railA = inp.cha; }                  // 房主：加入的人射了，照他自己蓄的
     if (held && q.ammo > 0 && !(p.reload > 0) && !(p.cool > dt)) {
       const was = p.charge || 0; p.charge = Math.min(1, was + dt * K.pace(g, p, q)); p.railA = p.a;
-      if ((p.n || 0) === (g.me || 0)) { if (!was) g.events.push({ k: "railUp", x: p.x, y: p.y, who: p.n || 0 }); if (was < 1 && p.charge === 1) g.events.push({ k: "railFull", x: p.x, y: p.y, who: p.n || 0 }); }
+      if ((p.n || 0) === (g.me || 0)) { if (!was) g.events.push({ k: "railUp", x: p.x, y: p.y, who: p.n || 0 }); if (p.charge === 1) p.rail = 1; }   // 蓄满：马上射，还按着就从头蓄。别人的停在满，等他那边说射了
     } else if (p.charge > 0) {
       if (!held && !(p.reload > 0)) { if (g.co && p.n !== g.me) p.railWas = p.charge; else p.rail = p.charge; }   // 放开了才射；换弹就作废。别人的只记下来画光用，射不射等连线那边说
       p.charge = 0;
@@ -17218,10 +17218,9 @@ SOUND._LIST["pistol@2"] = { v: .52, gap: .05, many: 3, t: .24, drive: 1.8, s: [[
 SOUND._LIST["pistol@3"] = { v: .60, gap: .06, many: 3, tire: .2, t: .42, drive: 2.1, s: [["T", 1, .1, 135, 44, { tau: .045 }], ["N", .8, .05, 900, 200], ["N", .25, .14, 420, 150]] };
 </script>
 <script>//87_rail.js
-/* ==================== 电磁炮的声音：蓄力慢慢升高的「嗯——」、蓄满轻轻「叮」一声、射出去又低又重 ==================== */
+/* ==================== 电磁炮的声音：蓄力慢慢升高的「嗯——」、射出去又低又重 ==================== */
 SOUND._LIST.rail = { v: .52, gap: .08, many: 2, t: .5, drive: 1.8, s: [["T", 1, .1, 210, 42, { tau: .05 }], ["N", .55, .05, 1300, 280], ["W", .3, .12, 95, 60, { a: .004, hold: .03, lp: 700 }]] };
 SOUND._LIST.railUp = { v: .13, gap: .2, t: .75, s: [["T", 1, .1, 120, 260, { a: .12, hold: .42, tau: .5 }]] };
-SOUND._LIST.railFull = { v: .2, gap: .2, t: .3, s: [["B", 1, .08, 523]] };
 </script>
 <script>//87_rifle1_ak.js
 /* ==================== AK 的声音：又低又厚；一直按会变小声 ==================== */
