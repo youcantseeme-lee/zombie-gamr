@@ -6595,7 +6595,7 @@ GUNS._kind.gas = {
    怎么抛、怎么飞在骨架的 49_gun_lob.js（地雷枪也用） */
 CONFIG.guns.push({ id: "gren", name: "榴弹枪",
     intro: { what: "抛出去落地炸一片", good: "越过路障炸一整群", weak: "贴近打不到，弹匣小", note: "炸到的每只都扣这么多" },
-    price: 11000, dmg: 2000 / 1.25, rate: 1.25, mag: 3, reload: 3, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 110, push: 0, auto: true, min: 184 });
+    price: 11000, dmg: 2500 / 1.25, rate: 1.25, mag: 3, reload: 3, pellets: 1, spread: 0, speed: 560, range: 480, pierce: 0, blast: 110, push: 0, auto: true, min: 184 });
 GEAR.kind("爆炸", "gren");
 CONFIG.ammo.gren = { n: 6, price: 5 };
 CONFIG.atts.gren = [
@@ -6633,7 +6633,7 @@ GUNS._kind.gren = {
 CONFIG.forms.gren = {
   2: { name: "三连榴弹", desc: "按一下，连射三颗", k: 0.4, volley: 3, gap: 0.11,   // gap：每颗隔几秒
     intro: { what: "按一下连射三颗", note: "三颗加起来算" } },
-  3: { name: "开花榴弹", desc: "每颗炸开，再跳出五颗小的去炸", k: 0.33,
+  3: { name: "开花榴弹", desc: "每颗炸开，再跳出五颗小的去炸", k: 0.28,
     split: 5, splitDmg: 0.5, splitBlast: 0.42, splitFar: 1, tough: 0.35,   // 小的：几颗、伤害、范围、跳多远（都跟大颗比）；tough：打首领只剩几成（首领太大只，五颗会全中）
     intro: { what: "炸开再跳出五颗小的", good: "一次炸一大片", note: "小的也算进去了" } }
 };
@@ -15223,13 +15223,13 @@ const SOUND = {
   },
   setMuted(v) { SOUND.muted = !!v; try { if (SOUND._out) SOUND._out.gain.value = v ? 0 : SOUND._VOL; } catch (e) {} },
 
-  // o = { vol 再乘多少, rate 音高倍数, pan 左右 -1..1, mate 队友的声音：另外算间隔，也不会占满位置，自己的枪一定听得到 }
+  // o = { vol 再乘多少, rate 音高倍数, pan 左右 -1..1, notes 这一次改成这样连着响, mate 队友的声音：另外算间隔，也不会占满位置，自己的枪一定听得到 }
   play(name, o = {}) {
     const d = SOUND._LIST[name], cx = SOUND._cx;
     if (!d || !cx || SOUND.muted || !CONFIG.features.sound || cx.state !== "running") return false;
     try {
       const now = cx.currentTime, key = o.mate ? name + "~" : name; if (now - (SOUND._last[key] ?? -9) < d.gap) return false;
-      const live = SOUND._live = SOUND._live.filter(s => s.end > now), notes = d.notes || [[0, 1]];
+      const live = SOUND._live = SOUND._live.filter(s => s.end > now), notes = o.notes || d.notes || [[0, 1]];
       if (live.length + notes.length > (d.hi ? SOUND._MAX : o.mate ? SOUND._MAX_MATE : SOUND._MAX_SMALL)) return false;
       let used = 0; for (const s of live) used += s.v;
       // 一直响的（冲锋枪、加特林、很多僵尸）慢慢变小声，停一下就恢复
@@ -15243,10 +15243,16 @@ const SOUND = {
         src.buffer = buf; src.playbackRate.value = rate; gain.gain.value = v; src.connect(gain);
         if (o.pan && cx.createStereoPanner) { end = cx.createStereoPanner(); end.pan.value = o.pan; gain.connect(end); }
         end.connect(SOUND._out); src.start(now + wait);
-        live.push({ end: now + wait + buf.length / SOUND._R / rate, v });
+        live.push({ name, src, from: now + wait, end: now + wait + buf.length / SOUND._R / rate, v });
       }
       return true;
     } catch (e) { return false; }
+  },
+
+  // 还没轮到的那几声不要了（已经在响的让它响完）
+  hush(name) {
+    const now = SOUND._cx?.currentTime; if (now === undefined) return;
+    SOUND._live = SOUND._live.filter(s => { if (s.name !== name || !(s.from > now)) return true; try { s.src.stop(); } catch (e) {} return false; });
   },
 
   // 金币：连着捡，音高一步一步往上走，停一下再从头来
@@ -17115,10 +17121,10 @@ SOUND._LIST["laser@2"] = { v: .30, gap: .07, many: 3, tire: .35, t: .24, drive: 
 SOUND._LIST["laser@3"] = { v: .15, gap: .12, many: 3, tire: .25, t: .42, drive: 1.2, s: [["W", 1, .1, 118, 112, { a: .06, hold: .12, tau: .2, lp: 900, am: 70 }], ["T", .45, .1, 340, 325, { a: .06, hold: .1, tau: .2 }], ["N", .18, .08, 900, 700, { a: .06, hold: .08 }]] };
 </script>
 <script>//87_form_rail.js
-/* 电磁炮二阶、三阶的声音：二阶射出去比较短、比较高；三阶更沉，终点的电磁波是低低往下掉的「嗡——」 */
-SOUND._LIST["rail@2"] = { v: .48, gap: .08, many: 2, t: .4, drive: 1.7, s: [["T", 1, .07, 330, 70, { tau: .035 }], ["N", .5, .04, 1500, 380], ["W", .3, .08, 140, 90, { a: .004, hold: .02, lp: 800 }]] };
-SOUND._LIST["rail@3"] = { v: .52, gap: .08, many: 2, t: .55, drive: 1.8, s: [["T", 1, .12, 180, 36, { tau: .06 }], ["N", .5, .05, 1100, 240], ["W", .35, .14, 80, 52, { a: .004, hold: .04, lp: 600 }]] };
-SOUND._LIST.railPulse = { v: .34, gap: .12, many: 2, t: .7, drive: 1.3, s: [["W", 1, .2, 150, 48, { a: .006, hold: .06, lp: 700, am: 34 }], ["N", .35, .16, 700, 180, { a: .01, am: 34 }]] };
+/* 电磁炮二阶、三阶的声音，跟一阶同一种「啾」：二阶短一点、高一点；三阶更长更沉，终点的电磁波是柔柔往下掉的「呜——」 */
+SOUND._LIST["rail@2"] = { v: .42, gap: .08, many: 2, t: .42, drive: 1.3, s: [["T", 1, .075, 1040, 150, { tau: .045, a: .003 }], ["T", .6, .08, 140, 58, { tau: .045 }], ["N", .28, .07, 1000, 300]] };
+SOUND._LIST["rail@3"] = { v: .48, gap: .08, many: 2, t: .65, drive: 1.4, s: [["T", 1, .12, 780, 82, { tau: .075, a: .003 }], ["T", .85, .15, 105, 40, { tau: .07 }], ["N", .3, .11, 850, 220]] };
+SOUND._LIST.railPulse = { v: .26, gap: .12, many: 2, t: .6, s: [["T", 1, .16, 360, 90, { a: .015, tau: .14 }], ["N", .25, .12, 600, 200, { a: .01 }]] };
 </script>
 <script>//87_gatling_form.js
 /* ==================== 加特林二阶、三阶的声音 ==================== */
@@ -17218,9 +17224,18 @@ SOUND._LIST["pistol@2"] = { v: .52, gap: .05, many: 3, t: .24, drive: 1.8, s: [[
 SOUND._LIST["pistol@3"] = { v: .60, gap: .06, many: 3, tire: .2, t: .42, drive: 2.1, s: [["T", 1, .1, 135, 44, { tau: .045 }], ["N", .8, .05, 900, 200], ["N", .25, .14, 420, 150]] };
 </script>
 <script>//87_rail.js
-/* ==================== 电磁炮的声音：蓄力慢慢升高的「嗯——」、射出去又低又重 ==================== */
-SOUND._LIST.rail = { v: .52, gap: .08, many: 2, t: .5, drive: 1.8, s: [["T", 1, .1, 210, 42, { tau: .05 }], ["N", .55, .05, 1300, 280], ["W", .3, .12, 95, 60, { a: .004, hold: .03, lp: 700 }]] };
-SOUND._LIST.railUp = { v: .13, gap: .2, t: .75, s: [["T", 1, .1, 120, 260, { a: .12, hold: .42, tau: .5 }]] };
+/* ==================== 电磁炮的声音（用户 2027-01-01 选的「科幻光束」）：蓄力几声轻轻往上，射出去「啾」地滑下来、再闷闷一震 ==================== */
+SOUND._LIST.rail = { v: .46, gap: .08, many: 2, t: .55, drive: 1.3, s: [["T", 1, .1, 880, 110, { tau: .06, a: .003 }], ["T", .7, .12, 120, 48, { tau: .06 }], ["N", .3, .1, 900, 250]] };
+SOUND._LIST.railUp = { v: .10, gap: .2, tire: .3, t: .4, s: [["B", 1, .1, 330, 330, { a: .01 }]], UP: [[.08, 1], [.36, 1.25], [.64, 1.5]], QUICK: [[.05, 1], [.5, 1.5]] };   // UP 蓄满要多久就平均分在里面（0 = 刚按，1 = 蓄满）；不到 0.7 秒就满的只响 QUICK 两声
+{
+  const was = SOUND.event;
+  SOUND.event = function (e, g) {
+    const mine = (e.who || 0) === (g?.me || 0);
+    if (mine && e.from !== "t" && ["shot", "swap", "reload", "down", "over"].includes(e.k)) SOUND.hush("railUp");   // 提早放开、换枪、换弹：剩下那几声不响（炮台开枪不算，那个 from 是 t）
+    if (e.k !== "railUp") return was.call(SOUND, e, g); if (!mine) return; const p = g.p, q = p.guns[p.gun], L = SOUND._LIST.railUp; if (!q || q.id !== "rail") return;
+    const sec = 1 / GUNS._kind.rail.pace(g, p, q); return SOUND.play("railUp", { notes: (sec < .7 ? L.QUICK : L.UP).map(n => [n[0] * sec, n[1]]) });
+  };
+}
 </script>
 <script>//87_rifle1_ak.js
 /* ==================== AK 的声音：又低又厚；一直按会变小声 ==================== */
