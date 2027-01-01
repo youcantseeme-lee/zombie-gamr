@@ -23556,7 +23556,8 @@ const APP = {
   boot(old) {
     APP.stage = document.getElementById("stage"); APP.cv = document.getElementById("cv"); APP.ctx = APP.cv.getContext("2d");
     const first = !SAVE.read(SAVE.KEY); SAVE.load();
-    if (first) { const d = SAVE.data, L = { dmg: 0, rate: 0, mag: 0, reload: 0 }; d.coins = 300000; for (const k of ["ak", "rail", "gren", "rocket"]) { d.guns[k] = { ...L }; d.ammo[k] = 500; } d.sg = { trygift: [600, 0] }; d.load = { side: "pistol", mains: ["ak", "rail"] }; SAVE.save(); }   // 测试页：先送金币和几把枪
+    if (first) { const d = SAVE.data, L = { dmg: 0, rate: 0, mag: 0, reload: 0 }; d.coins = 300000; for (const k of ["ak", "rail", "gren", "rocket"]) { d.guns[k] = { ...L }; d.ammo[k] = 500; } d.sg = { trygift: [600, 0] }; d.load = { side: "pistol", mains: ["ak", "rail"] }; SAVE.save(); }
+    if (location.hash === "#max") { const d = SAVE.data, L = { dmg: 12, rate: 12, mag: 12, reload: 12 }; for (const g of CONFIG.gear) d.gear[g.id] = g.prices.length; for (const k of ["ak", "rail", "gren", "rocket"]) { d.guns[k] = { ...L }; d.ammo[k] = 999; } d.items = { nade: 3, molo: 3, kit: 3 }; d.coins = 300000; d.char = "tank"; SAVE.save(); history.replaceState(null, "", location.pathname); }   // AI 试玩用：网址后面加 #max 就全部升满   // 测试页：先送金币和几把枪
     SOUND.setMuted(SAVE.data.muted); INPUT.use(SAVE.data.keys); UI.init(APP); INPUT.init(APP.stage, APP.cv); CORE.run("drawBoot"); GLX.start(); SOFT.on = GLX.look().card === "none"; APP.cv.addEventListener("contextrestored", GLX.fresh); LOBBY.boot(old);
     new ResizeObserver(() => APP.resize()).observe(APP.stage); APP.resize();
     // 打到一半要关网页或重新整理：浏览器先问一次。网页自己更新时（刚拍过 snap）不问，那一局会接着
